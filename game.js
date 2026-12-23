@@ -634,12 +634,12 @@ addSway(M.sway, '  float swA = (position.y + 0.09) * 0.2;', 'blade');
 addSway(M.needle, '  float swA = instanceMatrix[3].y * 0.04 / max(length(instanceMatrix[0].xyz), 0.001);', 'tree');
 /* ---------- Jahreszeiten im Material: Schnee liegt auf allem, was nach oben zeigt, Laub färbt sich Baum für Baum, im Frühling blühen die Kronen.
    Der Wechsel läuft als Welle vom Inselmittelpunkt nach außen. Alles rechnet die Grafikkarte, es kostet keine zusätzlichen Zeichenaufrufe. ---------- */
-const SEA = { old: { value: new THREE.Vector4() }, now: { value: new THREE.Vector4() }, front: { value: new THREE.Vector3(0, 0, 1e4) } }; // x Schnee, y Herbst, z Frühling, w Sommer
+const SEA = { old: { value: new THREE.Vector4() }, now: { value: new THREE.Vector4() }, front: { value: new THREE.Vector3(0, 0, 1e4) }, on: { value: 0 } }; // x Schnee, y Herbst, z Frühling, w Sommer
 function addSeason(material, kind) {
   const prev = material.onBeforeCompile, prevKey = material.customProgramCacheKey ? material.customProgramCacheKey() : '';
   material.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
-    sh.uniforms.uSeaOld = SEA.old; sh.uniforms.uSeaNow = SEA.now; sh.uniforms.uSeaF = SEA.front; sh.uniforms.uSeaK = { value: kind };
+    sh.uniforms.uSeaOld = SEA.old; sh.uniforms.uSeaNow = SEA.now; sh.uniforms.uSeaF = SEA.front; sh.uniforms.uSeaK = { value: kind }; sh.uniforms.uSeaOn = SEA.on;
     sh.vertexShader = 'varying vec3 vSeaP;\nvarying float vSeaS;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', `
   vec4 seaP = vec4(transformed, 1.0); float seaS = 0.5;
 #ifdef USE_INSTANCING
@@ -649,8 +649,8 @@ function addSeason(material, kind) {
 #endif
   vSeaP = (modelMatrix * seaP).xyz; vSeaS = seaS;
 #include <worldpos_vertex>`);
-    sh.fragmentShader = 'uniform vec4 uSeaOld;\nuniform vec4 uSeaNow;\nuniform vec3 uSeaF;\nuniform float uSeaK;\nvarying vec3 vSeaP;\nvarying float vSeaS;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-  {
+    sh.fragmentShader = 'uniform vec4 uSeaOld;\nuniform vec4 uSeaNow;\nuniform vec3 uSeaF;\nuniform float uSeaK;\nuniform float uSeaOn;\nvarying vec3 vSeaP;\nvarying float vSeaS;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  if (uSeaOn > 0.5) { // ohne Jahreszeit kostet das Material nichts extra
     float seaD = distance(vSeaP.xz, uSeaF.xy) + sin(vSeaP.x * 5.0 + vSeaP.z * 3.7) * 0.14;
     vec4 sea = mix(uSeaOld, uSeaNow, 1.0 - smoothstep(uSeaF.z - 1.2, uSeaF.z, seaD));
     vec3 c0 = diffuseColor.rgb; float lum = dot(c0, vec3(0.3, 0.59, 0.11));
@@ -677,7 +677,7 @@ function addSeason(material, kind) {
     diffuseColor.rgb = mix(c0, vec3(0.95, 0.975, 1.0), snow);
   }`);
   };
-  material.customProgramCacheKey = () => 'sea-' + kind + '-' + prevKey;
+  material.customProgramCacheKey = () => 'sea-' + prevKey; // die Art steckt in einer Uniform: Materialien gleicher Bauart teilen sich ein Programm
 }
 {
   const kinds = { blob: 1, needle: 2, cap: 3, sway: 4, peak: 5, rockFacet: 5, stone: 5 }, skip = { cloud: 1, waterBody: 1, sail: 1, lily: 1, ao: 1, soil: 1, under: 1, rockUnder: 1 };
@@ -1322,18 +1322,20 @@ RARES.push(
 const DESERT_AT = 20;
 M.sand = tmat('#E6C88E', rep(TX.speckle, 2, 2), 0.012); M.redrock = tmat('#C8754E', rep(TX.speckle, 2, 2), 0.03, { flatShading: true });
 addSeason(M.sand, 0); addSeason(M.redrock, 5);
-function dune(g, x, z, r, h, rot) { const d = add(new THREE.SphereGeometry(1, 16, 8, 0, TAU, 0, Math.PI / 2), M.sand, x, -0.005, z, g); d.scale.set(r, h, r * 0.62); d.rotation.y = rot; return d; }
+let DCX = 0, DCZ = 0; // Mittelpunkt der Kachel, die gerade entsteht: Dünen, Kakteen und Palmen landen als Instanzen in den gemeinsamen Listen
+function dune(g, x, z, r, h, rot) { L.blob.push({ m: m4(DCX + x, -0.004, DCZ + z, r, h, r * 0.62, rot), c: col('#E9CD95') }); }
 function cactus(g, x, z, s, rand, bloom) {
-  const m = tint('#4E8C58'); add(new THREE.CylinderGeometry(0.028 * s, 0.032 * s, 0.24 * s, 8), m, x, 0.12 * s, z, g); add(new THREE.SphereGeometry(0.028 * s, 8, 6), m, x, 0.24 * s, z, g);
-  const n = rand() < 0.75 ? 2 : 1, a0 = rand() * TAU;
-  for (let i = 0; i < n; i++) { const a = a0 + i * Math.PI, y = (0.1 + rand() * 0.06) * s, ox = Math.cos(a) * 0.05 * s, oz = Math.sin(a) * 0.05 * s; const arm = add(new THREE.CylinderGeometry(0.016 * s, 0.016 * s, 0.07 * s, 6), m, x + ox * 0.6, y, z + oz * 0.6, g); arm.rotation.z = Math.PI / 2; arm.rotation.y = -a; add(new THREE.CylinderGeometry(0.016 * s, 0.018 * s, 0.09 * s, 6), m, x + ox * 1.15, y + 0.04 * s, z + oz * 1.15, g); }
-  if (bloom) add(new THREE.SphereGeometry(0.014 * s, 6, 5), tint('#F06FA4'), x, 0.265 * s, z, g, false);
+  const P = m4(DCX + x, 0, DCZ + z, 1, 1, 1, rand() * TAU), c = shade('#4E8C58', rand, 0.12);
+  part('plain', P, 0, 0.125 * s, 0, 0.05 * s, 0.25 * s, 0.05 * s, 0, 0, 0, c);
+  const n = rand() < 0.75 ? 2 : 1;
+  for (let i = 0; i < n; i++) { const d = i ? -1 : 1, y = (0.1 + rand() * 0.06) * s; part('plain', P, d * 0.045 * s, y, 0, 0.06 * s, 0.03 * s, 0.03 * s, 0, 0, 0, c); part('plain', P, d * 0.07 * s, y + 0.04 * s, 0, 0.03 * s, 0.09 * s, 0.03 * s, 0, 0, 0, c); }
+  if (bloom) L.flower.push({ m: m4(DCX + x, 0.262 * s, DCZ + z, 1.1 * s, 0.9 * s, 1.1 * s), c: col('#F06FA4') });
 }
 function palm(g, x, z, s, rand) {
-  const lean = (rand() - 0.5) * 0.3, t = add(new THREE.CylinderGeometry(0.014 * s, 0.022 * s, 0.34 * s, 7), M.wood, x, 0.17 * s, z, g); t.rotation.z = lean;
-  const tx = x - Math.sin(lean) * 0.17 * s, ty = 0.34 * s, m = tint('#3F8A4A');
-  for (let i = 0; i < 7; i++) { const a = i * TAU / 7 + rand() * 0.3, f = add(new THREE.ConeGeometry(0.03 * s, 0.2 * s, 4), m, tx + Math.cos(a) * 0.075 * s, ty - 0.012 * s, z + Math.sin(a) * 0.075 * s, g); f.rotation.set(0, -a, -Math.PI / 2 - 0.45); f.scale.z = 0.35; }
-  add(new THREE.SphereGeometry(0.018 * s, 6, 5), tint('#7A5638'), tx, ty - 0.02 * s, z, g, false);
+  const lean = (rand() - 0.5) * 0.3, P = m4(DCX + x, 0, DCZ + z, 1, 1, 1, rand() * TAU, 0, lean), green = shade('#3F8A4A', rand, 0.12);
+  part('wood', P, 0, 0.17 * s, 0, 0.03 * s, 0.34 * s, 0.03 * s);
+  for (let i = 0; i < 7; i++) { const F = P.clone().multiply(m4(0, 0.335 * s, 0, 1, 1, 1, i * TAU / 7 + rand() * 0.3)); part('plain', F, 0.09 * s, -0.018 * s, 0, 0.19 * s, 0.008 * s, 0.045 * s, 0, 0, -0.42, green); }
+  part('plain', P, 0, 0.33 * s, 0, 0.034 * s, 0.03 * s, 0.034 * s, 0, 0, 0, col('#7A5638'));
 }
 function camel(cx, cz, x, z, rot, rand) {
   const tone = shade('#C9995A', rand, 0.1), at2 = (lx, ly, lz) => { const [ox, oz] = turn(lx, lz, rot); return [cx + x + ox, ly, cz + z + oz]; };
@@ -1442,6 +1444,7 @@ const TURN = new THREE.Matrix4(), TMP = new THREE.Matrix4();
 function buildTile(w, t, cx, cz) {
   useWorld(w);
   const starts = w.pools.map(p => p.im.count), rand = rng(t.seed);
+  DCX = cx; DCZ = cz;
   const g0 = w.main ? glow.n : 0, g = baseTile(t.type, cx, cz, rand);
   BUILD[t.type](g, m4(cx, 0, cz, 1, 1, 1), cx, cz, rand, t.opt);
   const cur = CUR, turns = (t.seed >>> 4) % 6;
@@ -1587,11 +1590,11 @@ const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
 /* Spielarten: gleiche Kacheln und Wertung, andere Rahmenbedingungen */
 const MODES = {
   free: { name: 'Freie Insel', info: 'Zufällige Kacheln, Aufträge bringen Nachschub', deck: 26, quests: 3, bonus: true, medals: [750, 550, 350] },
-  daily: { name: 'Insel des Tages', info: 'Für alle dieselben Kacheln und Aufträge', deck: 26, quests: 3, bonus: true, medals: [750, 550, 350] },
-  seasons: { name: 'Jahreszeiten', info: 'Alle 7 Kacheln wechselt die Jahreszeit und belohnt eine andere Landschaft', deck: 28, quests: 3, bonus: true, medals: [1050, 850, 650], hint: 'Alle 7 Kacheln wechselt die Jahreszeit. Jede verdoppelt eine Landschaft: Frühling Wiese, Sommer Feld, Herbst Wald, Winter Berg. Im Winter ist das Wasser gefroren und bringt jeder Kachel nebenan +5.' },
-  short: { name: 'Kurze Insel', info: '12 Kacheln, eine Partie in zwei Minuten', deck: 12, quests: 2, bonus: true, medals: [220, 170, 120] },
-  tight: { name: 'Enge Insel', info: 'Ein festes Sechseck füllen, jede Kachel zählt', deck: 34, quests: 3, bonus: false, radius: 3, medals: [900, 750, 600], hint: 'Fülle das ganze Sechseck. Es gibt keine Bonuskacheln: Aufträge und geschlossene Lücken bringen stattdessen Punkte.' },
-  zen: { name: 'Zen', info: 'Ohne Punkte und ohne Ende, du wählst jede Kachel', deck: Infinity, quests: 0, bonus: false, hint: 'Wähle unten eine Landschaft und baue ohne Punkte und ohne Ende. Die Tageszeit stellst du selbst.' }
+  daily: { need: 2, name: 'Insel des Tages', info: 'Für alle dieselben Kacheln und Aufträge', deck: 26, quests: 3, bonus: true, medals: [750, 550, 350] },
+  seasons: { hidden: true, name: 'Jahreszeiten', info: 'Alle 7 Kacheln wechselt die Jahreszeit und belohnt eine andere Landschaft', deck: 28, quests: 3, bonus: true, medals: [1050, 850, 650], hint: 'Alle 7 Kacheln wechselt die Jahreszeit. Jede verdoppelt eine Landschaft: Frühling Wiese, Sommer Feld, Herbst Wald, Winter Berg. Im Winter ist das Wasser gefroren und bringt jeder Kachel nebenan +5.' },
+  short: { hidden: true, name: 'Ankunft', info: '12 Kacheln, eine Partie in zwei Minuten', deck: 12, quests: 2, bonus: true, medals: [220, 170, 120] },
+  tight: { hidden: true, name: 'Enge Insel', info: 'Ein festes Sechseck füllen, jede Kachel zählt', deck: 34, quests: 3, bonus: false, radius: 3, medals: [900, 750, 600], hint: 'Fülle das ganze Sechseck. Es gibt keine Bonuskacheln: Aufträge und geschlossene Lücken bringen stattdessen Punkte.' },
+  zen: { need: 4, name: 'Zen', info: 'Ohne Punkte und ohne Ende, du wählst jede Kachel', deck: Infinity, quests: 0, bonus: false, hint: 'Wähle unten eine Landschaft und baue ohne Punkte und ohne Ende. Die Tageszeit stellst du selbst.' }
 };
 const MEDAL_NAMES = ['Gold', 'Silber', 'Bronze'];
 const HINT = 'Tippe auf ein markiertes Feld, um die Kachel zu legen. Ziehen dreht die Insel. Felder mit ★ erfüllen einen Auftrag oder schließen eine Lücke. Landschaften verwandeln sich, wenn die richtige Nachbarin daneben liegt.';
@@ -1690,11 +1693,11 @@ function questHit(qu, type, g, nb, distinct, size) {
 }
 /* Welche Gestalt eine Kachel annimmt, bestimmen ihre Nachbarn; Kirche, Mühle und Boot bleiben, was sie sind */
 const REACT = {}; for (const R of REACTIONS) (REACT[R.type] = REACT[R.type] || []).push(R);
-function variantFor(q, r, type, opt, seed) {
+function variantFor(q, r, type, opt, seed, all) {
   if (opt) return 0;
   const ns = neighbours(q, r), near = new Set(ns.map(n => n.type)), S = seasonAt(placed), info = { has: {}, cnt: { wald: 0, wiese: 0, feld: 0, dorf: 0, berg: 0, wasser: 0, wueste: 0 }, kinds: near.size, season: S ? S.key : '', night: nightK > 0.55 };
   for (const n of ns) { info.has[n.type] = true; info.cnt[n.type]++; }
-  const ok = R => demo || can(R); // nur was die Reise schon geöffnet hat, kann entstehen
+  const ok = R => all || demo || can(R); // nur was die Reise schon geöffnet hat, kann entstehen
   for (const R of REACT[type]) if (ok(R) && R.special && R.when(info)) return R.v; // Besonderes geht vor Seltenem, Seltenes vor Einfachem
   for (const R of REACT[type]) if (ok(R) && R.rare && !R.special && R.when(info)) return R.v;
   for (const R of REACT[type]) if (ok(R) && !R.rare && near.has(R.near)) return R.v;
@@ -1728,7 +1731,8 @@ function discover(id, delay) {
   if (!stats.found) stats.found = {};
   if (stats.found[id]) return;
   stats.found[id] = 1; saveStats(); gameFinds.push(id);
-  celebrate(RBY[id].name, 'Neu im Reisetagebuch', delay, (RBY[id].special ? 'Besondere Entdeckung · ' : RBY[id].rare ? 'Seltene Entdeckung · ' : 'Entdeckung · ') + recipe(RBY[id]), '✦');
+  if (RBY[id].rare) setTimeout(() => tipOnce(RBY[id].special ? 'special' : 'rare', RBY[id].special ? 'Eine besondere Entdeckung: sie entsteht nur in einer bestimmten Jahreszeit oder bei Nacht und bleibt danach bestehen.' : 'Eine seltene Entdeckung: sie braucht mehr als einen passenden Nachbarn. Auf der Seite der Insel steht zu jeder ein Rätselsatz.'), delay + 2500);
+  celebrate(RBY[id].name, 'Neue Entdeckung', delay, (RBY[id].special ? 'Besondere Entdeckung · ' : RBY[id].rare ? 'Seltene Entdeckung · ' : 'Entdeckung · ') + recipe(RBY[id]), '✦');
 }
 function addTile(q, r, item, animate) {
   const t = { q, r, type: item.type, opt: item.opt, seed: item.seed, v: item.v !== undefined && !item.opt ? item.v | 0 : variantFor(q, r, item.type, item.opt, item.seed) };
@@ -1758,12 +1762,12 @@ waterMat.roughness = LOOK0.rough; waterMat.normalScale.set(0.3, 0.3); waterTex.r
 const lookNow = JSON.parse(JSON.stringify(LOOK0)); let lookTo = LOOK0, lookBusy = false, shownSeason = null, toastAt = -1, seaRun = false;
 function setSeason(S, instant) {
   lookTo = Object.assign({}, LOOK0, S ? S.look : null); lookBusy = true;
-  SEA.old.value.copy(SEA.now.value); SEA.now.value.fromArray(S ? S.sea : [0, 0, 0, 0]);
-  if (instant || RM) { SEA.front.value.z = 1e4; seaRun = false; } else { SEA.front.value.set(isle.c.x, isle.c.z, 0); seaRun = true; }
+  SEA.old.value.copy(SEA.now.value); SEA.now.value.fromArray(S ? S.sea : [0, 0, 0, 0]); SEA.on.value = 1;
+  if (instant || RM) { SEA.front.value.z = 1e4; seaRun = false; SEA.on.value = SEA.now.value.lengthSq() > 0 ? 1 : 0; } else { SEA.front.value.set(isle.c.x, isle.c.z, 0); seaRun = true; }
   if (typeof renderer !== 'undefined') renderer.shadowMap.needsUpdate = true;
 }
 function stepLook(dt) {
-  if (seaRun) { const F = SEA.front.value; F.z += dt * Math.max(2.6, isle.ext * 0.75); if (F.z > isle.ext + 5) { F.z = 1e4; seaRun = false; } } // die Welle des Wechsels
+  if (seaRun) { const F = SEA.front.value; F.z += dt * Math.max(2.6, isle.ext * 0.75); if (F.z > isle.ext + 5) { F.z = 1e4; seaRun = false; SEA.on.value = SEA.now.value.lengthSq() > 0 ? 1 : 0; } } // die Welle des Wechsels
   if (!lookBusy) return;
   const k = Math.min(1, dt * 1.1); let far = 0;
   for (const key in LOOK0) {
@@ -2030,7 +2034,7 @@ const foundCount = () => JR().filter(isFound).length;
 const recipe = R => R.rare ? (isFound(R) ? R.how : R.special ? 'Besondere Entdeckung' : 'Seltene Entdeckung') : `${TYPES[R.type].name} neben ${TYPES[R.near].name}`;
 function renderTrip(from, animate) {
   const n = foundCount(), news = gameFinds.map(id => RBY[id]).filter(Boolean), fill = $('tripFill'), end = n / JR().length * 100, begin = (n - news.length) / JR().length * 100;
-  $('tripText').textContent = `Entdeckungen: ${n} von ${JR().length}` + (news.length ? ` · neu: ${news.map(R => R.name).join(', ')}` : n < JR().length ? ' · leg Landschaften nebeneinander und sieh, was daraus wird' : ' · alles entdeckt');
+  $('tripText').textContent = `Entdeckungen: ${n}` + (news.length ? ` · neu: ${news.map(R => R.name).join(', ')}` : ' · zur Reisekarte');
   $('tripStep').textContent = n;
   fill.style.transition = 'none'; fill.style.width = (animate && !RM ? begin : end) + '%';
   if (animate && !RM) setTimeout(() => { fill.style.transition = 'width 1.4s cubic-bezier(.2,.8,.2,1)'; fill.style.width = end + '%'; }, 1900);
@@ -2041,7 +2045,7 @@ function showFinds(list) { // eine einzige Karte, auch wenn eine Insel viele Ent
   if (!list.length) { box.hidden = true; return; }
   $('findKicker').textContent = one ? 'Neue Entdeckung · ' + recipe(one) : 'Auf dieser Insel entdeckt';
   $('findTitle').textContent = one ? one.name : `${list.length} neue Entdeckungen`;
-  $('findText').textContent = one ? one.text : 'Wie sie entstanden sind und was noch fehlt, steht im Reisetagebuch.';
+  $('findText').textContent = one ? one.text : 'Wie sie entstanden sind und was noch fehlt, steht auf der Reisekarte bei der jeweiligen Insel.';
   $('findPics').classList.toggle('many', !one);
   $('findPics').replaceChildren(...list.map(R => {
     const fig = document.createElement('figure'), img = document.createElement('img'), src = findImg(R.type, R.v);
@@ -2054,97 +2058,149 @@ function showFinds(list) { // eine einzige Karte, auch wenn eine Insel viele Ent
 }
 function nextFind() { $('find').hidden = true; }
 $('findBook').addEventListener('click', () => { $('find').hidden = true; openJournal(); });
-/* Die Reisekarte: alle Stationen als schwebender Pfad aus echten Kacheln, in 3D gerendert. Entdecktes steht in voller Pracht da, Unentdecktes ist noch nacktes Land. */
-let tripMap = { key: '', url: '', spots: [] }, tripSel = 0;
+/* Die Reisekarte: die Inselkette als schwebender Pfad aus echten Kacheln, in 3D gerendert. Sichtbar sind nur erreichte Inseln und die nächste als nacktes Land; alles dahinter liegt noch im Dunst. */
+let tripMap = { key: '', url: '', isles: [], home: [0, 0] }, isleSel = '', findSel = null, jrArmed = 0;
+const stagesDone = () => DEST.reduce((a, d) => a + [0, 1, 2].filter(k => campDone(d.type, k)).length, 0);
+function nextStage() { for (const d of DEST) { if (!reached(d.type)) break; for (let k = 0; k < 3; k++) if (!campDone(d.type, k)) return { type: d.type, i: k }; } return null; }
+const arrived = () => !!(stats.tut || stats.games > 0); // die Ankunft gilt als erledigt, sobald irgendeine Insel gebaut ist
+function nextText() {
+  if (!arrived()) return 'Ankunft · die ersten Schritte';
+  const n = nextStage(); if (!n) return 'Alle Etappen geschafft · freie Insel';
+  const st = STAGES[n.type][n.i], sky = stageSky(st); return `${destOf(n.type).name} · Etappe ${n.i + 1} · ${sky[0]} ${sky[1]}`;
+}
+function goNext() { $('journal').hidden = true; if (!arrived()) return startTut(); const n = nextStage(); if (n) startStage(n.type, n.i); else if (demo) endIntro('free'); else { $('journal').hidden = true; newGame('free'); } }
 function renderJourney() {
-  const id = JR().map(R => isFound(R) ? 1 : 0).join('');
+  const shown = DEST.filter((d, i) => reached(d.type) || i === 0 || reached(DEST[i - 1].type)); // erreichte Inseln und die nächste
+  const id = REACTIONS.map(R => isFound(R) ? 1 : 0).join('') + '|' + shown.map(d => reached(d.type) ? 1 : 0).join('');
   if (tripMap.key === id && tripMap.url) return tripMap;
   if (!pv || !thumbWorld) return tripMap;
-  const W = 3600, H = 900, cv = pv.r.domElement, keepPR = pv.r.getPixelRatio(), keepSize = pv.r.getSize(new THREE.Vector2()), keepPos = pv.cam.position.clone(), keepAspect = pv.cam.aspect, spots = []; let isles = [];
+  const W = small ? 2600 : 3600, H = small ? 650 : 900, cv = pv.r.domElement, keepPR = pv.r.getPixelRatio(), keepSize = pv.r.getSize(new THREE.Vector2()), keepPos = pv.cam.position.clone(), keepAspect = pv.cam.aspect;
+  let isles = [], home = [0, 0, 0];
   try {
     clearWorld(thumbWorld);
-    /* Ein Archipel statt einer Reihe: je Landschaft ein Inselchen aus drei Stationen, in einem Bogen aufgefädelt und unterschiedlich hoch schwebend */
-    const groups = []; JR().forEach((R, i) => { const g = groups[groups.length - 1]; if (g && g.type === R.type) g.ids.push(i); else groups.push({ type: R.type, ids: [i] }); });
-    const local = [pos(0, 0), pos(1, 0), pos(0, 1), pos(1, -1), pos(-1, 1), pos(-1, 0), pos(0, -1)], cells = [], step = 5.9;
+    const local = [pos(0, 0), pos(1, 0), pos(0, 1), pos(1, -1), pos(-1, 1), pos(-1, 0), pos(0, -1)], step = 5.9;
     const isle = k => [k ? k * step : 1.6, Math.sin(k * 1.25 + 0.6) * 1.9, Math.cos(k * 1.9) * 0.45]; // x, z, Höhe
-    groups.forEach((g, gi) => { const [ix, iz, iy] = isle(gi + 1), n = g.ids.length, mx = local.slice(0, n).reduce((a, c) => a + c[0], 0) / n, mz = local.slice(0, n).reduce((a, c) => a + c[1], 0) / n; g.ids.forEach((id, k) => { const [rx, rz] = turn(local[k][0] - mx, local[k][1] - mz, gi * Math.PI / 3); cells[id] = [ix + rx, iz + rz, iy]; }); });
-    const h0 = isle(0), all = cells.concat([h0]), x0 = Math.min(...all.map(c => c[0])), x1 = Math.max(...all.map(c => c[0])), mx = (x0 + x1) / 2;
+    const h0 = isle(0), xs = [h0[0]].concat(shown.map((d, gi) => isle(gi + 1)[0])), x0 = Math.min(...xs) - 2, x1 = Math.max(Math.max(...xs) + 3, x0 + 27), mx = (x0 + x1) / 2;
     const put = (x, z, y, make) => { // baut eine Kachel und hebt sie auf ihre Flughöhe
       const starts = thumbWorld.pools.map(p => p.im.count); make();
       thumbWorld.pools.forEach((p, n) => { const arr = p.im.instanceMatrix.array; for (let k = starts[n]; k < p.im.count; k++) arr[k * 16 + 13] += y; });
       CUR.g.position.y += y; CUR.wg.position.y += y;
     };
     put(h0[0] - mx, h0[1], h0[2], () => buildTile(thumbWorld, { type: 'dorf', opt: 'home', seed: 99 }, h0[0] - mx, h0[1])); // hier beginnt die Reise
-    JR().forEach((R, i) => {
-      const x = cells[i][0] - mx, z = cells[i][1], y = cells[i][2];
-      put(x, z, y, () => { if (isFound(R)) buildTile(thumbWorld, { type: R.type, opt: '#' + R.v, seed: 4711 + i * 131 }, x, z); else { useWorld(thumbWorld); baseTile(R.type, x, z, rng(977 + i * 53)); } });
-      spots.push([x, z, y]);
+    home = [h0[0] - mx, h0[1], h0[2]];
+    shown.forEach((d, gi) => {
+      const [ix, iz, iy] = isle(gi + 1), list = REACTIONS.filter(R => R.type === d.type), open = reached(d.type), n = list.length;
+      const cx = local.slice(0, n).reduce((a, c) => a + c[0], 0) / n, cz = local.slice(0, n).reduce((a, c) => a + c[1], 0) / n;
+      list.forEach((R, k) => {
+        const [rx, rz] = turn(local[k][0] - cx, local[k][1] - cz, gi * Math.PI / 3), x = ix + rx - mx, z = iz + rz;
+        put(x, z, iy, () => { if (open && isFound(R)) buildTile(thumbWorld, { type: R.type, opt: '#' + R.v, seed: 4711 + R.v * 131 + gi * 17 }, x, z); else { useWorld(thumbWorld); baseTile(R.type, x, z, rng(977 + R.v * 53 + gi)); } });
+      });
+      isles.push([d.type, ix - mx, iz, iy]);
     });
-    isles = groups.map((g, gi) => { const c = isle(gi + 1); return [g.type, c[0] - mx, c[1], c[2]]; });
     flush(thumbWorld);
     pv.w.root.visible = false; thumbWorld.root.visible = true;
     pv.r.setPixelRatio(1); pv.r.setSize(W, H, false); pv.cam.aspect = W / H; pv.cam.updateProjectionMatrix();
-    const dist = ((x1 - x0) / 2 + 4) / (Math.tan(pv.cam.fov * Math.PI / 360) * W / H);
+    const dist = ((x1 - x0) / 2 + 2) / (Math.tan(pv.cam.fov * Math.PI / 360) * W / H);
     pv.cam.position.set(0.1, 0.56, 0.82).normalize().multiplyScalar(dist); pv.cam.lookAt(0, -0.75, 0); pv.cam.updateMatrixWorld();
     if (envMain) { waterMat.envMap = pv.env; winMat.envMap = pv.env; }
     pv.r.render(pv.s, pv.cam);
-    const url = cv.toDataURL('image/png'), v = new THREE.Vector3();
-    tripMap = { key: id, isles: isles.map(([t, x, z, y]) => { v.set(x, y + 1.7, z - 1.2).project(pv.cam); return [t, (v.x * 0.5 + 0.5) * 100, (-v.y * 0.5 + 0.5) * 100]; }), url: typeof url === 'string' && url.length > 500 ? url : '', spots: spots.map(([x, z, y]) => { v.set(x, y + 0.1, z).project(pv.cam); return [(v.x * 0.5 + 0.5) * 100, (-v.y * 0.5 + 0.5) * 100]; }) };
+    const url = cv.toDataURL('image/png'), v = new THREE.Vector3(), proj = (x, y, z) => { v.set(x, y, z).project(pv.cam); return [(v.x * 0.5 + 0.5) * 100, (-v.y * 0.5 + 0.5) * 100]; };
+    tripMap = { key: id, url: typeof url === 'string' && url.length > 500 ? url : '', isles: isles.map(([t, x, z, y]) => [t].concat(proj(x, y + 1.7, z - 1.2))), home: proj(home[0], home[2] + 1.5, home[1]) };
   } catch (e) {}
   thumbWorld.root.visible = false; pv.w.root.visible = true; clearWorld(thumbWorld);
-  // zurück auf die alte Größe, nicht die sichtbare: im Intro ist die Vorschau ausgeblendet und 0 breit
   pv.r.setPixelRatio(keepPR); pv.r.setSize(keepSize.x, keepSize.y, false); pv.cam.aspect = keepAspect; pv.cam.updateProjectionMatrix();
   pv.cam.position.copy(keepPos); pv.cam.lookAt(0, 0.12, 0);
   pv.r.render(pv.s, pv.cam);
   if (envMain) { waterMat.envMap = envMain; winMat.envMap = envMain; }
   return tripMap;
 }
-function selectStop(i, scroll) {
-  tripSel = (i + JR().length) % JR().length;
-  const R = JR()[tripSel], open = isFound(R), shut = !can(R), rc = $('jrRecipe');
-  [...$('jrSpots').children].forEach((el, k) => el.setAttribute('aria-current', k === tripSel ? 'true' : 'false'));
-  rc.replaceChildren(); if (shut) rc.append(destOf(R.type).name); else if (R.rare) rc.append('✦ ' + (open ? R.how : R.special ? 'Besonders' : 'Selten')); else for (const [t, sep] of [[R.type, ' neben '], [R.near, '']]) { const d = document.createElement('i'); d.style.background = TYPES[t].dot; rc.append(d, TYPES[t].name + sep); }
-  $('jrStopNo').textContent = `Station ${tripSel + 1} von ${JR().length}`;
-  $('jrStopName').textContent = open ? R.name : shut ? (R.type === 'wueste' && !reached('wueste') ? 'Eine siebte Landschaft' : 'Noch verschlossen') : 'Noch unentdeckt';
-  if (destSel !== R.type) renderDest(R.type);
-  $('jrStopText').textContent = open ? R.text : shut ? (!reached(R.type) ? (R.type === 'wueste' ? 'Hier wartet eine neue Landschaft aus Sand und Fels. Sie kommt in deinen Kachelvorrat, sobald du die Wüsteninsel erreichst.' : `Dieser Sammelplatz gehört zur ${destOf(R.type).name}. Du erreichst sie über die Etappen davor.`) : `Dieser Sammelplatz öffnet sich mit Etappe ${R.special ? 2 : 1} der ${destOf(R.type).name}.`) : R.rare ? R.hint : `Hier ist noch nacktes Land. Leg ${TYPES[R.type].name} und ${TYPES[R.near].name} nebeneinander und sieh, was daraus wird.`;
-  const img = $('jrStopImg'), src = open ? findImg(R.type, R.v) : ''; img.hidden = !src; if (src) img.src = src;
-  $('jrDetail').classList.toggle('open', open);
-  const spot = $('jrSpots').children[tripSel], pan = $('jrPan');
-  if (scroll && spot && pan.scrollTo) pan.scrollTo({ left: spot.offsetLeft - pan.clientWidth / 2, behavior: RM ? 'auto' : 'smooth' });
-}
+/* Schirm 1: die Karte mit den Inseln und dem Knopf zum Weiterreisen */
 function openJournal() {
-  const n = foundCount(), total = JR().length;
-  $('jrPoints').textContent = n; $('jrOf').textContent = `von ${total} Entdeckungen`; { const done = DEST.reduce((a, d) => a + [0, 1, 2].filter(k => campDone(d.type, k)).length, 0), seen = DEST.filter(d => reached(d.type)).length; $('jrCount').textContent = `Reise: ${seen} von ${DEST.length} Reisezielen erreicht · ${done} von ${DEST.length * 3} Etappen geschafft`; }
-  $('jrFill').style.width = n / total * 100 + '%';
-  renderGallery();
-  menu.hidden = true; $('settings').hidden = true; $('questInfo').hidden = true; $('journal').hidden = false; $('jrClose').focus();
+  isleSel = ''; menu.hidden = true; $('settings').hidden = true; $('questInfo').hidden = true; $('journal').hidden = false;
+  $('jrMapView').hidden = false; $('jrIsleView').hidden = true; $('jrBack').hidden = true;
+  const seen = DEST.filter(d => reached(d.type)).length, n = foundCount();
+  $('jrKicker').textContent = 'Diorama'; $('jrTitle').textContent = 'Die Reise';
+  $('jrCount').textContent = `${seen} ${seen === 1 ? 'Insel' : 'Inseln'} erreicht · ${n} ${n === 1 ? 'Entdeckung' : 'Entdeckungen'}`;
+  $('jrNextText').textContent = nextText(); $('jrGo').textContent = nextStage() || !arrived() ? 'Weiterreisen' : 'Freie Insel';
   const m = renderJourney();
   $('jrPanImg').hidden = !m.url; if (m.url) $('jrPanImg').src = m.url;
-  $('jrSpots').replaceChildren(...JR().map((R, i) => {
-    const b = document.createElement('button'), s = m.spots[i] || [(i + 0.5) / total * 100, 50];
-    b.type = 'button'; b.className = 'jrSpot' + (isFound(R) ? ' open' : !can(R) ? ' shut' : ''); b.style.left = s[0] + '%'; b.style.top = s[1] + '%'; b.style.setProperty('--dot', TYPES[R.type].dot);
-    b.textContent = isFound(R) ? '' : !can(R) ? '' : R.special ? '☾' : R.rare ? '✦' : '?'; b.setAttribute('aria-label', (isFound(R) ? R.name : 'Unentdeckt') + ', ' + recipe(R)); b.addEventListener('click', () => selectStop(i, true)); return b;
-  }));
-  for (const [t, x, y] of m.isles || []) { const d = destOf(t), b = document.createElement('button'), dots = [0, 1, 2].map(k => campDone(t, k) ? '●' : '○').join('');
-    b.type = 'button'; b.className = 'jrIsle' + (reached(t) ? '' : ' shut'); b.dataset.type = t; b.style.left = x + '%'; b.style.top = y + '%'; b.style.setProperty('--dot', TYPES[t].dot);
-    b.textContent = reached(t) ? `${d.name} ${dots}` : (t === 'wueste' ? '? ? ?' : d.name); b.addEventListener('click', () => selectStop(JR().findIndex(R => R.type === t), true)); $('jrSpots').append(b); }
-  destSel = '';
-  const first = JR().findIndex(R => !isFound(R));
-  selectStop(n && first > 0 ? first - 1 : 0, false);
-  setTimeout(() => selectStop(tripSel, true), 60);
+  const label = (cls, x, y, text, dot, onTap) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'jrIsle ' + cls; b.style.left = x + '%'; b.style.top = y + '%'; if (dot) b.style.setProperty('--dot', dot); b.textContent = text; b.addEventListener('click', onTap); return b; };
+  const marks = [label('home' + (arrived() ? '' : ' next'), m.home[0], m.home[1], arrived() ? 'Ankunft ✓' : 'Ankunft', '#E9C46A', () => confirmGo(() => startTut()))];
+  const nx = nextStage();
+  for (const [t, x, y] of m.isles || []) { const d = destOf(t), open = reached(t), dots = [0, 1, 2].map(k => campDone(t, k) ? '●' : '○').join('');
+    marks.push(label((open ? '' : 'shut') + (nx && nx.type === t && arrived() ? ' next' : ''), x, y, open ? `${d.name} ${dots}` : (t === 'wueste' ? '? ? ?' : d.name), TYPES[t].dot, () => openIsle(t))); }
+  $('jrSpots').replaceChildren(...marks);
+  $('jrClose').focus();
+  const pan = $('jrPan'), cur = [...$('jrSpots').children].find(el => el.classList.contains('next')) || $('jrSpots').lastElementChild;
+  setTimeout(() => { if (cur && pan.scrollTo) pan.scrollTo({ left: cur.offsetLeft - pan.clientWidth / 2, behavior: 'auto' }); }, 40);
 }
-function journeyLabel(brief) { const n = foundCount(); return brief ? `Reisetagebuch · ${n}/${JR().length}` : `Reisetagebuch · ${n} von ${JR().length} entdeckt`; }
-$('jrPrev').addEventListener('click', () => selectStop(tripSel - 1, true));
-$('jrNextStop').addEventListener('click', () => selectStop(tripSel + 1, true));
+function confirmGo(go) { // eine laufende Insel nicht ohne Nachfrage verwerfen
+  if (placed > 0 && !over && !demo && performance.now() - jrArmed > 3500) { jrArmed = performance.now(); $('jrMsg').textContent = 'Die laufende Insel wird dabei verworfen. Noch einmal tippen zum Bestätigen.'; return; }
+  jrArmed = 0; $('jrMsg').textContent = ''; go();
+}
+/* Schirm 2: eine Insel mit ihren drei Etappen und ihren Entdeckungen */
+function openIsle(type) {
+  isleSel = type; const d = destOf(type), open = reached(type), all = REACTIONS.filter(R => R.type === type), have = all.filter(isFound).length, i = DEST.indexOf(d);
+  $('jrMapView').hidden = true; $('jrIsleView').hidden = false; $('jrBack').hidden = false; $('jrMsg').textContent = '';
+  $('jrKicker').textContent = 'Die Reise'; $('jrTitle').textContent = open || type !== 'wueste' ? d.name : 'Eine siebte Landschaft';
+  $('jrCount').textContent = open ? `${have} von ${all.length} Entdeckungen` : `Noch nicht erreicht. Schaffe zuerst Etappe 1 der ${DEST[i - 1].name}.`;
+  $('journal').style.setProperty('--dot', TYPES[type].dot);
+  $('jrStages').replaceChildren(...STAGES[type].map((st, k) => {
+    const b = document.createElement('button'), sky = stageSky(st), done = campDone(type, k), free = open && (k === 0 || campDone(type, k - 1));
+    b.type = 'button'; b.className = 'jrStage' + (done ? ' done' : free ? ' free' : ' shut'); b.disabled = !free && !done;
+    const top = document.createElement('span'), txt = document.createElement('b'), foot = document.createElement('small');
+    top.textContent = `${sky[0]} Etappe ${k + 1} · ${sky[1]}`; txt.textContent = open ? goalText(st.goal) : '…';
+    foot.textContent = done ? '✓ geschafft' : free ? 'Spielen' : !open ? 'verschlossen' : `nach Etappe ${k}`;
+    b.append(top, txt, foot); b.addEventListener('click', () => confirmGo(() => startStage(type, k)));
+    return b;
+  }));
+  $('jrGridWrap').hidden = !open;
+  if (open) {
+    $('jrGrid').replaceChildren(...all.map(R => {
+      const b = document.createElement('button'), found = isFound(R), shut = !can(R);
+      b.type = 'button'; b.className = 'jrFind' + (found ? ' found' : shut ? ' shut' : '');
+      if (found) { const img = document.createElement('img'), src = findImg(R.type, R.v); img.alt = ''; if (src) img.src = src; b.append(img); } else { const q = document.createElement('i'); q.textContent = shut ? '·' : R.special ? '☾' : R.rare ? '✦' : '?'; b.append(q); }
+      const cap = document.createElement('span'); cap.textContent = found ? R.name : shut ? 'verschlossen' : R.special ? 'besonders' : R.rare ? 'selten' : 'unentdeckt'; b.append(cap);
+      b.setAttribute('aria-label', (found ? R.name : 'Unentdeckt') + (R.special ? ', besonders' : R.rare ? ', selten' : '')); b.addEventListener('click', () => pickFind(R)); b.dataset.id = R.id; return b;
+    }));
+    pickFind(all.find(R => !isFound(R) && can(R)) || all[0]);
+  }
+  $('journal').querySelector('.jrScroll').scrollTop = 0;
+}
+function pickFind(R) {
+  findSel = R; const found = isFound(R), shut = !can(R), rc = $('jrRecipe');
+  [...$('jrGrid').children].forEach(el => el.setAttribute('aria-current', String(el.dataset.id === R.id)));
+  rc.replaceChildren();
+  if (shut) rc.append(`Öffnet sich mit Etappe ${R.special ? 2 : 1}`); else if (R.rare) rc.append((R.special ? '☾ ' : '✦ ') + (found ? R.how : R.special ? 'Besondere Entdeckung' : 'Seltene Entdeckung'));
+  else for (const [t, sep] of [[R.type, ' neben '], [R.near, '']]) { const d = document.createElement('i'); d.style.background = TYPES[t].dot; rc.append(d, TYPES[t].name + sep); }
+  $('jrStopName').textContent = found ? R.name : shut ? 'Noch verschlossen' : 'Noch unentdeckt';
+  $('jrStopText').textContent = found ? R.text : shut ? `Schaffe Etappe ${R.special ? 2 : 1} dieser Insel, dann kann diese Entdeckung entstehen.` : R.rare ? R.hint : `Leg ${TYPES[R.type].name} und ${TYPES[R.near].name} nebeneinander und sieh, was daraus wird.`;
+  const img = $('jrStopImg'), src = found ? findImg(R.type, R.v) : ''; img.hidden = !src; if (src) img.src = src;
+}
+function journeyLabel() { return 'Reisekarte'; }
+$('jrBack').addEventListener('click', openJournal);
+$('jrGo').addEventListener('click', () => confirmGo(goNext));
 $('findNext').addEventListener('click', nextFind);
 $('jrClose').addEventListener('click', () => { $('journal').hidden = true; });
 $('introJournal').addEventListener('click', openJournal);
 $('openJournal').addEventListener('click', openJournal);
 $('trip').addEventListener('click', openJournal);
+/* Meine Inseln: die Galerie der vollendeten Inseln, eigener Schirm */
+$('openGallery').addEventListener('click', () => { menu.hidden = true; renderGallery(); $('galleryBox').hidden = false; $('galClose').focus(); });
+$('galClose').addEventListener('click', () => { $('galleryBox').hidden = true; });
+/* Hinweise, die erst erscheinen, wenn etwas zum ersten Mal passiert */
+let tipTimer = 0;
+function tipOnce(id, text) {
+  if (demo || tut || over || !text) return;
+  if (!stats.tips) stats.tips = {}; if (stats.tips[id]) return;
+  stats.tips[id] = 1; saveStats();
+  const box = $('coach'); $('coachText').textContent = text; $('coachStep').textContent = 'Tipp'; $('coachSkip').textContent = 'Verstanden';
+  box.hidden = false; box.classList.remove('show'); void box.offsetWidth; box.classList.add('show');
+  clearTimeout(tipTimer); tipTimer = setTimeout(() => { if (!tut) box.hidden = true; }, 14000);
+}
 /* ---------- Spielart wählen: ein eigener Schirm, vom Intro und aus dem Menü ---------- */
 /* Bilder fürs Tagebuch, für Aufträge und die Einladung zeigen die Landschaft immer ohne Jahreszeit, sonst bliebe etwa ein Winterbild im Zwischenspeicher */
-function seaPlain() { const o = SEA.old.value.clone(), n = SEA.now.value.clone(), f = SEA.front.value.clone(); SEA.old.value.set(0, 0, 0, 0); SEA.now.value.set(0, 0, 0, 0); SEA.front.value.z = 1e4; return () => { SEA.old.value.copy(o); SEA.now.value.copy(n); SEA.front.value.copy(f); }; }
+function seaPlain() { const o = SEA.old.value.clone(), n = SEA.now.value.clone(), f = SEA.front.value.clone(), on = SEA.on.value; SEA.old.value.set(0, 0, 0, 0); SEA.now.value.set(0, 0, 0, 0); SEA.front.value.z = 1e4; SEA.on.value = 0; return () => { SEA.old.value.copy(o); SEA.now.value.copy(n); SEA.front.value.copy(f); SEA.on.value = on; }; }
 const plainly = f => (...a) => { const back = seaPlain(); try { return f(...a); } finally { back(); } };
 thumb = plainly(thumb); renderJourney = plainly(renderJourney); renderInvite = plainly(renderInvite);
 /* ---------- Einführung: eine kurze geführte Insel beim ersten Start, später aus dem Menü ---------- */
@@ -2153,20 +2209,18 @@ const TUT = [
   'Gleiches neben Gleichem lohnt sich: Wald bringt +10 je Wald nebenan. Die Regel der aktuellen Kachel steht immer unten in der Ablage.',
   'Jetzt kommt ein Dorf. Leg es neben einen Wald und schau, was mit dem Wald passiert.',
   '',
-  'Oben laufen Aufträge. Felder mit ★ erfüllen einen davon und bringen eine zusätzliche Kachel. Tippe auf einen Auftrag für die Erklärung.',
-  'Passt eine Kachel nicht, tausch sie in der Ablage gegen die nächste. Ziehen dreht die Insel, mit zwei Fingern oder dem Mausrad zoomst du.',
-  'Das war die Einführung. Bau die Insel in Ruhe zu Ende. Im Reisetagebuch wartet danach die Reise: sieben Inseln mit Etappen und Sammelplätzen.'
+  'Das war die Ankunft. Bau die Insel in Ruhe zu Ende. Danach geht die Reise auf der Waldinsel weiter, und jede Insel bringt neue Entdeckungen.'
 ];
 let tut = 0, tutArmed = 0;
 function showCoach() {
   const box = $('coach'); if (!tut) { box.hidden = true; return; }
-  $('coachText').textContent = TUT[tut - 1]; $('coachStep').textContent = `Einführung ${tut} von ${TUT.length}`; $('coachSkip').textContent = tut === TUT.length ? 'Fertig' : 'Überspringen';
+  $('coachText').textContent = TUT[tut - 1]; $('coachStep').textContent = `Ankunft ${tut} von ${TUT.length}`; $('coachSkip').textContent = tut === TUT.length ? 'Fertig' : 'Überspringen';
   box.hidden = false; box.classList.remove('show'); void box.offsetWidth; box.classList.add('show');
 }
-function endTut() { tut = 0; stats.tut = 1; saveStats(); showCoach(); }
+function endTut() { if (!tut) { $('coach').hidden = true; return; } tut = 0; stats.tut = 1; saveStats(); showCoach(); }
 function startTut() {
   if (demo) { demo = false; clearInterval(demoTimer); $('intro').hidden = true; document.body.classList.remove('intro-on'); }
-  menu.hidden = true; $('settings').hidden = true; newGame('short', 4242); startMusic();
+  menu.hidden = true; $('settings').hidden = true; $('journal').hidden = true; newGame('short', 4242); startMusic();
   queue = ['wald', 'wald', 'dorf', 'wasser', 'feld'].map(t => { const it = newItem(t); it.opt = undefined; return it; }); // feste Folge, damit die Erklärungen zur Kachel passen
   refreshFrontier(); hud(); showPreview(queue[0]); $('hint').hidden = true;
   tut = 1; showCoach();
@@ -2175,13 +2229,13 @@ place = (inner => (q, r) => { // nach jedem Zug der Einführung den nächsten Hi
   const before = placed; inner(q, r);
   if (!tut || placed === before) return;
   if (tut === 3) { const turned = lastMove && lastMove.transforms && lastMove.transforms.length ? RBY[lastMove.transforms[0][0].type + lastMove.transforms[0][0].v] : null;
-    TUT[3] = turned ? `Der Wald ist zur ${turned.name} geworden. Landschaften reagieren auf ihre Nachbarn, und jede neue Form ist eine Entdeckung im Reisetagebuch.` : 'Liegt ein Dorf neben einem Wald, wird aus dem Wald eine Lichtung. Landschaften reagieren auf ihre Nachbarn, und jede neue Form ist eine Entdeckung im Reisetagebuch.'; }
+    TUT[3] = turned ? `Der Wald ist zur ${turned.name} geworden. Landschaften reagieren auf ihre Nachbarn, und jede neue Form ist eine Entdeckung.` : 'Liegt ein Dorf neben einem Wald, wird aus dem Wald eine Lichtung. Landschaften reagieren auf ihre Nachbarn, und jede neue Form ist eine Entdeckung.'; }
   if (tut < TUT.length) { tut++; showCoach(); if (tut === TUT.length) { stats.tut = 1; saveStats(); } } else endTut();
 })(place);
 $('coachSkip').addEventListener('click', endTut);
 $('openTut').addEventListener('click', () => {
-  if (placed > 0 && !over && !demo && performance.now() - tutArmed > 3000) { tutArmed = performance.now(); $('openTutLbl').textContent = 'Laufende Insel verwerfen?'; setTimeout(() => { $('openTutLbl').textContent = 'Einführung'; }, 3000); return; }
-  tutArmed = 0; $('openTutLbl').textContent = 'Einführung'; startTut();
+  if (placed > 0 && !over && !demo && performance.now() - tutArmed > 3000) { tutArmed = performance.now(); $('openTutLbl').textContent = 'Laufende Insel verwerfen?'; setTimeout(() => { $('openTutLbl').textContent = 'Ankunft wiederholen'; }, 3000); return; }
+  tutArmed = 0; $('openTutLbl').textContent = 'Ankunft wiederholen'; startTut();
 });
 /* ---------- Die Reise: sieben Reiseziele entlang der Inselkette, je drei Etappen in wechselnden Jahreszeiten. Die Entdeckungen sind die Sammelplätze der Reiseziele. ---------- */
 const DEST = [
@@ -2190,12 +2244,12 @@ const DEST = [
 ];
 const STAGES = {
   wald: [{ season: 'spring', goal: ['area', 'wald', 7] }, { season: 'autumn', goal: ['score', '', 420] }, { night: true, goal: ['turns', '', 4] }],
-  wiese: [{ season: 'summer', goal: ['count', 'wiese', 8] }, { season: 'winter', goal: ['score', '', 400] }, { season: 'spring', goal: ['turns', '', 4] }],
+  wiese: [{ season: 'summer', goal: ['count', 'wiese', 11] }, { season: 'winter', goal: ['score', '', 400] }, { season: 'spring', goal: ['turns', '', 4] }],
   feld: [{ season: 'summer', goal: ['area', 'feld', 7] }, { season: 'spring', goal: ['score', '', 420] }, { season: 'autumn', goal: ['turns', '', 4] }],
-  dorf: [{ season: 'spring', goal: ['count', 'dorf', 7] }, { season: 'summer', goal: ['score', '', 450] }, { night: true, goal: ['turns', '', 5] }],
+  dorf: [{ season: 'spring', goal: ['count', 'dorf', 10] }, { season: 'summer', goal: ['score', '', 420] }, { night: true, goal: ['turns', '', 3] }],
   berg: [{ season: 'winter', goal: ['area', 'berg', 5] }, { season: 'summer', goal: ['score', '', 420] }, { night: true, goal: ['turns', '', 4] }],
   wasser: [{ season: 'summer', goal: ['area', 'wasser', 7] }, { season: 'autumn', goal: ['score', '', 450] }, { season: 'winter', goal: ['turns', '', 4] }],
-  wueste: [{ season: 'summer', goal: ['area', 'wueste', 5] }, { season: 'spring', goal: ['score', '', 450] }, { night: true, goal: ['turns', '', 5] }]
+  wueste: [{ season: 'summer', goal: ['area', 'wueste', 5] }, { season: 'spring', goal: ['score', '', 420] }, { night: true, goal: ['turns', '', 3] }]
 };
 MODES.camp = { name: 'Reise', info: '', deck: 20, quests: 3, bonus: true, hidden: true, hint: 'Eine Etappe der Reise: Die Kacheln dieses Reiseziels kommen häufiger. Erreichst du das Ziel oben links, ist die Etappe geschafft, auch wenn die Insel noch nicht fertig ist.' };
 let camp = null, campTurns = 0, campHit = false, campArmed = 0;
@@ -2204,58 +2258,43 @@ function reached(t) { const i = DEST.findIndex(d => d.type === t); return i <= 0
 function can(R) { return R.lv === 1 || (reached(R.type) && (!R.rare || campDone(R.type, R.special ? 1 : 0))); } // die ersten sechs Verwandlungen gibt es immer, alles Weitere öffnet die Reise
 const stageNow = () => camp ? STAGES[camp.type][camp.i] : null;
 const destOf = t => DEST.find(d => d.type === t);
-function goalText(g) { const N = g[1] ? TYPES[g[1]].name : ''; return g[0] === 'area' ? `${N}-Gebiet mit ${g[2]}` : g[0] === 'count' ? `${g[2]}× ${N} auf der Insel` : g[0] === 'score' ? `${g[2]} Punkte` : `${g[2]} Verwandlungen auslösen`; }
-function goalHave(g) { return g[0] === 'area' ? largest(g[1]) : g[0] === 'count' ? tiles.filter(t => t.type === g[1]).length : g[0] === 'score' ? score : campTurns; }
+function goalText(g) { const N = g[1] ? TYPES[g[1]].name : ''; return g[0] === 'area' ? `${N}-Gebiet mit ${g[2]}` : g[0] === 'count' ? `${g[2]}× ${N} auf der Insel` : g[0] === 'score' ? `${g[2]} Punkte` : `${g[2]} Aufträge erfüllen`; }
+function goalHave(g) { return g[0] === 'area' ? largest(g[1]) : g[0] === 'count' ? tiles.filter(t => t.type === g[1]).length : g[0] === 'score' ? score : questsDone; }
 const stageSky = st => st.night ? ['☾', 'Nacht'] : (S => [S.glyph, S.name])(SEASONS.find(S => S.key === st.season));
 function startStage(type, i) {
   if (demo) { demo = false; clearInterval(demoTimer); $('intro').hidden = true; document.body.classList.remove('intro-on'); }
   $('journal').hidden = true; menu.hidden = true;
   camp = { type, i }; MODES.camp.name = `${destOf(type).name} · Etappe ${i + 1}`;
   newGame('camp'); startMusic();
+  tipOnce('stage', 'Oben links steht das Ziel dieser Etappe. Die Landschaft der Insel kommt hier häufiger, und die ganze Etappe spielt in einer Jahreszeit.');
 }
 place = (inner => (q, r) => { // nach jedem Zug prüfen, ob das Ziel der Etappe erreicht ist
-  const before = placed; inner(q, r);
+  const before = placed, qd = questsDone; inner(q, r);
+  if (placed > before && !demo && !tut) {
+    if (questsDone > qd) tipOnce('quest', 'Auftrag erfüllt. Die Karten oben sind Aufträge: Felder mit ★ erfüllen einen davon. Tippe auf eine Karte für die Erklärung.');
+    const t0 = map.get(key(q, r)); // würde hier etwas entstehen, das die Reise noch nicht geöffnet hat?
+    for (const t of [t0].concat(t0 ? neighbours(q, r) : [])) { if (!t || t.opt) continue; const R = RBY[t.type + variantFor(t.q, t.r, t.type, t.opt, t.seed, true)]; if (R && !can(R)) { tipOnce('lock-' + R.type, reached(R.type) ? `Hier könnte etwas Besonderes entstehen. Es öffnet sich mit Etappe ${R.special ? 2 : 1} der ${destOf(R.type).name}.` : `Hier könnte etwas entstehen. Das lernst du auf der ${destOf(R.type).name}.`); break; } }
+  }
   if (mode !== 'camp' || !camp || placed === before) return;
   campTurns += lastMove && lastMove.transforms ? lastMove.transforms.length : 0;
+  if (placed === 3) tipOnce('swap', 'Passt eine Kachel nicht, tausch sie in der Ablage gegen die nächste. Ziehen dreht die Insel, mit zwei Fingern oder dem Mausrad zoomst du.');
   const st = stageNow();
   if (!campHit && goalHave(st.goal) >= st.goal[2]) {
     campHit = true; const first = !campDone(camp.type, camp.i);
     if (!stats.camp) stats.camp = {}; if (!stats.camp[camp.type]) stats.camp[camp.type] = [0, 0, 0]; stats.camp[camp.type][camp.i] = 1; saveStats();
     const nx = DEST[DEST.findIndex(d => d.type === camp.type) + 1];
-    const won = !first ? 'Noch einmal geschafft' : camp.i === 0 ? (nx ? `${nx.name} erreicht · seltene Sammelplätze offen` : 'Seltene Sammelplätze offen') : camp.i === 1 ? 'Besondere Sammelplätze offen' : `${destOf(camp.type).name} vollendet`;
+    const won = !first ? 'Noch einmal geschafft' : camp.i === 0 ? (nx ? `${nx.name} erreicht · seltene Entdeckungen offen` : 'Seltene Entdeckungen offen') : camp.i === 1 ? 'Besondere Entdeckungen offen' : `${destOf(camp.type).name} vollendet`;
     celebrate('Etappe geschafft', won, 900, MODES.camp.name, '★');
   }
   hud();
 })(place);
-/* Reiseziel im Tagebuch: Name, Sammelplätze und die drei Etappen */
-let destSel = '';
-function renderDest(type) {
-  destSel = type;
-  const d = destOf(type), open = reached(type), all = REACTIONS.filter(R => R.type === type), have = all.filter(isFound).length, i = DEST.indexOf(d);
-  $('jrDestName').textContent = d.name; $('jrDest').style.setProperty('--dot', TYPES[type].dot);
-  $('jrDestInfo').textContent = open ? `${have} von ${all.length} Sammelplätzen gefunden` : `Noch nicht erreicht. Schaffe Etappe 1 der ${DEST[i - 1].name}.`;
-  $('jrStages').replaceChildren(...STAGES[type].map((st, k) => {
-    const b = document.createElement('button'), sky = stageSky(st), done = campDone(type, k), free = open && (k === 0 || campDone(type, k - 1));
-    b.type = 'button'; b.className = 'jrStage' + (done ? ' done' : free ? ' free' : ' shut'); b.disabled = !free && !done;
-    const top = document.createElement('span'), txt = document.createElement('b'), foot = document.createElement('small');
-    top.textContent = `${sky[0]} Etappe ${k + 1} · ${sky[1]}`; txt.textContent = goalText(st.goal);
-    foot.textContent = done ? '✓ geschafft · noch einmal' : free ? 'Spielen' : k === 0 ? 'verschlossen' : `nach Etappe ${k}`;
-    b.append(top, txt, foot);
-    b.addEventListener('click', () => {
-      if (placed > 0 && !over && !demo && performance.now() - campArmed > 3000) { campArmed = performance.now(); foot.textContent = 'Laufende Insel verwerfen?'; setTimeout(() => { if (!$('journal').hidden) renderDest(destSel); }, 3000); return; }
-      campArmed = 0; startStage(type, k);
-    });
-    return b;
-  }));
-  [...document.querySelectorAll('.jrIsle')].forEach(el => el.setAttribute('aria-current', String(el.dataset.type === type)));
-}
 function openModes() {
   modeButtons($('modeCards'), (m, l) => { if (demo) { $('modesBox').hidden = true; endIntro(m); } else if (startMode(m, l)) $('modesBox').hidden = true; });
   menu.hidden = true; $('settings').hidden = true; $('modesBox').hidden = false; $('mbClose').focus();
 }
 $('mbClose').addEventListener('click', () => { $('modesBox').hidden = true; });
-$('introModesBtn').addEventListener('click', openModes);
-$('menuModes').addEventListener('click', openModes);
+$('introModesBtn').addEventListener('click', () => Object.keys(MODES).filter(modeOpen).length > 1 ? openModes() : endIntro('free'));
+$('menuModes').addEventListener('click', () => Object.keys(MODES).filter(modeOpen).length > 1 ? openModes() : startMode('free', $('menuModes').querySelector('span')));
 $('menuAgain').addEventListener('click', () => startMode(mode, $('menuAgainInfo')));
 /* ---------- Diorama teilen: Bild aus der laufenden Szene, Link und QR-Code ---------- */
 const GAME_URL = 'https://konradmichalik.github.io/diorama/', SHARE_TEXT = 'Probier mal Diorama aus: ein ruhiges Legespiel, bei dem du Kachel für Kachel eine schwebende Insel baust und die Landschaft auf ihre Nachbarn reagiert. Läuft direkt im Browser, ohne Installation.';
@@ -2346,8 +2385,10 @@ function renderEnd(record, animate, tripFrom) {
   const box = $('done'), m = $('doneMedal');
   m.className = 'medal ' + (['gold', 'silver', 'bronze'][mi] || 'plain'); m.setAttribute('aria-label', medal ? medal[0] : 'Ohne Auszeichnung');
   box.classList.toggle('record', !!record);
-  if (mode === 'camp' && camp) { const st = stageNow(), ok2 = campHit || goalHave(st.goal) >= st.goal[2]; $('doneTitle').textContent = ok2 ? 'Etappe geschafft' : 'Ziel verfehlt'; $('doneText').textContent = `Ziel: ${goalText(st.goal)} · erreicht: ${Math.min(goalHave(st.goal), 99999)}` + (ok2 ? '' : '. Versuch es noch einmal oder wähle im Reisetagebuch eine andere Etappe.'); $('doneText').hidden = false; }
-  $('otherMode').textContent = mode === 'camp' ? 'Zur Reisekarte' : 'Andere Spielart';
+  if (mode === 'camp' && camp) { const st = stageNow(), ok2 = campHit || goalHave(st.goal) >= st.goal[2]; $('doneTitle').textContent = ok2 ? 'Etappe geschafft' : 'Ziel verfehlt'; $('doneText').textContent = `Ziel: ${goalText(st.goal)} · erreicht: ${Math.min(goalHave(st.goal), 99999)}` + (ok2 ? '' : '. Versuch es noch einmal oder wähle auf der Reisekarte eine andere Etappe.'); $('doneText').hidden = false; }
+  $('otherMode').textContent = 'Zur Reisekarte';
+  $('coach').hidden = true;
+  { const failed = mode === 'camp' && camp && !(campHit || goalHave(stageNow().goal) >= stageNow().goal[2]); const journeyDone = !failed && mode === 'camp' && !nextStage(); $('again').textContent = failed ? 'Noch einmal' : journeyDone ? 'Freie Insel' : nextStage() && mode !== 'zen' ? 'Weiterreisen' : 'Neue Insel'; $('again').dataset.go = failed || mode === 'zen' ? '' : journeyDone ? 'free' : nextStage() ? 'next' : ''; }
   $('share').textContent = 'Ergebnis kopieren';
   $('trip').hidden = mode === 'zen'; renderTrip(tripFrom === undefined ? (stats.journey || 0) : tripFrom, !!animate);
   clearInterval(countTimer);
@@ -2418,7 +2459,7 @@ function hud() {
 
 /* ---------- Intro: eine Insel baut sich von selbst auf, bis man startet ---------- */
 function startIntro() {
-  $('introJournal').textContent = journeyLabel(true);
+  $('introJournal').textContent = 'Reisekarte'; $('introNext').textContent = nextText(); $('introModesBtn').textContent = Object.keys(MODES).filter(modeOpen).length > 1 ? 'Freie Insel und mehr' : 'Freie Insel';
   demo = true; document.body.classList.add('intro-on'); $('intro').hidden = false;
   newGame('free');
   if (!RM) demoTimer = setInterval(demoStep, 1150);
@@ -2595,8 +2636,9 @@ const MODEICON = {
   tight: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,2 29.5,9.5 29.5,26.5 16,34 2.500,26.500 2.500,9.500" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round" opacity=".55"/><polygon points="16,11 22,14.500 22,21.500 16,25 10,21.500 10,14.500" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/><circle cx="16" cy="18" r="1.800" fill="currentColor"/></svg>',
   zen: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,2 29.5,9.5 29.5,26.5 16,34 2.500,26.500 2.500,9.500" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round" opacity=".55"/><g fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"><path d="M11 21.500a5 5 0 0 1 10 0"/><path d="M8 21.500a8 8 0 0 1 16 0" opacity=".6"/><path d="M8 25h16"/></g><circle cx="16" cy="21.500" r="1.600" fill="currentColor"/></svg>'
 };
+function modeOpen(m) { return !MODES[m].hidden && stagesDone() >= (MODES[m].need || 0); } // Insel des Tages und Zen kommen mit den ersten Etappen dazu
 function modeButtons(box, onPick, skip) {
-  box.replaceChildren(...Object.keys(MODES).filter(m => m !== skip && !MODES[m].hidden).map(m => {
+  box.replaceChildren(...Object.keys(MODES).filter(m => m !== skip && modeOpen(m)).map(m => {
     const b = document.createElement('button'), ic = document.createElement('span'), l = document.createElement('span'), i = document.createElement('small'), bst = stats.bestBy[m];
     b.className = 'modeBtn'; l.textContent = MODES[m].name; l.className = 'mName'; ic.className = 'mIcon'; ic.innerHTML = MODEICON[m] || '';
     i.textContent = MODES[m].info + (m === 'daily' && stats.dailyDate === today() ? ` · Heute ${stats.dailyBest}` : bst ? ` · Bestwert ${bst}` : '');
@@ -2605,7 +2647,8 @@ function modeButtons(box, onPick, skip) {
 }
 function menuInfo() {
   $('menuAgainInfo').textContent = cfg().name;
-  $('journeyLbl').textContent = journeyLabel();
+  $('journeyLbl').textContent = journeyLabel(); $('openPhoto').hidden = !stats.games || demo; $('openGallery').hidden = !(Array.isArray(stats.gallery) && stats.gallery.length);
+  $('menuModes').querySelector('span').textContent = Object.keys(MODES).filter(modeOpen).length > 1 ? 'Freie Insel und mehr' : 'Freie Insel';
   $('codeNow').textContent = islandCode(); $('codeNote').hidden = mode === 'zen' || demo; $('codeMsg').textContent = '';
   $('statsText').textContent = `${stats.games} ${stats.games === 1 ? 'Insel' : 'Inseln'} gebaut · ${stats.quests} ${stats.quests === 1 ? 'Auftrag' : 'Aufträge'} erfüllt` + (stats.streak ? ` · Tagesserie ${stats.streak}` : '');
 }
@@ -2624,7 +2667,7 @@ function startMode(m, lbl) {
   if (placed > 0 && !over && !(armed.id === m && performance.now() - armed.t < 3000)) { armed = { id: m, t: performance.now() }; lbl.textContent = 'Laufende Insel verwerfen?'; setTimeout(() => { lbl.textContent = MODES[m].name; }, 3000); return false; }
   armed = { id: '', t: 0 }; menu.hidden = true; newGame(m); startMusic(); return true;
 }
-$('otherMode').addEventListener('click', () => mode === 'camp' ? openJournal() : openModes());
+$('otherMode').addEventListener('click', openJournal);
 $('share').addEventListener('click', ev => {
   const b = ev.currentTarget, text = `Diorama · ${cfg().name}${mode === 'daily' ? ' ' + today() : ''}: ${score} Punkte, ${placed} Kacheln, ${questsDone} Aufträge` + (mode === 'zen' ? '' : `. Spiel dieselbe Insel: ${shareLink()}`);
   try { navigator.clipboard.writeText(text).then(() => { b.textContent = 'Kopiert'; }, () => { b.textContent = 'Kopieren nicht möglich'; }); } catch (e) { b.textContent = 'Kopieren nicht möglich'; }
@@ -2638,8 +2681,8 @@ $('zenTypes').replaceChildren(...ORDER.map(k => {
 $('zenDay').addEventListener('click', () => { zenDay = (zenDay + 1) % 4; hud(); sfxUi('tick'); });
 $('undo').addEventListener('click', undo);
 $('swap').addEventListener('click', swap);
-$('again').addEventListener('click', () => newGame(mode));
-$('introFree').addEventListener('click', () => { if (!stats.tut && !stats.games) startTut(); else endIntro('free'); });
+$('again').addEventListener('click', () => $('again').dataset.go === 'next' ? goNext() : $('again').dataset.go === 'free' ? newGame('free') : newGame(mode));
+$('introFree').addEventListener('click', goNext);
 const openSettings = () => { menu.hidden = true; $('settings').hidden = false; };
 $('introSettings').addEventListener('click', openSettings);
 $('openSettings').addEventListener('click', openSettings);
@@ -2655,7 +2698,7 @@ $('resetStats').addEventListener('click', ev => {
   resetArmed = 0; b.textContent = 'Gelöscht';
 });
 $('qiClose').addEventListener('click', () => { $('questInfo').hidden = true; });
-addEventListener('keydown', ev => { if (ev.key === 'Escape') { menu.hidden = true; $('settings').hidden = true; $('questInfo').hidden = true; $('journal').hidden = true; $('modesBox').hidden = true; $('shareBox').hidden = true; if (!$('card').hidden) $('card').hidden = true; else if (photo) exitPhoto(); } if (ev.shiftKey && (ev.key === 'D' || ev.key === 'd') && !(ev.target && ev.target.tagName === 'TEXTAREA')) { settings.fps = !settings.fps; applySettings(); } });
+addEventListener('keydown', ev => { if (ev.key === 'Escape') { menu.hidden = true; $('settings').hidden = true; $('questInfo').hidden = true; $('journal').hidden = true; $('galleryBox').hidden = true; $('modesBox').hidden = true; $('shareBox').hidden = true; if (!$('card').hidden) $('card').hidden = true; else if (photo) exitPhoto(); } if (ev.shiftKey && (ev.key === 'D' || ev.key === 'd') && !(ev.target && ev.target.tagName === 'TEXTAREA')) { settings.fps = !settings.fps; applySettings(); } });
 
 /* ---------- Debug-Panel: misst jedes Bild, zeigt den Verlauf und führt ein Protokoll zum Kopieren ---------- */
 const DN = 180;
@@ -3047,7 +3090,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '07f17d0f';
+const VERSION = 'c418de4d';
 const snap = () => ({ tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s, zenType, zenDay, bag, lastTypes, runBase, shared, camp, campTurns, campHit });
 let newBuild = '';
 function checkUpdate(manual) {
