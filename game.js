@@ -2556,7 +2556,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '4e5e34ee';
+const VERSION = '68428d48';
 const snap = () => ({ tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s, zenType, zenDay, bag, lastTypes, runBase, shared });
 let newBuild = '';
 function checkUpdate(manual) {
