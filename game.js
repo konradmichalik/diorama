@@ -1212,6 +1212,22 @@ function selected() { return kb >= 0 ? kbCells()[kb] || null : hover; }
 
 const pv3 = new THREE.Vector3();
 function toScreen(x, y, z) { pv3.set(x, y, z).project(camera); return [(pv3.x * 0.5 + 0.5) * canvas.clientWidth, (-pv3.y * 0.5 + 0.5) * canvas.clientHeight, pv3.z]; }
+/* Zwischenerfolg: ein Siegel mit Sechseck-Konfetti, der neue Auftragszettel rutscht nach, der Sonnenbogen pulst */
+const fresh = new Set();
+function celebrate(title, reward, delay) {
+  if (demo) return;
+  setTimeout(() => {
+    const el = document.createElement('div'), burst = document.createElement('div'), seal = document.createElement('div'), txt = document.createElement('div');
+    el.className = 'cheer'; burst.className = 'burst'; seal.className = 'seal'; txt.className = 'cheerText'; seal.textContent = '★';
+    const tones = ['#F6CF57', '#7DBE5A', '#4FB0DC', '#E9806A', '#FBF8EE'];
+    for (let k = 0; k < 14; k++) { const p = document.createElement('i'); p.style.setProperty('--a', (k * 25.7 + Math.random() * 14) + 'deg'); p.style.setProperty('--d', (70 + Math.random() * 60) + 'px'); p.style.setProperty('--t', (Math.random() * 0.12) + 's'); p.style.background = tones[k % tones.length]; burst.append(p); }
+    const a = document.createElement('small'), b = document.createElement('b'), c = document.createElement('span');
+    a.textContent = 'Auftrag erfüllt'; b.textContent = title; c.textContent = reward; txt.append(a, b, c);
+    el.append(burst, seal, txt); $('cheers').append(el);
+    const dial = document.querySelector('.bogen'); if (dial) { dial.classList.remove('pulse'); void dial.offsetWidth; dial.classList.add('pulse'); }
+    setTimeout(() => el.remove(), 2700);
+  }, delay);
+}
 function popup(x, y, z, text, big, delay) {
   setTimeout(() => {
     const [sx, sy] = toScreen(x, y, z), el = document.createElement('div');
@@ -1220,12 +1236,15 @@ function popup(x, y, z, text, big, delay) {
   }, delay);
 }
 
-function newGame(m) {
+function resetWorld() {
   clearWorld(MAIN);
   for (const s of smoke) scene.remove(s.m); smoke.length = 0;
   flies.base.length = 0; flies.p.geometry.setDrawRange(0, 0);
   LIGHTS.forEach(l => { l.userData.free = true; });
   animated.blades.length = 0; animated.boats.length = 0; anims = []; setGlow(0);
+}
+function newGame(m) {
+  resetWorld();
   tiles = []; map = new Map(); queue = []; quests = []; questsDone = 0;
   for (const e of [...($('labels').getElementsByClassName('pop') || [])]) e.remove();
   mode = MODES[m] ? m : 'free'; zenDay = 0; zenType = 'wald';
@@ -1266,8 +1285,9 @@ function place(q, r) {
     if (qu.kind === 'count' && item.type === qu.type) qu.p++;
     if (!hit) return;
     questsDone++; bonusHit = true;
-    if (C.bonus) { remaining += 2; score += 30; popup(x, py, z, 'Auftrag erfüllt · +2 Kacheln', true, 700 + i * 250); extra += ` Auftrag erfüllt: ${qu.text}, 2 Bonuskacheln.`; }
-    else { score += 60; popup(x, py, z, 'Auftrag erfüllt · +60', true, 700 + i * 250); extra += ` Auftrag erfüllt: ${qu.text}, 60 Punkte.`; }
+    fresh.add(i);
+    if (C.bonus) { remaining += 2; score += 30; popup(x, py, z, '★ +2 Kacheln', true, 700 + i * 250); celebrate(qu.text, '+2 Kacheln · +30 Punkte', 500 + i * 900); extra += ` Auftrag erfüllt: ${qu.text}, 2 Bonuskacheln.`; }
+    else { score += 60; popup(x, py, z, '★ +60', true, 700 + i * 250); celebrate(qu.text, '+60 Punkte', 500 + i * 900); extra += ` Auftrag erfüllt: ${qu.text}, 60 Punkte.`; }
     py += 0.45;
     quests[i] = null; quests[i] = genQuest();
   });
@@ -1348,8 +1368,8 @@ function hud() {
   if (queue[2]) $('afterList').replaceChildren(chip(queue[2]));
   $('undo').hidden = !lastMove || demo;
   const tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = cfg().name;
-  $('quests').replaceChildren(...(mode !== 'free' && !over && !demo ? [tag] : []), ...(over ? [] : quests.map(qu => {
-    const d = document.createElement('div'), t = document.createElement('span'); d.className = 'quest'; t.textContent = '★ ' + qu.text; d.append(t);
+  $('quests').replaceChildren(...(mode !== 'free' && !over && !demo ? [tag] : []), ...(over ? [] : quests.map((qu, qi) => {
+    const d = document.createElement('div'), t = document.createElement('span'); d.className = 'quest' + (fresh.delete(qi) ? ' fresh' : ''); t.textContent = '★ ' + qu.text; d.append(t);
     if (qu.kind === 'area' || qu.kind === 'count') {
       if (qu.n <= 8) { const row = document.createElement('div'); row.className = 'pips'; for (let k = 0; k < qu.n; k++) { const pip = document.createElement('i'); if (k < qu.p) pip.className = 'on'; row.append(pip); } d.append(row); }
       else { const b = document.createElement('b'); b.textContent = Math.min(qu.p, qu.n) + '/' + qu.n; d.append(b); }
@@ -1382,8 +1402,23 @@ function endIntro(m) {
 let ac = null, sfxBus = null, musBus = null, pluckBus = null, noiseBuf = null, musicOn = false, musicTimer = 0, nextBar = 0, barNo = 0;
 const SCALE = [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880];
 const MUSVOL = 0.42, BAR = 6;
+/* iPhone: der Stummschalter schaltet Web-Audio ab, solange die Seite nicht als Wiedergabe gilt. Neuere Systeme kennen dafür eine Einstellung, ältere brauchen ein stilles Audio-Element, das mitläuft. */
+let hush = null, unlocked = false;
+function unlockAudio() {
+  if (!settings.sound && !settings.music) return;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  if (!audio()) return;
+  if (ac.state !== 'running') { try { ac.resume(); } catch (e) {} }
+  if (unlocked) return;
+  unlocked = true;
+  try { const b = ac.createBufferSource(); b.buffer = ac.createBuffer(1, 1, 22050); b.connect(ac.destination); b.start(0); } catch (e) {}
+  if (!navigator.audioSession && /iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document) {
+    try { hush = new Audio('data:audio/wav;base64,UklGRvQHAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YdAHAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=='); hush.loop = true; hush.setAttribute('playsinline', ''); const p = hush.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  }
+}
+for (const type of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(type, unlockAudio, { capture: true, passive: true });
 function audio() {
-  if (ac) { if (ac.state === 'suspended') ac.resume(); return ac; }
+  if (ac) { if (ac.state !== 'running' && ac.state !== 'closed') { try { ac.resume(); } catch (e) {} } return ac; }
   try {
     ac = new (window.AudioContext || window.webkitAudioContext)();
     const master = ac.createGain(); master.gain.value = 0.9; master.connect(ac.destination);
@@ -1474,7 +1509,7 @@ function stopMusic() {
   musicOn = false; clearInterval(musicTimer);
   if (ac) musBus.gain.setTargetAtTime(0, ac.currentTime, 0.4);
 }
-document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else if (settings.music || settings.sound) ac.resume(); });
+document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { ac.suspend(); if (hush) hush.pause(); } else if (settings.music || settings.sound) { ac.resume(); if (hush) { const p = hush.play(); if (p && p.catch) p.catch(() => {}); } } });
 
 /* ---------- Eingabe ---------- */
 const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3(), ndc = new THREE.Vector2();
@@ -1779,13 +1814,36 @@ function frame() {
   fp.needsUpdate = true;
   /* ohne Fokus (etwa in einem Fenster neben dem Chat) reicht jedes zweite Bild */
   if ((document.hasFocus() || (fc2++ & 1)) && (!settings.cap30 || now - lastDraw > 0.031)) { renderer.render(scene, camera); lastDraw = now; dbg.calls = renderer.info.render.calls; dbg.tris = renderer.info.render.triangles; }
+  /* Das Ladebild geht erst, wenn acht Bilder in Folge zügig kamen: dann ist das Vorwärmen wirklich durch */
+  if (bootFrames >= 0) { bootFrames = raw < 0.08 ? bootFrames + 1 : 0; if (bootFrames >= 8 && f0 - bootT > 900) { bootFrames = -1; hideLoader(); dbgEvent('Ladebild aus nach ' + Math.round(f0 - bootT) + ' ms'); } }
   if (raw < 0.5) dbgFrame(raw * 1000, performance.now() - f0);
   requestAnimationFrame(frame);
 }
 
 /* ---------- Start; der Spielstand übersteht ein Neuladen der Seite ---------- */
+/* Vorwärmen hinter dem Ladebild: jede Landschaft einmal bauen und zeichnen, damit die Grafikkarte ihre Programme und Texturen vor dem ersten Zug fertig hat */
+function warmUp(done) {
+  const kinds = [['wald'], ['wiese'], ['feld'], ['feld', 'mill'], ['dorf'], ['dorf', 'church'], ['berg'], ['wasser'], ['wasser', 'boat']];
+  try {
+    kinds.forEach(([type, opt], i) => { const [x, z] = pos(i % 3 - 1, Math.floor(i / 3) - 1); buildTile(MAIN, { type, opt, seed: i * 977 + 5 }, x, z); });
+    flush(MAIN);
+    renderer.compile(scene, camera);
+  } catch (e) {}
+  let n = 0;
+  const step = () => {
+    try { renderer.shadowMap.needsUpdate = true; windU.value = n; renderer.render(scene, camera); } catch (e) {}
+    if (++n < 3) requestAnimationFrame(step); else { resetWorld(); done(); }
+  };
+  requestAnimationFrame(step);
+}
+function hideLoader() {
+  const el = $('loader'); if (!el || el.hidden) return;
+  el.classList.add('out'); setTimeout(() => { el.hidden = true; }, 520);
+}
+let bootFrames = -1, bootT = performance.now();
 function start(data) {
   resize(); applySettings();
+  warmUp(() => {
   if (data && Array.isArray(data.tiles) && data.tiles.length) {
     for (const t of data.tiles) addTile(t.q, t.r, t);
     queue = (data.queue || []).map(t => ({ type: t.type, opt: t.opt, seed: t.seed }));
@@ -1801,9 +1859,42 @@ function start(data) {
   controls.target.copy(isle.c);
   camera.position.copy(isle.c).add(new THREE.Vector3(0.58, 0.52, 0.72).normalize().multiplyScalar(isle.need));
   /*TESTHOOK*/
-  requestAnimationFrame(frame);
+    bootFrames = 0;
+    setTimeout(() => { if (bootFrames >= 0) { bootFrames = -1; hideLoader(); dbgEvent('Ladebild aus nach Zeitgrenze'); } }, 4500); // langsame Geräte nicht ewig warten lassen // Notausgang, falls keine Bilder kommen
+    requestAnimationFrame(frame);
+  });
 }
+/* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
+const VERSION = '47d4a673';
+const snap = () => ({ tiles: tiles.map(({ q, r, type, opt, seed }) => ({ q, r, type, opt, seed })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s, zenType, zenDay });
+let newBuild = '';
+function checkUpdate(manual) {
+  const note = $('versionNote');
+  if (VERSION === 'dev') { if (manual) note.textContent = 'In dieser Ansicht gibt es keine Aktualisierungen.'; return; }
+  if (manual) note.textContent = 'Suche …';
+  fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => {
+    if (!v || !v.build || v.build === VERSION) { if (manual) note.textContent = 'Version ' + VERSION + ' ist aktuell.'; return; }
+    newBuild = String(v.build).replace(/[^\w.-]/g, '');
+    let tried = ''; try { tried = sessionStorage.getItem('diorama-tried') || ''; } catch (e) {}
+    if (tried === newBuild) { if (manual) note.textContent = 'Die neue Version wird noch verteilt. Bitte in ein paar Minuten erneut versuchen.'; return; }
+    if (manual) note.textContent = 'Neue Version gefunden.';
+    if (demo) applyUpdate(); else $('update').hidden = false;
+  }).catch(() => { if (manual) note.textContent = 'Keine Verbindung.'; });
+}
+function applyUpdate() {
+  try { sessionStorage.setItem('diorama-tried', newBuild); if (!demo && !over && placed > 0) localStorage.setItem('diorama-resume', JSON.stringify(snap())); } catch (e) {}
+  location.replace(location.pathname + '?v=' + newBuild);
+}
+function takeResume() { try { const raw = localStorage.getItem('diorama-resume'); if (!raw) return null; localStorage.removeItem('diorama-resume'); return JSON.parse(raw); } catch (e) { return null; } }
+$('updateBtn').addEventListener('click', applyUpdate);
+$('updateLater').addEventListener('click', () => { $('update').hidden = true; });
+$('checkUpdate').addEventListener('click', () => checkUpdate(true));
+$('versionNote').textContent = VERSION === 'dev' ? '' : 'Version ' + VERSION;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); });
+setInterval(() => checkUpdate(false), 20 * 60 * 1000);
+setTimeout(() => checkUpdate(false), 4000);
 const hot = window.claude && window.claude.hot;
-if (hot && hot.snapshot) hot.snapshot(() => demo ? {} : ({ tiles: tiles.map(({ q, r, type, opt, seed }) => ({ q, r, type, opt, seed })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s, zenType, zenDay }));
-if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+if (hot && hot.snapshot) hot.snapshot(() => demo ? {} : snap());
+const boot = data => start(data && Array.isArray(data.tiles) && data.tiles.length ? data : (takeResume() || {}));
+if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
 })();
