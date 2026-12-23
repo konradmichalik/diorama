@@ -1011,7 +1011,7 @@ function updateAtmosphere() {
   const day = 1 - nightK;
   waterMat.envMapIntensity = 0.2 + 0.8 * day; winMat.envMapIntensity = 0.5 * day;
   glow.p.material.opacity = nightK * 0.9;
-  motes.material.opacity = 0.5 * day; motes.position.set(isle.c.x, Math.sin(T * 0.3) * 0.12, isle.c.z); motes.rotation.y = T * 0.02; const k = isle.ext / 4; motes.scale.set(k, 1, k);
+  motes.material.opacity = Math.max(0.5 * day, 0.95 * lookNow.snow); motes.material.size = 0.03 + 0.045 * lookNow.snow; motes.position.set(isle.c.x, Math.sin(T * 0.3) * 0.12, isle.c.z); motes.rotation.y = T * 0.02; const k = isle.ext / 4; motes.scale.set(k, 1, k);
   skyU.cloudCol.value.setRGB(0.2 + 0.78 * day, 0.24 + 0.74 * day, 0.36 + 0.62 * day); skyU.uT.value = T; skyU.uClouds.value = sea.visible ? 1 : 0;
 }
 
@@ -1031,6 +1031,33 @@ const pv = (() => {
   } catch (e) { return null; }
 })();
 try { const a = makeEnv(renderer), b = pv ? makeEnv(pv.r) : null; if (a && (!pv || b)) { envMain = a; if (pv) pv.env = b; waterMat.envMap = a; winMat.envMap = a; } } catch (e) { envMain = null; }
+const thumbs = {}, thumbWorld = pv ? makeWorld(pv.s, 0.16, false) : null;
+if (thumbWorld) thumbWorld.root.visible = false;
+function thumb(kind, type) {
+  const id = kind + (type || '');
+  if (thumbs[id] !== undefined) return thumbs[id];
+  thumbs[id] = '';
+  if (!pv || !thumbWorld || kind === 'score') return '';
+  const cells = kind === 'area' ? [[0, 0, type], [1, 0, type], [0, 1, type]] : kind === 'count' ? [[0, 0, type]] : kind === 'mix' ? [[0, 0, 'dorf'], [1, -1, 'wald'], [-1, 0, 'wasser'], [0, 1, 'feld']] : [[1, -1, 'wiese'], [1, 0, 'wald'], [0, 1, 'feld'], [-1, 1, 'wasser']];
+  try {
+    clearWorld(thumbWorld); let cx = 0, cz = 0;
+    cells.forEach(([q, r, t], i) => { const [x, z] = pos(q, r); cx += x / cells.length; cz += z / cells.length; buildTile(thumbWorld, { type: t, seed: 4711 + i * 131 + t.length * 17 }, x, z); });
+    if (kind === 'fill') { cx = 0; cz = 0; }
+    flush(thumbWorld);
+    const k = cells.length > 1 ? 2.15 : 1, keep = pv.cam.position.clone();
+    pv.w.root.visible = false; thumbWorld.root.visible = true;
+    pv.cam.position.set(cx + 4.2 * k, 4.4 * k, cz + 5.4 * k); pv.cam.lookAt(cx, 0.12, cz);
+    if (envMain) { waterMat.envMap = pv.env; winMat.envMap = pv.env; }
+    pv.r.render(pv.s, pv.cam);
+    const url = pv.r.domElement.toDataURL('image/png');
+    if (typeof url === 'string' && url.length > 200) thumbs[id] = url;
+    thumbWorld.root.visible = false; pv.w.root.visible = true; clearWorld(thumbWorld);
+    pv.cam.position.copy(keep); pv.cam.lookAt(0, 0.12, 0);
+    pv.r.render(pv.s, pv.cam);
+    if (envMain) { waterMat.envMap = envMain; winMat.envMap = envMain; }
+  } catch (e) { if (thumbWorld) thumbWorld.root.visible = false; pv.w.root.visible = true; }
+  return thumbs[id];
+}
 function showPreview(item) {
   if (!pv) return;
   clearWorld(pv.w);
@@ -1056,6 +1083,7 @@ const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
 const MODES = {
   free: { name: 'Freie Insel', info: 'Zufällige Kacheln, Aufträge bringen Nachschub', deck: 26, quests: 3, bonus: true, medals: [750, 550, 350] },
   daily: { name: 'Insel des Tages', info: 'Für alle dieselben Kacheln und Aufträge', deck: 26, quests: 3, bonus: true, medals: [750, 550, 350] },
+  seasons: { name: 'Jahreszeiten', info: 'Alle 7 Kacheln wechselt die Jahreszeit und belohnt eine andere Landschaft', deck: 28, quests: 3, bonus: true, medals: [1050, 850, 650], hint: 'Alle 7 Kacheln wechselt die Jahreszeit. Jede verdoppelt eine Landschaft: Frühling Wiese, Sommer Feld, Herbst Wald, Winter Berg. Im Winter ist das Wasser gefroren und bringt jeder Kachel nebenan +5.' },
   short: { name: 'Kurze Insel', info: '12 Kacheln, eine Partie in zwei Minuten', deck: 12, quests: 2, bonus: true, medals: [220, 170, 120] },
   tight: { name: 'Enge Insel', info: 'Ein festes Sechseck füllen, jede Kachel zählt', deck: 34, quests: 3, bonus: false, radius: 3, medals: [900, 750, 600], hint: 'Fülle das ganze Sechseck. Es gibt keine Bonuskacheln: Aufträge und geschlossene Lücken bringen stattdessen Punkte.' },
   zen: { name: 'Zen', info: 'Ohne Punkte und ohne Ende, du wählst jede Kachel', deck: Infinity, quests: 0, bonus: false, hint: 'Wähle unten eine Landschaft und baue ohne Punkte und ohne Ende. Die Tageszeit stellst du selbst.' }
@@ -1075,6 +1103,9 @@ let demo = false, demoTimer = 0, dialP = 0, zenType = 'wald', zenDay = 0;
 /* Einstellungen liegen wie die Rekorde nur in diesem Browser */
 const settings = { sound: true, music: true, numbers: true, spin: false, tilt: false, quality: 'auto', cap30: false, fps: false, autoLevel: -1 };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('diorama-settings') || '{}')); } catch (e) {}
+let runBase = 0, shared = false;
+const islandCode = () => (mode === 'daily' ? 'free' : mode) + '-' + (runBase >>> 0).toString(36);
+function parseCode(str) { const m = /^\s*([a-z]+)-([0-9a-z]{1,7})\s*$/i.exec(String(str || '')); if (!m) return null; const md = m[1].toLowerCase(); if (!MODES[md] || md === 'zen' || md === 'daily') return null; const b = parseInt(m[2], 36); return Number.isFinite(b) ? { mode: md, base: b | 0 } : null; }
 let anims = [], uDay = 0.06, dayMax = 0.06, autoDist = true, lastMove = null, fc = 0;
 /* Rekorde und Serie liegen nur in diesem Browser */
 const stats = { best: 0, games: 0, quests: 0, dailyDate: '', dailyBest: 0, streak: 0, lastDaily: '', bestBy: {} };
@@ -1087,11 +1118,23 @@ const dayBefore = s => { const [y, m, d] = s.split('-').map(Number); return ymd(
 /* Zufall mit merkbarem Zustand: die Insel des Tages zieht für alle dieselben Kacheln */
 function next(st) { st.s = st.s + 0x6D2B79F5 | 0; let t = Math.imul(st.s ^ st.s >>> 15, 1 | st.s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 
-function newItem(type) {
-  if (!type) {
-    let roll = next(tileSt) * ORDER.reduce((s, k) => s + TYPES[k].w, 0);
-    for (const k of ORDER) { roll -= TYPES[k].w; if (roll <= 0) { type = k; break; } }
+/* Kacheln kommen aus einem gemischten Beutel statt aus reinem Würfeln: in je 12 Kacheln steckt jede Landschaft, und nie liegt dreimal dieselbe hintereinander */
+const BAGMIX = ['wald', 'wald', 'wald', 'feld', 'feld', 'wasser', 'wasser', 'wiese', 'wiese', 'dorf', 'dorf', 'berg'];
+let bag = [], lastTypes = [];
+function freshBag() { const b = BAGMIX.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(next(tileSt) * (i + 1)), t = b[i]; b[i] = b[j]; b[j] = t; } return b; }
+function drawType() {
+  if (!bag.length) bag = freshBag();
+  let i = bag.length - 1;
+  if (lastTypes[0] === bag[i]) {
+    const triple = lastTypes[1] === bag[i];
+    if (triple && !bag.some(t => t !== bag[i])) { bag = freshBag().concat(bag); i = bag.length - 1; } // nur noch dieselbe Landschaft im Beutel: den nächsten dazunehmen
+    let j = -1; for (let k = bag.length - 1; k >= 0; k--) if (bag[k] !== bag[i]) { j = k; break; }
+    if (j >= 0 && (triple || next(tileSt) < 0.5)) i = j;
   }
+  const t = bag.splice(i, 1)[0]; lastTypes = [t, lastTypes[0]]; return t;
+}
+function newItem(type) {
+  if (!type) type = drawType();
   const x = next(tileSt);
   const opt = type === 'dorf' && x < 0.35 ? 'church' : type === 'feld' && x < 0.3 ? 'mill' : type === 'wasser' && x < 0.35 ? 'boat' : undefined;
   return { type, opt, seed: Math.floor(next(tileSt) * 2 ** 31) };
@@ -1113,8 +1156,11 @@ function showQuest(qu) {
   else if (qu.kind === 'score') text = `Lege eine Kachel, die mit einem einzigen Zug mindestens ${qu.n} Punkte bringt. Die Zahl auf jedem freien Feld zeigt, wie viele Punkte die aktuelle Kachel dort gibt. Viele gleiche Nachbarn bringen am meisten.`;
   else if (qu.kind === 'fill') text = 'Lege eine Kachel auf ein freies Feld, das schon an mindestens 4 Kacheln grenzt. Solche Felder entstehen in Buchten und Lücken der Insel.';
   else text = 'Lege ein Dorf auf ein Feld, das an mindestens 3 verschiedene Landschaften grenzt, zum Beispiel an Wald, Feld und Wasser. Andere Dörfer zählen als eigene Landschaft mit.';
-  $('qiTitle').textContent = '★ ' + qu.text; $('qiText').textContent = text; $('qiProg').textContent = prog; $('qiProg').hidden = !prog;
-  $('qiReward').textContent = 'Belohnung: ' + (C.bonus ? '1 zusätzliche Kachel und 30 Punkte.' : '60 Punkte.') + ' Felder mit ★ erfüllen mit der aktuellen Kachel einen Auftrag. Danach kommt sofort ein neuer.';
+  showInfo('★ ' + qu.text, text, prog, 'Belohnung: ' + (C.bonus ? '1 zusätzliche Kachel und 30 Punkte.' : '60 Punkte.') + ' Felder mit ★ erfüllen mit der aktuellen Kachel einen Auftrag. Danach kommt sofort ein neuer.', qu.kind === 'score' ? '' : thumb(qu.kind, qu.type));
+}
+function showInfo(title, text, prog, foot, img) {
+  $('qiTitle').textContent = title; $('qiText').textContent = text; $('qiProg').textContent = prog || ''; $('qiProg').hidden = !prog; $('qiReward').textContent = foot || ''; $('qiReward').hidden = !foot;
+  $('qiImg').hidden = !img; if (img) $('qiImg').src = img;
   menu.hidden = true; $('settings').hidden = true; $('questInfo').hidden = false; $('qiClose').focus(); sfxUi('tick');
 }
 function genQuest() {
@@ -1144,7 +1190,39 @@ function addTile(q, r, item, animate) {
   return t;
 }
 const neighbours = (q, r) => DIRS.map(([a, b]) => map.get(key(q + a, r + b))).filter(Boolean);
+/* Jahreszeiten: alle SLEN Kacheln die nächste; jede verdoppelt eine Landschaft, der Winter friert das Wasser ein */
+const SLEN = 7;
+const SEASONS = [
+  { key: 'spring', name: 'Frühling', type: 'wiese', glyph: '✿', note: 'Wiesen zählen doppelt', look: { cap: [0.9, 1.12, 0.95], leaf: [1.2, 1.05, 1.12], sway: [0.95, 1.1, 0.95] } },
+  { key: 'summer', name: 'Sommer', type: 'feld', glyph: '☀\uFE0E', note: 'Felder zählen doppelt', look: { cap: [1.16, 1.04, 0.7], leaf: [0.93, 1, 0.85], sway: [1.12, 1.03, 0.8] } },
+  { key: 'autumn', name: 'Herbst', type: 'wald', glyph: '❦', note: 'Wälder zählen doppelt', look: { cap: [1.5, 0.95, 0.48], leaf: [1.7, 0.9, 0.45], needle: [1.15, 0.97, 0.75], sway: [1.45, 0.96, 0.55] } },
+  { key: 'winter', name: 'Winter', type: 'berg', glyph: '❄\uFE0E', note: 'Berge zählen doppelt, gefrorenes Wasser bringt jeder Kachel +5', look: { cap: [1.25, 1.3, 1.4], capE: 0.4, leaf: [1.05, 1.1, 1.2], leafE: 0.3, needle: [1, 1.05, 1.12], needleE: 0.14, sway: [1.1, 1.15, 1.25], swayE: 0.55, roofE: 0.32, peakE: 0.22, water: [0.72, 0.86, 0.92], rough: 0.45, snow: 1 } }
+];
+const seasonAt = n => mode === 'seasons' ? SEASONS[Math.floor(Math.max(0, n) / SLEN) % 4] : null;
 function gain(q, r, type) {
+  let g = baseGain(q, r, type); const S = seasonAt(placed);
+  if (S) { if (type === S.type) g *= 2; if (S.key === 'winter' && type !== 'wasser') g += 5 * neighbours(q, r).filter(n => n.type === 'wasser').length; }
+  return g;
+}
+/* Das Aussehen der Jahreszeit: gemeinsame Materialien werden sanft umgefärbt, im Winter legt sich Schnee darüber */
+const LOOK0 = { cap: [1, 1, 1], capE: 0, leaf: [1, 1, 1], leafE: 0, needle: [1, 1, 1], needleE: 0, sway: [1, 1, 1], swayE: 0, roofE: 0, peakE: 0, water: [0.247, 0.627, 0.808], rough: 0.08, snow: 0 };
+const lookNow = JSON.parse(JSON.stringify(LOOK0)); let lookTo = LOOK0, lookBusy = false, shownSeason = null, toastAt = -1;
+function setSeason(S) { lookTo = Object.assign({}, LOOK0, S ? S.look : null); lookBusy = true; }
+function stepLook(dt) {
+  if (!lookBusy) return;
+  const k = Math.min(1, dt * 1.6); let far = 0;
+  for (const key in LOOK0) {
+    const a = lookNow[key], b = lookTo[key];
+    if (Array.isArray(a)) for (let i = 0; i < 3; i++) { a[i] += (b[i] - a[i]) * k; far = Math.max(far, Math.abs(b[i] - a[i])); }
+    else { lookNow[key] = a + (b - a) * k; far = Math.max(far, Math.abs(b - lookNow[key])); }
+  }
+  const L = lookNow, e = (m, v) => m.emissive.setRGB(v * 0.92, v * 0.96, v * 1.05);
+  M.cap.color.setRGB(...L.cap); e(M.cap, L.capE); M.blob.color.setRGB(...L.leaf); e(M.blob, L.leafE); M.needle.color.setRGB(...L.needle); e(M.needle, L.needleE);
+  M.sway.color.setRGB(...L.sway); e(M.sway, L.swayE); for (const r of [M.roofA, M.roofB, M.roofC, M.slate]) e(r, L.roofE); e(M.peak, L.peakE);
+  waterMat.color.setRGB(...L.water); waterMat.roughness = L.rough;
+  if (far < 0.004) lookBusy = false;
+}
+function baseGain(q, r, type) {
   const ns = neighbours(q, r), cnt = k => ns.filter(n => n.type === k).length;
   if (type === 'feld') return 10 * cnt('feld') + 5 * cnt('dorf');
   if (type === 'dorf') return 5 * new Set(ns.map(n => n.type)).size;
@@ -1227,15 +1305,15 @@ const pv3 = new THREE.Vector3();
 function toScreen(x, y, z) { pv3.set(x, y, z).project(camera); return [(pv3.x * 0.5 + 0.5) * canvas.clientWidth, (-pv3.y * 0.5 + 0.5) * canvas.clientHeight, pv3.z]; }
 /* Zwischenerfolg: ein Siegel mit Sechseck-Konfetti, der neue Auftragszettel rutscht nach, der Sonnenbogen pulst */
 const fresh = new Set();
-function celebrate(title, reward, delay) {
+function celebrate(title, reward, delay, kicker, glyph) {
   if (demo) return;
   setTimeout(() => {
     const el = document.createElement('div'), burst = document.createElement('div'), seal = document.createElement('div'), txt = document.createElement('div');
-    el.className = 'cheer'; burst.className = 'burst'; seal.className = 'seal'; txt.className = 'cheerText'; seal.textContent = '★';
+    el.className = 'cheer'; burst.className = 'burst'; seal.className = 'seal'; txt.className = 'cheerText'; seal.textContent = glyph || '★';
     const tones = ['#F6CF57', '#7DBE5A', '#4FB0DC', '#E9806A', '#FBF8EE'];
     for (let k = 0; k < 14; k++) { const p = document.createElement('i'); p.style.setProperty('--a', (k * 25.7 + Math.random() * 14) + 'deg'); p.style.setProperty('--d', (70 + Math.random() * 60) + 'px'); p.style.setProperty('--t', (Math.random() * 0.12) + 's'); p.style.background = tones[k % tones.length]; burst.append(p); }
     const a = document.createElement('small'), b = document.createElement('b'), c = document.createElement('span');
-    a.textContent = 'Auftrag erfüllt'; b.textContent = title; c.textContent = reward; txt.append(a, b, c);
+    a.textContent = kicker || 'Auftrag erfüllt'; b.textContent = title; c.textContent = reward; txt.append(a, b, c);
     el.append(burst, seal, txt); $('cheers').append(el);
     const dial = document.querySelector('.bogen'); if (dial) { dial.classList.remove('pulse'); void dial.offsetWidth; dial.classList.add('pulse'); }
     setTimeout(() => el.remove(), 2700);
@@ -1269,12 +1347,13 @@ function resetWorld() {
   LIGHTS.forEach(l => { l.userData.free = true; });
   animated.blades.length = 0; animated.boats.length = 0; anims = []; setGlow(0);
 }
-function newGame(m) {
-  resetWorld();
+function newGame(m, fixedBase) {
+  resetWorld(); bag = []; lastTypes = [];
   tiles = []; map = new Map(); queue = []; quests = []; questsDone = 0;
   for (const e of [...($('labels').getElementsByClassName('pop') || [])]) e.remove();
   mode = MODES[m] ? m : 'free'; zenDay = 0; zenType = 'wald';
-  const base = mode === 'daily' ? parseInt(today().replace(/-/g, ''), 10) : Math.floor(Math.random() * 2 ** 31);
+  const base = fixedBase !== undefined ? fixedBase : mode === 'daily' ? parseInt(today().replace(/-/g, ''), 10) : Math.floor(Math.random() * 2 ** 31);
+  runBase = base; shared = fixedBase !== undefined;
   tileSt.s = Math.imul(base, 2654435761) | 0; questSt.s = Math.imul(base ^ 0x9E3779B9, 40503) | 0;
   remaining = cfg().deck; score = 0; placed = 0; over = false; hover = null; kb = -1; autoDist = true; uDay = 0.06; dayMax = 0.06; lastMove = null; dialP = 0;
   controls.autoRotate = demo ? !RM : settings.spin && !RM;
@@ -1400,6 +1479,7 @@ function renderEnd(record, animate) {
   }
 }
 function hud() {
+  const S = seasonAt(over ? placed - 1 : placed);
   const sc = $('score');
   const zen = mode === 'zen', shown = zen ? tiles.length : score;
   if (sc.textContent !== String(shown)) { sc.textContent = shown; sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump'); }
@@ -1413,20 +1493,25 @@ function hud() {
   sd.setAttribute('cx', (60 - 50 * Math.cos(Math.PI * dialP)).toFixed(1)); sd.setAttribute('cy', (58 - 50 * Math.sin(Math.PI * dialP)).toFixed(1)); sd.setAttribute('fill', dialP > 0.8 ? '#F28C4B' : '#FFD15C');
   $('play').hidden = over; $('done').hidden = !over;
   if (over) $('hint').hidden = true;
-  if (queue[0]) { $('curName').textContent = TYPES[queue[0].type].name; $('curRule').textContent = mode === 'zen' ? 'Frei bauen, ohne Wertung' : TYPES[queue[0].type].rule; }
+  if (queue[0]) { $('curName').textContent = TYPES[queue[0].type].name; $('curRule').textContent = mode === 'zen' ? 'Frei bauen, ohne Wertung' : TYPES[queue[0].type].rule + (S && S.type === queue[0].type ? ' · jetzt doppelt' : '') + (S && S.key === 'winter' && queue[0].type !== 'wasser' ? ' · +5 je Eisfläche' : ''); }
   const chip = it => { const c = document.createElement('span'); c.className = 'chip'; const d = document.createElement('i'); d.style.background = TYPES[it.type].dot; c.append(d, TYPES[it.type].name); return c; };
   $('after').hidden = over || queue.length < 2 || zen;
   if (queue[1]) $('swapChip').replaceChildren(chip(queue[1]));
   $('next').hidden = queue.length < 3;
   if (queue[2]) $('afterList').replaceChildren(chip(queue[2]));
   $('undo').hidden = !lastMove || demo;
-  const tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = cfg().name;
+  if (S !== shownSeason) { shownSeason = S; setSeason(S); if (S && !demo && !over && placed > 0 && placed !== toastAt) { toastAt = placed; celebrate(S.name + ' beginnt', S.note, 350, 'Jahreszeit', S.glyph); } }
+  const tag = document.createElement('button'); tag.type = 'button'; tag.className = 'tag'; tag.title = 'Spielart erklären';
+  tag.textContent = S ? `${S.glyph} ${S.name} · ${TYPES[S.type].name} ×2 · noch ${SLEN - placed % SLEN}` : cfg().name;
+  tag.addEventListener('click', () => showInfo(cfg().name, cfg().hint || cfg().info + '. ' + HINT, S ? `Jetzt ist ${S.name}: ${S.note}. Noch ${SLEN - placed % SLEN} ${SLEN - placed % SLEN === 1 ? 'Kachel' : 'Kacheln'} bis zur nächsten Jahreszeit.` : '', shared ? 'Diese Insel wurde über einen Code gestartet: gleiche Kacheln, gleiche Aufträge.' : ''));
   $('quests').replaceChildren(...(mode !== 'free' && !over && !demo ? [tag] : []), ...(over ? [] : quests.map((qu, qi) => {
-    const d = document.createElement('button'), t = document.createElement('span'); d.type = 'button'; d.className = 'quest' + (fresh.delete(qi) ? ' fresh' : ''); t.textContent = '★ ' + qu.text; d.append(t);
+    const d = document.createElement('button'), t = document.createElement('span'); d.type = 'button'; d.className = 'quest' + (fresh.delete(qi) ? ' fresh' : ''); t.textContent = '★ ' + qu.text;
+    const pic = qu.kind === 'score' ? Object.assign(document.createElement('span'), { className: 'qBadge', textContent: qu.n }) : (thumb(qu.kind, qu.type) ? Object.assign(document.createElement('img'), { className: 'qImg', src: thumb(qu.kind, qu.type), alt: '' }) : null);
+    const col = document.createElement('span'); col.className = 'qBody'; col.append(t); if (pic) d.append(pic); d.append(col);
     d.setAttribute('aria-haspopup', 'dialog'); d.title = 'Auftrag erklären'; d.addEventListener('click', () => showQuest(qu));
     if (qu.kind === 'area' || qu.kind === 'count') {
-      if (qu.n <= 8) { const row = document.createElement('div'); row.className = 'pips'; for (let k = 0; k < qu.n; k++) { const pip = document.createElement('i'); if (k < qu.p) pip.className = 'on'; row.append(pip); } d.append(row); }
-      else { const b = document.createElement('b'); b.textContent = Math.min(qu.p, qu.n) + '/' + qu.n; d.append(b); }
+      if (qu.n <= 8) { const row = document.createElement('div'); row.className = 'pips'; for (let k = 0; k < qu.n; k++) { const pip = document.createElement('i'); if (k < qu.p) pip.className = 'on'; row.append(pip); } col.append(row); }
+      else { const b = document.createElement('b'); b.textContent = Math.min(qu.p, qu.n) + '/' + qu.n; col.append(b); }
     }
     return d;
   })));
@@ -1602,6 +1687,7 @@ canvas.addEventListener('keydown', ev => {
 });
 const menu = $('menu');
 const MODEICON = {
+  seasons: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,1 16,18 2,18 2,9" fill="#A8D07F"/><polygon points="16,1 30,9 30,18 16,18" fill="#EDCF70"/><polygon points="16,18 30,18 30,27 16,35" fill="#E08B6F"/><polygon points="2,18 16,18 16,35 2,27" fill="#DDEAF0"/><circle cx="16" cy="18" r="3" fill="#14323B"/></svg>',
   free: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,1 30,9 30,27 16,35 2,27 2,9" fill="#8CC069"/><path d="M16 8l8 14H8z" fill="#2F6B3D"/><rect x="14.5" y="22" width="3" height="5" rx="1" fill="#6B4A35"/></svg>',
   daily: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,1 30,9 30,27 16,35 2,27 2,9" fill="#EDCF70"/><circle cx="16" cy="18" r="5" fill="#14323B"/><g stroke="#14323B" stroke-width="2" stroke-linecap="round"><path d="M16 8v2.5M16 25.500v2.500M6 18h2.500M23.500 18h2.500M9 11l1.800 1.800M21.200 23.200l1.800 1.800M23 11l-1.800 1.800M10.800 23.200l-1.800 1.800"/></g></svg>',
   short: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,1 30,9 30,27 16,35 2,27 2,9" fill="#E08B6F"/><path d="M18.500 7l-8 12h5.500l-2 10 8.500-13h-5.500z" fill="#14323B"/></svg>',
@@ -1618,8 +1704,17 @@ function modeButtons(box, onPick, skip) {
 }
 function menuInfo() {
   modeButtons($('modeList'), startMode);
+  $('codeNow').textContent = islandCode(); $('codeNote').hidden = mode === 'zen' || demo; $('codeMsg').textContent = '';
   $('statsText').textContent = `${stats.games} Inseln gebaut · ${stats.quests} Aufträge erfüllt` + (stats.streak ? ` · Tagesserie ${stats.streak}` : '');
 }
+const shareLink = () => VERSION === 'dev' ? islandCode() : location.origin + location.pathname + '?insel=' + islandCode();
+$('codeCopy').addEventListener('click', () => { const msg = $('codeMsg'); try { navigator.clipboard.writeText(shareLink()).then(() => { msg.textContent = VERSION === 'dev' ? 'Code kopiert.' : 'Link kopiert.'; }, () => { msg.textContent = 'Kopieren nicht möglich.'; }); } catch (e) { msg.textContent = 'Kopieren nicht möglich.'; } });
+$('codeForm').addEventListener('submit', ev => {
+  ev.preventDefault(); const raw = $('codeIn').value, pc = parseCode(raw.includes('insel=') ? raw.split('insel=')[1].split('&')[0] : raw);
+  if (!pc) { $('codeMsg').textContent = 'Diesen Code kenne ich nicht. Er sieht aus wie free-1a2b3c.'; return; }
+  menu.hidden = true; $('codeIn').value = ''; if (demo) { demo = false; clearInterval(demoTimer); $('intro').hidden = true; document.body.classList.remove('intro-on'); }
+  newGame(pc.mode, pc.base); startMusic();
+});
 $('menuBtn').addEventListener('click', () => { menu.hidden = !menu.hidden; if (!menu.hidden) menuInfo(); });
 canvas.addEventListener('pointerdown', () => { menu.hidden = true; });
 let armed = { id: '', t: 0 };
@@ -1629,7 +1724,7 @@ function startMode(m, lbl) {
 }
 $('otherMode').addEventListener('click', () => { menu.hidden = false; menuInfo(); });
 $('share').addEventListener('click', ev => {
-  const b = ev.currentTarget, text = `Diorama · ${cfg().name}${mode === 'daily' ? ' ' + today() : ''}: ${score} Punkte, ${placed} Kacheln, ${questsDone} Aufträge`;
+  const b = ev.currentTarget, text = `Diorama · ${cfg().name}${mode === 'daily' ? ' ' + today() : ''}: ${score} Punkte, ${placed} Kacheln, ${questsDone} Aufträge` + (mode === 'zen' ? '' : `. Spiel dieselbe Insel: ${shareLink()}`);
   try { navigator.clipboard.writeText(text).then(() => { b.textContent = 'Kopiert'; }, () => { b.textContent = 'Kopieren nicht möglich'; }); } catch (e) { b.textContent = 'Kopieren nicht möglich'; }
 });
 /* Zen: Landschaft und Tageszeit frei wählen */
@@ -1836,7 +1931,8 @@ function frame() {
   flush(MAIN);
 
   /* Tageszeit folgt dem Stapel */
-  if (!over) dayMax = Math.max(dayMax, 0.06 + 0.84 * (placed / Math.max(1, placed + remaining)));
+  if (!over) dayMax = mode === 'seasons' ? 0.3 : Math.max(dayMax, 0.06 + 0.84 * (placed / Math.max(1, placed + remaining)));
+  stepLook(dt);
   const target = over ? 1 : mode === 'zen' ? ZEN_U[zenDay] : dayMax, dayMoving = Math.abs(target - uDay) > 0.002;
   uDay += (target - uDay) * (RM ? 1 : Math.min(1, dt * 0.7));
   /* Schatten nur neu berechnen, wenn sich etwas Sichtbares ändert, sonst in jedem dritten Bild */
@@ -1895,7 +1991,7 @@ function warmUp(done) {
   let n = 0;
   const step = () => {
     try { renderer.shadowMap.needsUpdate = true; windU.value = n; renderer.render(scene, camera); } catch (e) {}
-    if (++n < 3) requestAnimationFrame(step); else { resetWorld(); done(); }
+    if (++n < 3) requestAnimationFrame(step); else { for (const t of ORDER) { thumb('area', t); thumb('count', t); } thumb('fill'); thumb('mix'); resetWorld(); done(); }
   };
   requestAnimationFrame(step);
 }
@@ -1911,14 +2007,17 @@ function start(data) {
     for (const t of data.tiles) addTile(t.q, t.r, t);
     queue = (data.queue || []).map(t => ({ type: t.type, opt: t.opt, seed: t.seed }));
     remaining = data.mode === 'zen' ? Infinity : data.remaining | 0; score = data.score | 0; placed = data.placed | 0; over = !!data.over;
-    mode = MODES[data.mode] ? data.mode : 'free'; zenType = TYPES[data.zenType] ? data.zenType : 'wald'; zenDay = (data.zenDay | 0) % 4; quests = Array.isArray(data.quests) ? data.quests : []; questsDone = data.questsDone | 0; tileSt.s = data.ts | 0; questSt.s = data.qs | 0;
+    mode = MODES[data.mode] ? data.mode : 'free'; zenType = TYPES[data.zenType] ? data.zenType : 'wald'; zenDay = (data.zenDay | 0) % 4; quests = Array.isArray(data.quests) ? data.quests : []; questsDone = data.questsDone | 0; tileSt.s = data.ts | 0; questSt.s = data.qs | 0; bag = Array.isArray(data.bag) ? data.bag.filter(t => TYPES[t]) : []; lastTypes = Array.isArray(data.lastTypes) ? data.lastTypes : []; runBase = data.runBase | 0; shared = !!data.shared;
     while (quests.length < cfg().quests) quests.push(genQuest());
     $('hint').textContent = cfg().hint || HINT;
     fill(); refreshFrontier(); hud(); showPreview(over ? null : queue[0]);
     if (over) { renderEnd(false); controls.autoRotate = !RM; }
     $('hint').hidden = placed > 0 || over;
     dayMax = 0.06 + 0.84 * (placed / Math.max(1, placed + remaining)); uDay = over ? 1 : dayMax;
-  } else startIntro();
+  } else {
+    let pc = null; try { const u = new URLSearchParams(location.search); pc = parseCode(u.get('insel')); if (u.has('insel')) history.replaceState(null, '', location.pathname); } catch (e) {}
+    if (pc) { modeButtons($('introModes'), m => endIntro(m), 'free'); newGame(pc.mode, pc.base); } else startIntro();
+  }
   controls.target.copy(isle.c);
   camera.position.copy(isle.c).add(new THREE.Vector3(0.58, 0.52, 0.72).normalize().multiplyScalar(isle.need));
   /*TESTHOOK*/
@@ -1928,8 +2027,8 @@ function start(data) {
   });
 }
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '7ae0f24d';
-const snap = () => ({ tiles: tiles.map(({ q, r, type, opt, seed }) => ({ q, r, type, opt, seed })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s, zenType, zenDay });
+const VERSION = '0b09971e';
+const snap = () => ({ tiles: tiles.map(({ q, r, type, opt, seed }) => ({ q, r, type, opt, seed })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s, zenType, zenDay, bag, lastTypes, runBase, shared });
 let newBuild = '';
 function checkUpdate(manual) {
   const note = $('versionNote');
