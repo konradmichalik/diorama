@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Diorama</title>
 <meta name="claude:search" content="Diorama ist ein ruhiges Legespiel in 3D. Man legt sechseckige Landschaftskacheln (Wald, Feld, Wasser, Wiese, Dorf, Berg) an eine schwebende Insel, sammelt Punkte für passende Nachbarn und erfüllt Aufträge, die neue Kacheln bringen. Es gibt eine freie Insel und eine Insel des Tages, ein Intro mit sich selbst aufbauender Insel und Einstellungen für Ton, Grafik und Hilfen. Die Insel ist eine detailreiche Miniaturwelt zum Drehen und Zoomen, der Tag vergeht mit dem Kachelstapel. Hex-Puzzle, Tile-Laying, Casual Game für Laptop, Tablet und Handy.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14323B">
@@ -466,7 +466,7 @@ button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
     <h2 id="findTitle"></h2>
     <p id="findText"></p>
     <p class="findNote">Im Reisetagebuch festgehalten.</p>
-    <button class="btn go" id="findNext">Weiter</button>
+    <div class="findRow"><button class="btn go" id="findNext">Zur Insel</button><button class="btn quiet" id="findBook">Reisetagebuch</button></div>
   </div>
 </div>
 <div class="settings" id="questInfo" role="dialog" aria-labelledby="qiTitle" hidden>
@@ -752,6 +752,13 @@ body.tall{bottom:auto;height:var(--app-h)}
 }
 </style>
 <style>
+/* Entdeckungen am Spielende als eine Sammelkarte */
+.findRow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.findPics.many{gap:8px 10px;max-height:min(46vh,330px);overflow:auto;padding:6px 2px}
+.findPics.many img{width:92px;height:81px;border-width:3px;border-radius:9px}
+.findPics.many figcaption{font-size:11.500px;max-width:96px}
+@media (max-width:420px){.findPics.many img{width:78px;height:69px}}
+@media (orientation:landscape) and (max-height:520px){.findPics.many{max-height:38vh}.findPics.many img{width:70px;height:62px}}
 /* Doppeltipp soll nichts vergrößern */
 *{touch-action:manipulation}
 *{touch-action:pan-x pan-y}
@@ -773,7 +780,7 @@ body.tall{bottom:auto;height:var(--app-h)}
 .jrMap{background:#14323B}
 .jrPan{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .jrPan::-webkit-scrollbar{display:none}
-.jrPanIn{position:relative;width:max(100%,1050px);aspect-ratio:2000/600;background:radial-gradient(60% 90% at 18% 78%,rgba(255,255,255,.75),transparent 62%),radial-gradient(46% 70% at 52% 96%,rgba(255,255,255,.7),transparent 60%),radial-gradient(52% 80% at 86% 74%,rgba(255,255,255,.72),transparent 62%),linear-gradient(180deg,#8FC6E2,#CFE8F1 62%,#EEF6F4)}
+.jrPanIn{position:relative;width:max(100%,1240px);aspect-ratio:2600/800;background:radial-gradient(60% 90% at 18% 78%,rgba(255,255,255,.75),transparent 62%),radial-gradient(46% 70% at 52% 96%,rgba(255,255,255,.7),transparent 60%),radial-gradient(52% 80% at 86% 74%,rgba(255,255,255,.72),transparent 62%),linear-gradient(180deg,#8FC6E2,#CFE8F1 62%,#EEF6F4)}
 #jrPanImg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .jrSpot{position:absolute;width:30px;height:34px;margin:-17px 0 0 -15px;padding:0;border:0;background:rgba(20,50,59,.82);color:#F3EFE2;clip-path:var(--hex);font:800 15px/34px var(--font-display);cursor:pointer;transition:transform .18s}
 .jrSpot[aria-current=true]{background:#E9C46A;color:#14323B;transform:scale(1.25);z-index:1}
@@ -793,7 +800,7 @@ body.tall{bottom:auto;height:var(--app-h)}
 .jrDetail:not(.open) h3{color:#8A8370}
 #jrStopText{font-size:14px;line-height:1.45;color:#3E5A61;font-style:italic}
 .jrDetail:not(.open) #jrStopText{font-style:normal;color:#6F7C78}
-@media (max-width:460px){.jrDetail{grid-template-columns:38px 1fr 38px;row-gap:8px}.jrArrow{width:38px;height:38px}#jrStopImg{grid-column:2;justify-self:center;grid-row:1}.jrStop,.jrDetail:not(.open) .jrStop{grid-column:1 / -1;grid-row:2;padding:0 6px}.jrDetail:not(.open) .jrStop{grid-row:1;grid-column:2}#jrPrev{grid-row:1;grid-column:1}#jrNextStop{grid-row:1;grid-column:3}.jrPanIn{width:max(100%,860px)}}
+@media (max-width:460px){.jrDetail{grid-template-columns:38px 1fr 38px;row-gap:8px}.jrArrow{width:38px;height:38px}#jrStopImg{grid-column:2;justify-self:center;grid-row:1}.jrStop,.jrDetail:not(.open) .jrStop{grid-column:1 / -1;grid-row:2;padding:0 6px}.jrDetail:not(.open) .jrStop{grid-row:1;grid-column:2}#jrPrev{grid-row:1;grid-column:1}#jrNextStop{grid-row:1;grid-column:3}.jrPanIn{width:max(100%,1250px)}}
 /* Teilen */
 .share{position:absolute;inset:0;z-index:32;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(12,34,41,.66)}
 .share[hidden]{display:none}
@@ -812,13 +819,13 @@ body.tall{bottom:auto;height:var(--app-h)}
 .shareRow .btn.quiet:hover{background:rgba(243,239,226,.08)}
 #shareMsg{margin:8px 6px 0;min-height:1.2em;font-size:13px;color:#C9D8D6}
 #shareMsg:empty{display:none}
-@media (orientation:landscape) and (max-height:520px){.shareCard{width:min(640px,100%);display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:center}#shareImg{grid-row:1 / span 2}.shareRow,#shareMsg{grid-column:2}.jrDetail{min-height:0;padding:8px}.jrPanIn{width:max(100%,820px)}}
+@media (orientation:landscape) and (max-height:520px){.shareCard{width:min(640px,100%);display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:center}#shareImg{grid-row:1 / span 2}.shareRow,#shareMsg{grid-column:2}.jrDetail{min-height:0;padding:8px}.jrPanIn{width:max(100%,1100px)}}
 </style>
 <p class="sr" id="say" aria-live="polite" aria-atomic="true"></p>
 
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="game.js?v=e3751498"></script>
+<script src="game.js?v=27ce9e3f"></script>
 </body>
 </html>

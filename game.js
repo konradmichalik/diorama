@@ -820,18 +820,26 @@ const VARIANTS = {
       const [tx, tz] = randHex(rand, 0.7); leafTree(cx + tx, cz + tz, 1.1 + rand() * 0.5, rand);
       scatter(cx, cz, rand, 2, 4, 0.28);
     }],
-    [0.26, (g, P, cx, cz, rand) => { // Obstwiese
-      tufts(cx, cz, rand, 90, '#5FA045');
-      const a0 = rand() * TAU, red = rand() < 0.6;
-      for (let i = 0; i < 6; i++) {
-        const an = a0 + i * TAU / 5, d = i === 5 ? 0.05 : 0.5 + rand() * 0.08, x = cx + Math.cos(an) * d, z = cz + Math.sin(an) * d, s = 1.1 + rand() * 0.35;
+    [0.26, (g, P, cx, cz, rand) => { // Obstwiese: kleine Bäume in Reih und Glied auf gemähter Wiese, damit sie nicht nach Wald aussieht
+      tufts(cx, cz, rand, 45, '#7DB957');
+      const a0 = rand() * TAU, red = rand() < 0.6, fruit = red ? '#D8362C' : '#F2C94C', spots = [];
+      for (let row = -1; row <= 1; row++) for (let k = 0; k < (row ? 2 : 3); k++) spots.push(turn((k - (row ? 0.5 : 1)) * 0.46, row * 0.4, a0));
+      const skip = Math.floor(rand() * spots.length); // eine Lücke in der Reihe: dort stehen Leiter und Kisten
+      spots.forEach(([tx, tz], n) => {
+        const x = cx + tx, z = cz + tz;
+        if (n === skip) { crates(P, tx, tz, rand() * TAU, rand, [fruit]); return; }
+        const s = 0.6 + rand() * 0.1;
+        L.ao.push({ m: m4(x, 0.006, z, 0.16, 1, 0.16) });
         leafTree(x, z, s, rand);
-        for (let k = 0; k < 6; k++) { const b = rand() * TAU, r = (0.1 + rand() * 0.05) * s; L.blob.push({ m: m4(x + Math.cos(b) * r, (0.22 + rand() * 0.16) * s, z + Math.sin(b) * r, 0.013, 0.013, 0.013), c: shade(red ? '#D8362C' : '#F2C94C', rand, 0.15) }); }
-        for (let k = 0; k < 3; k++) { const b = rand() * TAU, r = 0.06 + rand() * 0.1; L.flower.push({ m: m4(x + Math.cos(b) * r, 0.014, z + Math.sin(b) * r, 0.8, 0.8, 0.8), c: col(red ? '#D8362C' : '#F2C94C') }); }
-      }
-      const [kx, kz] = turn(0.24, 0, a0 + 0.6); crates(P, kx, kz, rand() * TAU, rand, [red ? '#D8362C' : '#F2C94C']);
-      flowers(cx, cz, rand, 28, ['#FFFFFF', '#FFD84D']);
-      scatter(cx, cz, rand, 1, 2, 0.28);
+        for (let k = 0; k < 7; k++) { const b = rand() * TAU, r = (0.09 + rand() * 0.06) * s; L.blob.push({ m: m4(x + Math.cos(b) * r, (0.2 + rand() * 0.16) * s, z + Math.sin(b) * r, 0.016, 0.016, 0.016), c: shade(fruit, rand, 0.15) }); }
+        for (let k = 0; k < 2; k++) { const b = rand() * TAU, r = 0.05 + rand() * 0.07; L.flower.push({ m: m4(x + Math.cos(b) * r, 0.014, z + Math.sin(b) * r, 0.8, 0.8, 0.8), c: col(fruit) }); }
+      });
+      const [lx, lz] = spots[(skip + 1) % spots.length], LP = P.clone().multiply(m4(lx + 0.1, 0, lz + 0.02, 1, 1, 1, rand() * TAU, 0, 0.32)); // Leiter am Nachbarbaum
+      for (const sx of [-0.022, 0.022]) part('woodLight', LP, sx, 0.11, 0, 0.008, 0.22, 0.008);
+      for (let k = 0; k < 5; k++) part('woodLight', LP, 0, 0.03 + k * 0.042, 0, 0.044, 0.006, 0.006);
+      const [f1x, f1z] = turn(-0.44, 0.62, a0), [f2x, f2z] = turn(0.44, 0.62, a0); fence(P, f1x, f1z, f2x, f2z);
+      flowers(cx, cz, rand, 34, ['#FFFFFF', '#FFFFFF', '#FFD84D']);
+      scatter(cx, cz, rand, 1, 1, 0.28);
     }],
     [0.2, (g, P, cx, cz, rand) => { // Steinkreis
       tufts(cx, cz, rand, 95, '#5FA045', [[0, 0, 0.1]]);
@@ -1019,12 +1027,21 @@ for (const type in VARIANTS) BUILD[type] = (g, P, cx, cz, rand, opt) => {
 };
 
 const pos = (q, r) => [1.732 * R * (q + r / 2), 1.5 * R * r];
+const TURN = new THREE.Matrix4(), TMP = new THREE.Matrix4();
 function buildTile(w, t, cx, cz) {
   useWorld(w);
   const starts = w.pools.map(p => p.im.count), rand = rng(t.seed);
-  const g = baseTile(t.type, cx, cz, rand);
+  const g0 = w.main ? glow.n : 0, g = baseTile(t.type, cx, cz, rand);
   BUILD[t.type](g, m4(cx, 0, cz, 1, 1, 1), cx, cz, rand, t.opt);
-  const cur = CUR;
+  const cur = CUR, turns = (t.seed >>> 4) % 6;
+  if (turns) { // dieselbe Landschaft liegt nie zweimal gleich: jede Kachel ist um ein Vielfaches von 60° gedreht, das Sechseck bleibt deckungsgleich
+    TURN.makeRotationY(turns * Math.PI / 3); TURN.elements[12] = cx - (TURN.elements[0] * cx + TURN.elements[8] * cz); TURN.elements[14] = cz - (TURN.elements[2] * cx + TURN.elements[10] * cz);
+    w.pools.forEach((p, i) => { const arr = p.im.instanceMatrix.array; for (let k = starts[i]; k < p.im.count; k++) { TMP.fromArray(arr, k * 16).premultiply(TURN).toArray(arr, k * 16); } });
+    cur.g.rotation.y = turns * Math.PI / 3;
+    cur.wg.position.set(TURN.elements[12], 0, TURN.elements[14]); cur.wg.rotation.y = turns * Math.PI / 3;
+    for (const e of cur.emitters) e.applyMatrix4(TURN);
+    if (w.main) { const at = glow.p.geometry.attributes.position, v = new THREE.Vector3(); for (let k = g0; k < glow.n; k++) { v.fromBufferAttribute(at, k).applyMatrix4(TURN); at.setXYZ(k, v.x, v.y, v.z); } at.needsUpdate = true; }
+  }
   if (w.main) cur.emitters.forEach(addSmoke);
   const ranges = [];
   w.pools.forEach((p, i) => { const s = starts[i], e = p.im.count; if (e > s) ranges.push({ p, s, base: p.im.instanceMatrix.array.slice(s * 16, e * 16) }); });
@@ -1587,48 +1604,63 @@ function renderTrip(from, animate) {
   if (animate && !RM) setTimeout(() => { fill.style.transition = 'width 1.4s cubic-bezier(.2,.8,.2,1)'; fill.style.width = end + '%'; }, 1900);
   if (animate && news.length) setTimeout(() => showFinds(news), RM ? 600 : 3400);
 }
-let findQueue = [];
-function showFinds(list) { findQueue = list.slice(); nextFind(); }
-function nextFind() {
-  const R = findQueue.shift(), box = $('find');
-  if (!R) { box.hidden = true; return; }
-  $('findKicker').textContent = 'Neue Entdeckung · ' + recipe(R);
-  $('findTitle').textContent = R.name; $('findText').textContent = R.text;
-  const fig = document.createElement('figure'), img = document.createElement('img'), src = findImg(R.type, R.v);
-  img.alt = ''; if (src) img.src = src; else img.hidden = true; fig.append(img); $('findPics').replaceChildren(fig);
-  $('findNext').textContent = findQueue.length ? 'Weiter' : 'Zur Insel';
+function showFinds(list) { // eine einzige Karte, auch wenn eine Insel viele Entdeckungen gebracht hat
+  const box = $('find'), one = list.length === 1 ? list[0] : null;
+  if (!list.length) { box.hidden = true; return; }
+  $('findKicker').textContent = one ? 'Neue Entdeckung · ' + recipe(one) : 'Auf dieser Insel entdeckt';
+  $('findTitle').textContent = one ? one.name : `${list.length} neue Entdeckungen`;
+  $('findText').textContent = one ? one.text : 'Wie sie entstanden sind und was noch fehlt, steht im Reisetagebuch.';
+  $('findPics').classList.toggle('many', !one);
+  $('findPics').replaceChildren(...list.map(R => {
+    const fig = document.createElement('figure'), img = document.createElement('img'), src = findImg(R.type, R.v);
+    img.alt = ''; if (src) img.src = src; else img.hidden = true; fig.append(img);
+    if (!one) { const cap = document.createElement('figcaption'); cap.textContent = R.name; fig.append(cap); }
+    return fig;
+  }));
   box.hidden = false; box.classList.remove('show'); void box.offsetWidth; box.classList.add('show'); $('findNext').focus();
   sfxEnd();
 }
+function nextFind() { $('find').hidden = true; }
+$('findBook').addEventListener('click', () => { $('find').hidden = true; openJournal(); });
 /* Die Reisekarte: alle Stationen als schwebender Pfad aus echten Kacheln, in 3D gerendert. Entdecktes steht in voller Pracht da, Unentdecktes ist noch nacktes Land. */
 let tripMap = { key: '', url: '', spots: [] }, tripSel = 0;
 function renderJourney() {
   const id = REACTIONS.map(R => isFound(R) ? 1 : 0).join('');
   if (tripMap.key === id && tripMap.url) return tripMap;
   if (!pv || !thumbWorld) return tripMap;
-  const W = 2000, H = 600, cv = pv.r.domElement, keepPR = pv.r.getPixelRatio(), keepPos = pv.cam.position.clone(), keepAspect = pv.cam.aspect, spots = [];
+  const W = 2600, H = 800, cv = pv.r.domElement, keepPR = pv.r.getPixelRatio(), keepSize = pv.r.getSize(new THREE.Vector2()), keepPos = pv.cam.position.clone(), keepAspect = pv.cam.aspect, spots = [];
   try {
     clearWorld(thumbWorld);
-    const cells = REACTIONS.map((R, i) => pos(Math.floor(i / 2), i % 2)), home = pos(-1, 1), xs = cells.map(c => c[0]).concat(home[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), mx = (x0 + x1) / 2, mz = 0.75;
-    buildTile(thumbWorld, { type: 'dorf', opt: 'home', seed: 99 }, home[0] - mx, home[1] - mz); // hier beginnt die Reise
+    /* Ein Archipel statt einer Reihe: je Landschaft ein Inselchen aus drei Stationen, in einem Bogen aufgefädelt und unterschiedlich hoch schwebend */
+    const groups = []; REACTIONS.forEach((R, i) => { const g = groups[groups.length - 1]; if (g && g.type === R.type) g.ids.push(i); else groups.push({ type: R.type, ids: [i] }); });
+    const local = [pos(0, 0), pos(1, 0), pos(0, 1)], cells = [], step = 3.85;
+    const isle = k => [k * step, Math.sin(k * 1.25 + 0.6) * 1.5, Math.cos(k * 1.9) * 0.42]; // x, z, Höhe
+    groups.forEach((g, gi) => { const [ix, iz, iy] = isle(gi + 1), n = g.ids.length, mx = local.slice(0, n).reduce((a, c) => a + c[0], 0) / n, mz = local.slice(0, n).reduce((a, c) => a + c[1], 0) / n; g.ids.forEach((id, k) => { const [rx, rz] = turn(local[k][0] - mx, local[k][1] - mz, gi * Math.PI / 3); cells[id] = [ix + rx, iz + rz, iy]; }); });
+    const h0 = isle(0), all = cells.concat([h0]), x0 = Math.min(...all.map(c => c[0])), x1 = Math.max(...all.map(c => c[0])), mx = (x0 + x1) / 2;
+    const put = (x, z, y, make) => { // baut eine Kachel und hebt sie auf ihre Flughöhe
+      const starts = thumbWorld.pools.map(p => p.im.count); make();
+      thumbWorld.pools.forEach((p, n) => { const arr = p.im.instanceMatrix.array; for (let k = starts[n]; k < p.im.count; k++) arr[k * 16 + 13] += y; });
+      CUR.g.position.y += y; CUR.wg.position.y += y;
+    };
+    put(h0[0] - mx, h0[1], h0[2], () => buildTile(thumbWorld, { type: 'dorf', opt: 'home', seed: 99 }, h0[0] - mx, h0[1])); // hier beginnt die Reise
     REACTIONS.forEach((R, i) => {
-      const x = cells[i][0] - mx, z = cells[i][1] - mz;
-      if (isFound(R)) buildTile(thumbWorld, { type: R.type, opt: '#' + R.v, seed: 4711 + i * 131 }, x, z);
-      else { useWorld(thumbWorld); baseTile(R.type, x, z, rng(977 + i * 53)); }
-      spots.push([x, z]);
+      const x = cells[i][0] - mx, z = cells[i][1], y = cells[i][2];
+      put(x, z, y, () => { if (isFound(R)) buildTile(thumbWorld, { type: R.type, opt: '#' + R.v, seed: 4711 + i * 131 }, x, z); else { useWorld(thumbWorld); baseTile(R.type, x, z, rng(977 + i * 53)); } });
+      spots.push([x, z, y]);
     });
     flush(thumbWorld);
     pv.w.root.visible = false; thumbWorld.root.visible = true;
     pv.r.setPixelRatio(1); pv.r.setSize(W, H, false); pv.cam.aspect = W / H; pv.cam.updateProjectionMatrix();
-    const dist = ((x1 - x0) / 2 + 1.45) / (Math.tan(pv.cam.fov * Math.PI / 360) * W / H);
-    pv.cam.position.set(0, 0.6, 0.8).normalize().multiplyScalar(dist); pv.cam.lookAt(0, -0.5, 0); pv.cam.updateMatrixWorld();
+    const dist = ((x1 - x0) / 2 + 2.5) / (Math.tan(pv.cam.fov * Math.PI / 360) * W / H);
+    pv.cam.position.set(0.1, 0.56, 0.82).normalize().multiplyScalar(dist); pv.cam.lookAt(0, -0.75, 0); pv.cam.updateMatrixWorld();
     if (envMain) { waterMat.envMap = pv.env; winMat.envMap = pv.env; }
     pv.r.render(pv.s, pv.cam);
     const url = cv.toDataURL('image/png'), v = new THREE.Vector3();
-    tripMap = { key: id, url: typeof url === 'string' && url.length > 500 ? url : '', spots: spots.map(([x, z]) => { v.set(x, 0.1, z).project(pv.cam); return [(v.x * 0.5 + 0.5) * 100, (-v.y * 0.5 + 0.5) * 100]; }) };
+    tripMap = { key: id, url: typeof url === 'string' && url.length > 500 ? url : '', spots: spots.map(([x, z, y]) => { v.set(x, y + 0.1, z).project(pv.cam); return [(v.x * 0.5 + 0.5) * 100, (-v.y * 0.5 + 0.5) * 100]; }) };
   } catch (e) {}
   thumbWorld.root.visible = false; pv.w.root.visible = true; clearWorld(thumbWorld);
-  pv.r.setPixelRatio(keepPR); pv.r.setSize(cv.clientWidth, cv.clientHeight, false); pv.cam.aspect = keepAspect; pv.cam.updateProjectionMatrix();
+  // zurück auf die alte Größe, nicht die sichtbare: im Intro ist die Vorschau ausgeblendet und 0 breit
+  pv.r.setPixelRatio(keepPR); pv.r.setSize(keepSize.x, keepSize.y, false); pv.cam.aspect = keepAspect; pv.cam.updateProjectionMatrix();
   pv.cam.position.copy(keepPos); pv.cam.lookAt(0, 0.12, 0);
   pv.r.render(pv.s, pv.cam);
   if (envMain) { waterMat.envMap = envMain; winMat.envMap = envMain; }
@@ -2445,7 +2477,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = 'e3751498';
+const VERSION = '27ce9e3f';
 const snap = () => ({ tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s, zenType, zenDay, bag, lastTypes, runBase, shared });
 let newBuild = '';
 function checkUpdate(manual) {
