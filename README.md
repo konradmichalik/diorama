@@ -1,1 +1,44 @@
-# diorama
+# Diorama
+
+A calm hex tile-laying game in real-time 3D. You place landscape tiles (forest, field, water, meadow, village, mountain) on a floating island, score points for matching neighbours and earn bonus tiles for large areas. The day passes with the tile stack, from morning to night.
+
+Status: early playable prototype. The in-game text is German.
+
+## Run
+
+No build step. Serve the folder with any static web server and open `index.html`:
+
+```sh
+python3 -m http.server 8000
+```
+
+three.js r147 and the fonts load from a CDN, so an internet connection is needed.
+
+## Play
+
+- Tap or click a marked cell to place the current tile. Drag rotates the island, scroll or pinch zooms.
+- Each free cell shows the points the current tile would score there. A star marks cells that complete a large area and grant 2 bonus tiles.
+- "Tauschen" swaps the current tile with the second one in hand. "Zurück" takes back the last tile.
+- Keyboard: arrow keys select a cell, Enter places.
+
+| Tile | Score |
+|---|---|
+| Wald (forest) | +10 per adjacent forest |
+| Wasser (water) | +10 per adjacent water |
+| Feld (field) | +10 per adjacent field, +5 per adjacent village |
+| Berg (mountain) | +15 per adjacent mountain |
+| Wiese (meadow) | +5 per neighbour of any kind |
+| Dorf (village) | +5 per distinct landscape type next to it |
+
+## Structure
+
+- `index.html`: page shell, HUD and styles
+- `game.js`: scene, procedural tile models, rules, input and render loop
+
+All models and textures are generated in code. Small parts are drawn as instanced meshes that grow with the island. Touch and small devices get lighter geometry and fewer details, and the renderer lowers its resolution if frames get slow.
+
+## Known gaps
+
+- Not yet tested on real phones and tablets.
+- Decision depth is limited; tiles with edges to rotate or map quests are candidates.
+- The scene renders continuously, also when idle.
