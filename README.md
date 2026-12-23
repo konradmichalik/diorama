@@ -22,6 +22,7 @@ three.js r147 and the fonts load from a CDN, so an internet connection is needed
 - "Insel des Tages" in the menu is a daily island: everyone draws the same tiles and quests for the date. Records, medals and the daily streak are kept in the browser's local storage.
 - "Tauschen" swaps the current tile with the second one in hand. "Zurück" takes back the last tile.
 - Keyboard: arrow keys select a cell, Enter places.
+- The intro shows an island building itself until you start. Settings (menu) cover sound, score labels on cells, auto-rotation, the tilt-shift blur and graphics quality.
 
 | Tile | Score |
 |---|---|

@@ -4,27 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Diorama</title>
-<meta name="claude:search" content="Diorama ist ein ruhiges Legespiel in 3D. Man legt sechseckige Landschaftskacheln (Wald, Feld, Wasser, Wiese, Dorf, Berg) an eine schwebende Insel, sammelt Punkte für passende Nachbarn und verdient Bonuskacheln für große Gebiete. Die Insel ist eine detailreiche Miniaturwelt, die man drehen und zoomen kann, und der Tag vergeht mit dem Kachelstapel bis zur Nacht. Hex-Puzzle, Tile-Laying, Casual Game für Laptop, Tablet und Handy.">
+<meta name="claude:search" content="Diorama ist ein ruhiges Legespiel in 3D. Man legt sechseckige Landschaftskacheln (Wald, Feld, Wasser, Wiese, Dorf, Berg) an eine schwebende Insel, sammelt Punkte für passende Nachbarn und erfüllt Aufträge, die neue Kacheln bringen. Es gibt eine freie Insel und eine Insel des Tages, ein Intro mit sich selbst aufbauender Insel und Einstellungen für Ton, Grafik und Hilfen. Die Insel ist eine detailreiche Miniaturwelt zum Drehen und Zoomen, der Tag vergeht mit dem Kachelstapel. Hex-Puzzle, Tile-Laying, Casual Game für Laptop, Tablet und Handy.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Layout: Vollbild-3D-Szene, darüber Punktestand oben und Kachel-Ablage unten. Eine feste Bildwelt, daher bewusst ein Thema. */
+/* Layout: Vollbild-3D-Szene. Die Anzeigen sind Spielteile: Punkte auf einer Sechseck-Marke, der Stapel als Sonnenbogen, Aufträge als Zettel, unten die dunkle Ablage mit der nächsten Kachel. Eine feste Bildwelt, daher bewusst ein Thema. */
 :root{
   color-scheme:light;
   --ink:#14323B;
+  --ink-2:#1E4550;
   --ink-soft:#4C6970;
-  --card:#F8FBFA;
-  --line:rgba(20,50,59,.14);
-  --sun:#FFD978;
+  --paper:#FBF8EE;
+  --paper-soft:#A9C3C4;
+  --line:rgba(20,50,59,.16);
+  --sun:#FFD15C;
   --sky:#CFE6EE;
   --font-display:"Bricolage Grotesque","Avenir Next","Segoe UI",sans-serif;
   --font-body:"Figtree","Avenir Next","Segoe UI",sans-serif;
+  --hex:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--sky);color:var(--ink);font-family:var(--font-body);overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,canvas:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -38,12 +41,14 @@ button:focus-visible,canvas:focus-visible{outline:2px solid var(--ink);outline-o
 .blur.top{top:0;-webkit-mask-image:linear-gradient(to bottom,#000,transparent);mask-image:linear-gradient(to bottom,#000,transparent)}
 .blur.bottom{bottom:0;-webkit-mask-image:linear-gradient(to top,#000,transparent);mask-image:linear-gradient(to top,#000,transparent)}
 @media (max-width:820px),(pointer:coarse){.blur{display:none}}
+.no-blur .blur{display:none}
 .vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(10,20,40,.28) 100%)}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.gain{position:absolute;left:0;top:0;background:rgba(248,251,250,.95);color:var(--ink);border-radius:999px;padding:2px 9px;font:600 13px/1.4 var(--font-body);font-variant-numeric:tabular-nums;white-space:nowrap;will-change:transform}
+.gain{position:absolute;left:0;top:0;background:var(--paper);color:var(--ink);border-radius:999px;padding:2px 9px;font:700 13px/1.4 var(--font-display);font-variant-numeric:tabular-nums;white-space:nowrap;will-change:transform;box-shadow:0 2px 0 rgba(20,50,59,.35)}
 .gain.best{background:var(--sun)}
-.gain.bonus{outline:2px solid var(--ink)}
-.pop{position:absolute;transform:translate(-50%,-50%);font:700 26px/1 var(--font-display);color:#fff;text-shadow:0 2px 0 rgba(15,40,48,.9),0 0 10px rgba(15,40,48,.6);white-space:nowrap;animation:rise 1.6s ease-out forwards}
+.gain.bonus{background:var(--ink);color:var(--sun)}
+.no-numbers .gain,.intro-on #labels{display:none}
+.pop{position:absolute;transform:translate(-50%,-50%);font:800 28px/1 var(--font-display);color:#fff;text-shadow:0 2px 0 rgba(15,40,48,.9),0 0 10px rgba(15,40,48,.6);white-space:nowrap;animation:rise 1.6s ease-out forwards}
 .pop.big{font-size:20px;color:var(--sun)}
 @keyframes rise{from{opacity:0;margin-top:10px}15%{opacity:1}70%{opacity:1}to{opacity:0;margin-top:-56px}}
 #fail{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:17px;line-height:1.5}
@@ -56,78 +61,147 @@ button:focus-visible,canvas:focus-visible{outline:2px solid var(--ink);outline-o
 <p id="fail" hidden>Dieses Spiel braucht WebGL. In diesem Browser oder dieser Umgebung ist es nicht verfügbar.</p>
 
 <style>
-.top{position:absolute;left:16px;right:16px;top:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
-.top>*{pointer-events:auto}
-.scorecard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 16px 10px}
-.scorecard h1{margin:0;font:500 13px/1.2 var(--font-display);letter-spacing:.02em;color:var(--ink-soft)}
-.scorecard output{display:block;font:700 34px/1 var(--font-display);font-variant-numeric:tabular-nums}
-.meta{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
-.pill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 14px;font-size:14px;font-weight:500;white-space:nowrap;min-height:40px}
-.pill b{font-family:var(--font-display);font-weight:700;font-variant-numeric:tabular-nums}
-button.pill:hover{background:#fff;border-color:rgba(20,50,59,.3)}
-.quests{position:absolute;left:16px;top:88px;display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:min(270px,62%)}
-.quest{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:13px;line-height:1.3;display:flex;gap:10px;justify-content:space-between;align-items:baseline}
-.quest b{font-family:var(--font-display);font-variant-numeric:tabular-nums}
-.menu{position:absolute;right:16px;top:66px;width:min(290px,calc(100% - 32px));background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 30px rgba(20,50,59,.18)}
-.menu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:transparent;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:600;font-size:15px;text-align:left;min-height:44px}
-.menu button:hover{background:#fff;border-color:rgba(20,50,59,.35)}
-.menu small{font-weight:400;font-size:12px;color:var(--ink-soft)}
-.menu p{margin:4px 6px;font-size:12px;line-height:1.4;color:var(--ink-soft)}
+.hud{position:absolute;left:14px;right:14px;top:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+.hud>*{pointer-events:auto}
+.intro-on .hud,.intro-on .quests,.intro-on .tray{display:none}
+.left{display:flex;align-items:center;gap:6px}
+/* Punkte: eine Sechseck-Marke wie ein Spielstein */
+.marke{position:relative;width:84px;height:94px;flex:none;display:grid;place-items:center;filter:drop-shadow(0 4px 0 rgba(20,50,59,.35))}
+.marke::before{content:"";position:absolute;inset:0;background:var(--ink);clip-path:var(--hex)}
+.marke::after{content:"";position:absolute;inset:5px;background:var(--ink-2);clip-path:var(--hex)}
+.marke div{position:relative;z-index:1;text-align:center;color:var(--paper)}
+.marke small{display:block;font:600 10px/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--paper-soft);margin-bottom:3px}
+.marke output{display:block;font:800 30px/1 var(--font-display);font-variant-numeric:tabular-nums;color:var(--sun)}
+.marke output.bump{animation:bump .45s ease-out}
+@keyframes bump{30%{transform:scale(1.28)}}
+/* Stapel und Tageszeit: die Sonne wandert über den Bogen, während der Stapel schrumpft */
+.bogen{width:128px;flex:none;background:var(--paper);border:1px solid var(--line);border-radius:64px 64px 18px 18px;padding:6px 6px 5px;box-shadow:0 4px 0 rgba(20,50,59,.18)}
+.bogen svg{display:block;width:100%;height:auto}
+.bogen text{font-family:var(--font-display);fill:var(--ink)}
+.quests .tag{align-self:flex-start;font:700 12px/1.2 var(--font-body);color:var(--ink);background:var(--sun);border-radius:999px;padding:4px 10px;box-shadow:0 3px 0 rgba(20,50,59,.18)}
+.right{display:flex;gap:8px}
+/* Knöpfe als Sechseck-Steine */
+.stein{position:relative;width:52px;height:58px;border:0;background:none;padding:0;display:grid;place-items:center;filter:drop-shadow(0 4px 0 rgba(20,50,59,.35));transition:transform .12s}
+.stein::before{content:"";position:absolute;inset:0;background:var(--paper);clip-path:var(--hex)}
+.stein svg{position:relative;width:24px;height:24px;stroke:var(--ink);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.stein:hover::before{background:#fff}
+.stein:active{transform:translateY(3px);filter:drop-shadow(0 1px 0 rgba(20,50,59,.35))}
+.stein:focus-visible{outline:none}
+.stein:focus-visible::before{background:var(--sun)}
+/* Aufträge als Zettel */
+.quests{position:absolute;left:14px;top:124px;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:min(250px,64%)}
+.quest{background:var(--paper);border-radius:4px 12px 12px 4px;border-left:5px solid var(--sun);padding:7px 11px 8px;font-size:13px;font-weight:500;line-height:1.3;box-shadow:0 3px 0 rgba(20,50,59,.18);transform:rotate(-1deg);transform-origin:left center}
+.quest:nth-child(even){transform:rotate(.8deg)}
+.quest .pips{display:flex;gap:4px;margin-top:5px}
+.quest .pips i{width:9px;height:10px;background:rgba(20,50,59,.16);clip-path:var(--hex)}
+.quest .pips i.on{background:var(--ink)}
+.quest b{font-family:var(--font-display);font-variant-numeric:tabular-nums;margin-left:6px}
 </style>
-<div class="top">
-  <div class="scorecard">
-    <h1 id="modeName">Diorama</h1>
-    <output id="score" aria-label="Punkte">0</output>
+<div class="hud">
+  <div>
+    <div class="left">
+      <div class="marke"><div><small>Punkte</small><output id="score" aria-label="Punkte">0</output></div></div>
+      <div class="bogen" role="group" aria-label="Kachelstapel und Tageszeit">
+        <svg viewBox="0 0 120 66" aria-hidden="true">
+          <path d="M10 58 A50 50 0 0 1 110 58" fill="none" stroke="rgba(20,50,59,.3)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 7"/>
+          <path d="M103 51 a7 7 0 1 0 8 8 a5.5 5.5 0 0 1 -8 -8z" fill="#7F8FCB"/>
+          <circle id="sunDot" cx="10" cy="58" r="7.5" fill="#FFD15C" stroke="#14323B" stroke-width="2"/>
+          <text id="left" x="60" y="47" text-anchor="middle" font-size="26" font-weight="800">26</text>
+          <text x="60" y="61" text-anchor="middle" font-size="9.5" font-weight="500" letter-spacing="1">KACHELN</text>
+        </svg>
+      </div>
+    </div>
   </div>
-  <div class="meta">
-    <span class="pill">Noch <b id="left">26</b> Kacheln</span>
-    <button class="pill" id="undo" hidden>Zurück</button>
-    <button class="pill" id="menuBtn" aria-haspopup="true">Menü</button>
+  <div class="right">
+    <button class="stein" id="undo" aria-label="Letzte Kachel zurücknehmen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5"/><path d="M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button class="stein" id="menuBtn" aria-label="Menü" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg></button>
   </div>
 </div>
 <div class="quests" id="quests" aria-label="Aufträge"></div>
+
+<style>
+.menu,.settings{position:absolute;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 34px rgba(20,50,59,.28)}
+.menu{right:14px;top:78px;width:min(290px,calc(100% - 28px));padding:8px;display:flex;flex-direction:column;gap:6px;z-index:6}
+.menu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:transparent;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:600;font-size:15px;text-align:left;min-height:44px}
+.menu button:hover{background:#fff;border-color:rgba(20,50,59,.4)}
+.menu small{font-weight:400;font-size:12px;color:var(--ink-soft)}
+.menu p{margin:4px 6px;font-size:12px;line-height:1.4;color:var(--ink-soft)}
+.settings{left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,calc(100% - 28px));max-height:calc(100% - 28px);overflow:auto;padding:18px 18px 16px;z-index:12}
+.settings h2{margin:0 0 10px;font:800 24px/1.1 var(--font-display)}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid var(--line)}
+.opt span{font-size:15px;font-weight:600;line-height:1.3}
+.opt small{display:block;font-size:12px;font-weight:400;color:var(--ink-soft)}
+.sw{flex:none;width:52px;height:30px;border-radius:999px;border:0;background:rgba(20,50,59,.2);position:relative;transition:background .15s}
+.sw::after{content:"";position:absolute;left:3px;top:2px;width:24px;height:26px;background:var(--paper);clip-path:var(--hex);transition:transform .15s}
+.sw[aria-checked=true]{background:var(--ink)}
+.sw[aria-checked=true]::after{transform:translateX(22px);background:var(--sun)}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+.seg button{border:0;background:transparent;padding:8px 12px;font-size:13px;font-weight:600;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.settings .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;padding-top:12px;border-top:1px solid var(--line)}
+.btn{background:var(--ink);color:var(--paper);border:1px solid var(--ink);border-radius:999px;padding:11px 20px;font-weight:600;min-height:44px}
+.btn:hover{background:#0C2229}
+.btn.quiet{background:transparent;color:var(--ink);border-color:rgba(20,50,59,.3)}
+.btn.quiet:hover{background:#fff}
+</style>
 <div class="menu" id="menu" hidden>
   <button id="fresh"><span id="freshLbl">Neue freie Insel</span><small>Zufällige Kacheln, eigener Bestwert</small></button>
   <button id="daily"><span id="dailyLbl">Insel des Tages</span><small id="dailyInfo"></small></button>
-  <button id="sound" aria-pressed="true">Ton an</button>
+  <button id="openSettings"><span>Einstellungen</span><small>Ton, Grafik und Hilfen</small></button>
   <p id="statsText"></p>
+</div>
+<div class="settings" id="settings" role="dialog" aria-label="Einstellungen" hidden>
+  <h2>Einstellungen</h2>
+  <div class="opt"><span id="lSound">Ton<small>Töne beim Legen und bei Aufträgen</small></span><button class="sw" id="setSound" role="switch" aria-checked="true" aria-labelledby="lSound"></button></div>
+  <div class="opt"><span id="lNum">Punkte auf den Feldern<small>Aus ist kniffliger: du rechnest selbst</small></span><button class="sw" id="setNumbers" role="switch" aria-checked="true" aria-labelledby="lNum"></button></div>
+  <div class="opt"><span id="lSpin">Insel dreht sich<small>Langsame Drehung während der Partie</small></span><button class="sw" id="setSpin" role="switch" aria-checked="false" aria-labelledby="lSpin"></button></div>
+  <div class="opt"><span id="lBlur">Miniatur-Unschärfe<small>Weiche Ränder oben und unten</small></span><button class="sw" id="setBlur" role="switch" aria-checked="true" aria-labelledby="lBlur"></button></div>
+  <div class="opt"><span>Grafik<small>Sparsam hilft, wenn es ruckelt</small></span>
+    <div class="seg" role="group" aria-label="Grafikqualität"><button id="q-auto" aria-pressed="true">Auto</button><button id="q-high" aria-pressed="false">Hoch</button><button id="q-low" aria-pressed="false">Sparsam</button></div>
+  </div>
+  <div class="foot"><button class="btn quiet" id="resetStats">Rekorde löschen</button><button class="btn" id="settingsClose">Fertig</button></div>
 </div>
 
 <style>
-.tray{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(460px,calc(100% - 28px));background:var(--card);border:1px solid var(--line);border-radius:20px;padding:10px 16px 12px;box-shadow:0 10px 30px rgba(20,50,59,.14)}
+/* Ablage: ein dunkles Brett, auf dem die nächste Kachel liegt */
+.tray{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(470px,calc(100% - 28px));background:var(--ink);color:var(--paper);border-radius:22px;padding:10px 16px 12px;box-shadow:0 6px 0 #0C2229,0 16px 34px rgba(20,50,59,.3)}
 .play{display:flex;align-items:center;gap:12px}
-#cur{width:104px;height:92px;flex:none;display:block}
+.sockel{position:relative;width:104px;height:92px;flex:none}
+.sockel::before{content:"";position:absolute;left:8px;right:8px;bottom:2px;height:34px;border-radius:50%;background:rgba(0,0,0,.28)}
+#cur{position:relative;width:104px;height:92px;display:block}
 .now{flex:1;min-width:0}
-.now h2{margin:0;font:700 22px/1.1 var(--font-display)}
-.now p{margin:4px 0 0;font-size:14px;line-height:1.35;color:var(--ink-soft)}
-.after{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink-soft)}
-.swap{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:44px;background:transparent;border:1px solid rgba(20,50,59,.28);border-radius:12px;padding:6px 10px;font-size:12px;color:var(--ink-soft)}
-.swap:hover{background:#fff;border-color:rgba(20,50,59,.5)}
+.now small{font:600 10px/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--paper-soft)}
+.now h2{margin:3px 0 0;font:800 24px/1.05 var(--font-display);color:var(--sun)}
+.now p{margin:4px 0 0;font-size:14px;line-height:1.35;color:#D7E4E2}
+.after{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--paper-soft)}
+.swap{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:44px;background:var(--ink-2);border:1px solid rgba(251,248,238,.22);border-radius:14px;padding:6px 10px 7px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--paper-soft)}
+.swap:hover{border-color:var(--sun)}
 .next{display:flex;align-items:center;gap:6px;padding-left:10px}
-@media (max-width:400px){#cur{width:80px;height:72px}.now h2{font-size:19px}.play{gap:8px}}
-.chip{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap}
-.chip i{width:10px;height:10px;border-radius:3px;flex:none}
-.hint{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:13px;line-height:1.4;color:var(--ink-soft)}
+.chip{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--paper);white-space:nowrap}
+.chip i{width:11px;height:12px;clip-path:var(--hex);flex:none}
+.hint{margin:9px 0 0;padding-top:8px;border-top:1px solid rgba(251,248,238,.16);font-size:13px;line-height:1.4;color:#D7E4E2}
 .done{text-align:center;padding:8px 0 4px}
-.done h2{margin:0;font:700 24px/1.15 var(--font-display);text-wrap:balance}
-.done p{margin:6px 0 0;font-size:15px;line-height:1.4;color:var(--ink-soft)}
-.done #doneMeta{font-size:13px}
+.done h2{margin:0;font:800 26px/1.15 var(--font-display);color:var(--sun);text-wrap:balance}
+.done p{margin:6px 0 0;font-size:15px;line-height:1.4;color:#D7E4E2}
+.done #doneMeta{font-size:13px;color:var(--paper-soft)}
 .done .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
-.done button{background:var(--ink);color:#fff;border:1px solid var(--ink);border-radius:999px;padding:11px 18px;font-weight:600;min-height:44px}
-.done button:hover{background:#0C2229}
-.done button.quiet{background:transparent;color:var(--ink);border-color:rgba(20,50,59,.3)}
-.done button.quiet:hover{background:#fff}
+.done button{background:var(--sun);color:var(--ink);border:1px solid var(--sun);border-radius:999px;padding:11px 18px;font-weight:700;min-height:44px}
+.done button:hover{background:#FFDE85}
+.done button.quiet{background:transparent;color:var(--paper);border-color:rgba(251,248,238,.35)}
+.done button.quiet:hover{border-color:var(--sun)}
+@media (max-width:420px){.sockel,#cur{width:80px;height:72px}.now h2{font-size:20px}.play{gap:8px}.marke{width:70px;height:78px}.marke output{font-size:24px}.bogen{width:108px}.quests{top:108px}}
 </style>
 <section class="tray" aria-label="Kachel-Ablage">
   <div class="play" id="play">
-    <canvas id="cur" aria-hidden="true"></canvas>
+    <div class="sockel"><canvas id="cur" aria-hidden="true"></canvas></div>
     <div class="now">
+      <small>Jetzt legen</small>
       <h2 id="curName">Wald</h2>
       <p id="curRule">+10 je Wald nebenan</p>
     </div>
     <div class="after" id="after">
-      <button class="swap" id="swap">Tauschen gegen<span id="swapChip"></span></button>
-      <span class="next" id="next">Danach <span id="afterList"></span></span>
+      <button class="swap" id="swap">Tauschen<span id="swapChip"><span class="chip"><i style="background:#D9B24A"></i>Feld</span></span></button>
+      <span class="next" id="next">Danach <span id="afterList"><span class="chip"><i style="background:#3FA0CE"></i>Wasser</span></span></span>
     </div>
   </div>
   <p class="hint" id="hint">Tippe auf ein markiertes Feld, um die Kachel zu legen. Ziehen dreht die Insel. Felder mit ★ erfüllen einen Auftrag oder schließen eine Lücke und bringen Bonuskacheln.</p>
@@ -142,6 +216,56 @@ button.pill:hover{background:#fff;border-color:rgba(20,50,59,.3)}
     </div>
   </div>
 </section>
+
+<style>
+/* Intro: hinter der Karte baut sich eine Insel von selbst auf */
+.intro{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at center,rgba(20,50,59,.18),rgba(20,50,59,.62))}
+.introCard{width:min(470px,100%);max-height:100%;overflow:auto;background:var(--paper);border-radius:26px;padding:22px 22px 18px;text-align:center;box-shadow:0 8px 0 rgba(12,34,41,.55),0 24px 60px rgba(12,34,41,.4)}
+.kicker{margin:0;font:600 11px/1 var(--font-body);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft)}
+.logo{display:flex;justify-content:center;gap:3px;margin:12px 0 10px}
+.logo span{width:50px;height:56px;display:grid;place-items:center;clip-path:var(--hex);font:800 28px/1 var(--font-display);color:var(--ink);animation:fall .7s cubic-bezier(.3,1.5,.5,1) backwards}
+.logo span:nth-child(1){background:#8CC069;animation-delay:.05s}
+.logo span:nth-child(2){background:#EDCF70;animation-delay:.13s;margin-top:9px}
+.logo span:nth-child(3){background:#6DB7DB;animation-delay:.21s}
+.logo span:nth-child(4){background:#A8D07F;animation-delay:.29s;margin-top:9px}
+.logo span:nth-child(5){background:#E08B6F;animation-delay:.37s}
+.logo span:nth-child(6){background:#B9C0B8;animation-delay:.45s;margin-top:9px}
+.logo span:nth-child(7){background:#8CC069;animation-delay:.53s}
+@keyframes fall{from{opacity:0;transform:translateY(-70px) rotate(-14deg)}}
+.lead{margin:0 auto;max-width:34ch;font-size:16px;line-height:1.45;color:var(--ink);text-wrap:balance}
+.how{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.how li{background:#F1EDDD;border-radius:14px;padding:10px 8px 11px;font-size:12.5px;line-height:1.3;font-weight:500}
+.how svg{display:block;width:54px;height:44px;margin:0 auto 6px}
+.how .drop{animation:drop 2.4s ease-in infinite}
+@keyframes drop{0%{transform:translateY(-16px);opacity:0}18%{opacity:1}34%,100%{transform:none;opacity:1}}
+.how .pulse{animation:pulse 2.4s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes pulse{50%{transform:scale(1.25)}}
+.intro .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px}
+.intro .btn{font-size:16px;padding:13px 24px}
+.intro .btn.go{background:var(--sun);border-color:var(--sun);color:var(--ink);font-weight:700;box-shadow:0 4px 0 #D9A52A}
+.intro .btn.go:hover{background:#FFDE85}
+.intro .btn small{display:block;font-size:11px;font-weight:400;opacity:.8}
+.textlink{margin-top:12px;background:none;border:0;font-size:14px;font-weight:600;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;min-height:36px}
+.textlink:hover{color:var(--ink)}
+@media (max-width:420px){.logo span{width:40px;height:45px;font-size:22px}.introCard{padding:18px 14px 14px}.how li{font-size:11.5px;padding:8px 5px}}
+</style>
+<div class="intro" id="intro" hidden>
+  <div class="introCard" role="dialog" aria-label="Willkommen bei Diorama">
+    <p class="kicker">Ein ruhiges Legespiel</p>
+    <h2 class="logo" aria-label="Diorama"><span>D</span><span>i</span><span>o</span><span>r</span><span>a</span><span>m</span><span>a</span></h2>
+    <p class="lead">Bau dir Kachel für Kachel eine schwebende Insel. Mit deinem Stapel vergeht der Tag.</p>
+    <ol class="how">
+      <li><svg viewBox="0 0 54 44" aria-hidden="true"><polygon points="27,24 39,30 27,36 15,30" fill="none" stroke="#14323B" stroke-width="1.6" stroke-dasharray="3 3"/><g class="drop"><polygon points="27,14 39,20 27,26 15,20" fill="#8CC069"/><polygon points="15,20 27,26 27,31 15,25" fill="#7A5C47"/><polygon points="27,26 39,20 39,25 27,31" fill="#97755B"/></g></svg>Feld antippen, die Kachel fällt</li>
+      <li><svg viewBox="0 0 54 44" aria-hidden="true"><polygon points="16,18 28,24 16,30 4,24" fill="#6DB7DB"/><polygon points="38,18 50,24 38,30 26,24" fill="#6DB7DB"/><polygon points="27,24 39,30 27,36 15,30" fill="#6DB7DB"/><text class="pulse" x="27" y="14" text-anchor="middle" font-size="13" font-weight="800" font-family="Bricolage Grotesque, sans-serif" fill="#14323B">+20</text></svg>Gleiche Nachbarn bringen Punkte</li>
+      <li><svg viewBox="0 0 54 44" aria-hidden="true"><rect x="9" y="10" width="36" height="26" rx="4" fill="#FBF8EE" stroke="#14323B" stroke-width="1.6"/><rect x="9" y="10" width="5" height="26" fill="#FFD15C"/><path class="pulse" d="M29 15l2.4 5 5.4.6-4 3.8 1.1 5.4-4.9-2.7-4.9 2.7 1.1-5.4-4-3.8 5.4-.6z" fill="#14323B"/></svg>Aufträge schenken neue Kacheln</li>
+    </ol>
+    <div class="row">
+      <button class="btn go" id="introFree">Insel bauen</button>
+      <button class="btn quiet" id="introDaily">Insel des Tages<small id="introDailyInfo">Für alle dieselben Kacheln</small></button>
+    </div>
+    <button class="textlink" id="introSettings">Einstellungen</button>
+  </div>
+</div>
 <p class="sr" id="say" aria-live="polite" aria-atomic="true"></p>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>

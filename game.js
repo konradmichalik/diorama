@@ -801,6 +801,10 @@ let tiles = [], map = new Map(), queue = [], frontier = new Map();
 let remaining = START_DECK, score = 0, placed = 0, over = false, hover = null, kb = -1;
 let mode = 'free', quests = [], questsDone = 0;
 const tileSt = { s: 1 }, questSt = { s: 2 };
+let demo = false, demoTimer = 0, dialP = 0;
+/* Einstellungen liegen wie die Rekorde nur in diesem Browser */
+const settings = { sound: true, numbers: true, spin: false, blur: true, quality: 'auto' };
+try { Object.assign(settings, JSON.parse(localStorage.getItem('diorama-settings') || '{}')); } catch (e) {}
 let anims = [], uDay = 0.06, dayMax = 0.06, autoDist = true, lastMove = null, fc = 0;
 /* Rekorde und Serie liegen nur in diesem Browser */
 const stats = { best: 0, games: 0, quests: 0, dailyDate: '', dailyBest: 0, streak: 0, lastDaily: '' };
@@ -913,10 +917,10 @@ function refreshFrontier() {
   while (marks.length < cells.length) { const m = new THREE.Mesh(markGeo, MARK.n); m.renderOrder = 2; scene.add(m); marks.push(m); }
   while (labels.length < cells.length) { const el = document.createElement('div'); el.className = 'gain'; box.appendChild(el); labels.push({ el, x: 0, z: 0 }); }
   marks.forEach((m, i) => {
-    const c = cells[i]; m.visible = !!c; labels[i].el.hidden = !c || (c.g <= 0 && !c.bonus);
+    const c = cells[i]; m.visible = !!c && !demo; labels[i].el.hidden = !c || (c.g <= 0 && !c.bonus);
     if (!c) return;
     const [x, z] = pos(c.q, c.r); m.position.set(x, -0.02, z);
-    c.best = c.g > 0 && c.g === bestG; c.mark = m; m.material = c.best ? MARK.b : MARK.n;
+    c.best = settings.numbers && c.g > 0 && c.g === bestG; c.mark = m; m.material = c.best ? MARK.b : MARK.n;
     labels[i].x = x; labels[i].z = z; labels[i].el.textContent = '+' + c.g + (c.bonus ? ' ★' : ''); labels[i].el.classList.toggle('best', c.best); labels[i].el.classList.toggle('bonus', !!c.bonus);
   });
   for (let i = cells.length; i < labels.length; i++) labels[i].el.hidden = true;
@@ -946,8 +950,8 @@ function newGame(m) {
   mode = m === 'daily' ? 'daily' : 'free';
   const base = mode === 'daily' ? parseInt(today().replace(/-/g, ''), 10) : Math.floor(Math.random() * 2 ** 31);
   tileSt.s = Math.imul(base, 2654435761) | 0; questSt.s = Math.imul(base ^ 0x9E3779B9, 40503) | 0;
-  remaining = START_DECK; score = 0; placed = 0; over = false; hover = null; kb = -1; autoDist = true; uDay = 0.06; dayMax = 0.06; lastMove = null;
-  controls.autoRotate = false;
+  remaining = START_DECK; score = 0; placed = 0; over = false; hover = null; kb = -1; autoDist = true; uDay = 0.06; dayMax = 0.06; lastMove = null; dialP = 0;
+  controls.autoRotate = demo ? !RM : settings.spin && !RM;
   const starters = ['feld', 'wald', 'wiese', 'wasser'], a = Math.floor(next(tileSt) * 4), b = (a + 1 + Math.floor(next(tileSt) * 3)) % 4;
   addTile(0, 0, { type: 'dorf', opt: 'church', seed: Math.floor(next(tileSt) * 2 ** 31) });
   addTile(1, -1, newItem(starters[a])); addTile(0, 1, newItem(starters[b]));
@@ -982,7 +986,7 @@ function place(q, r) {
   $('hint').hidden = true;
   if (remaining <= 0) finish();
   refreshFrontier(); hud(); showPreview(over ? null : queue[0]);
-  if (!over) $('say').textContent = `${T.name} gelegt, ${g} Punkte.${extra} Noch ${remaining} Kacheln.`;
+  if (!over && !demo) $('say').textContent = `${T.name} gelegt, ${g} Punkte.${extra} Noch ${remaining} Kacheln.`;
 }
 function settle() {
   for (const a of anims) { a.g.position.y = 0; a.wg.position.y = 0; for (const rg of a.ranges) { rg.p.im.instanceMatrix.array.set(rg.base, rg.s * 16); rg.p.touch(rg.s, rg.s + rg.base.length / 16); } }
@@ -998,7 +1002,7 @@ function undo() {
   LIGHTS.forEach((l, i) => { l.userData.free = m.lights[i]; });
   animated.blades.length = m.blades; animated.boats.length = m.boats; setGlow(m.glow);
   tiles.pop(); map.delete(key(m.q, m.r));
-  score = m.score; remaining = m.remaining; placed = m.placed; over = false; controls.autoRotate = false;
+  score = m.score; remaining = m.remaining; placed = m.placed; over = false; controls.autoRotate = settings.spin && !RM; dialP = 0;
   quests = m.quests; questsDone = m.questsDone; questSt.s = m.qs;
   queue.unshift(m.item); lastMove = null; hover = null; kb = -1;
   refreshFrontier(); hud(); showPreview(queue[0]);
@@ -1033,24 +1037,50 @@ function renderEnd(record) {
   $('share').textContent = 'Ergebnis kopieren';
 }
 function hud() {
-  $('score').textContent = score;
+  const sc = $('score');
+  if (sc.textContent !== String(score)) { sc.textContent = score; sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump'); }
   $('left').textContent = Math.max(0, remaining);
-  $('modeName').textContent = mode === 'daily' ? 'Insel des Tages' : 'Diorama';
+  dialP = Math.max(dialP, over ? 1 : placed / Math.max(1, placed + remaining));
+  const sd = $('sunDot');
+  sd.setAttribute('cx', (60 - 50 * Math.cos(Math.PI * dialP)).toFixed(1)); sd.setAttribute('cy', (58 - 50 * Math.sin(Math.PI * dialP)).toFixed(1)); sd.setAttribute('fill', dialP > 0.8 ? '#F28C4B' : '#FFD15C');
   $('play').hidden = over; $('done').hidden = !over;
   if (over) $('hint').hidden = true;
   if (queue[0]) { $('curName').textContent = TYPES[queue[0].type].name; $('curRule').textContent = TYPES[queue[0].type].rule; }
-  const chip = it => { const s = document.createElement('span'); s.className = 'chip'; const d = document.createElement('i'); d.style.background = TYPES[it.type].dot; s.append(d, TYPES[it.type].name); return s; };
+  const chip = it => { const c = document.createElement('span'); c.className = 'chip'; const d = document.createElement('i'); d.style.background = TYPES[it.type].dot; c.append(d, TYPES[it.type].name); return c; };
   $('after').hidden = over || queue.length < 2;
   if (queue[1]) $('swapChip').replaceChildren(chip(queue[1]));
   $('next').hidden = queue.length < 3;
   if (queue[2]) $('afterList').replaceChildren(chip(queue[2]));
-  $('undo').hidden = !lastMove;
-  $('quests').replaceChildren(...(over ? [] : quests.map(qu => {
+  $('undo').hidden = !lastMove || demo;
+  const tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = 'Insel des Tages';
+  $('quests').replaceChildren(...(mode === 'daily' && !over ? [tag] : []), ...(over ? [] : quests.map(qu => {
     const d = document.createElement('div'), t = document.createElement('span'); d.className = 'quest'; t.textContent = '★ ' + qu.text; d.append(t);
-    if (qu.kind === 'area' || qu.kind === 'count') { const p = document.createElement('b'); p.textContent = Math.min(qu.p, qu.n) + '/' + qu.n; d.append(p); }
+    if (qu.kind === 'area' || qu.kind === 'count') {
+      if (qu.n <= 8) { const row = document.createElement('div'); row.className = 'pips'; for (let k = 0; k < qu.n; k++) { const pip = document.createElement('i'); if (k < qu.p) pip.className = 'on'; row.append(pip); } d.append(row); }
+      else { const b = document.createElement('b'); b.textContent = Math.min(qu.p, qu.n) + '/' + qu.n; d.append(b); }
+    }
     return d;
   })));
   layoutView();
+}
+
+/* ---------- Intro: eine Insel baut sich von selbst auf, bis man startet ---------- */
+function startIntro() {
+  demo = true; document.body.classList.add('intro-on'); $('intro').hidden = false;
+  $('introDailyInfo').textContent = stats.dailyDate === today() ? `Heute: ${stats.dailyBest} Punkte` : 'Für alle dieselben Kacheln';
+  newGame('free');
+  if (!RM) demoTimer = setInterval(demoStep, 1150);
+}
+function demoStep() {
+  if (!demo) return;
+  if (tiles.length > 22 || remaining <= 2) { newGame('free'); return; }
+  const cells = [...frontier.values()].sort((a, b) => b.g - a.g), c = cells[Math.floor(Math.random() * Math.min(3, cells.length))];
+  if (c) place(c.q, c.r);
+}
+function endIntro(m) {
+  demo = false; clearInterval(demoTimer);
+  $('intro').hidden = true; $('settings').hidden = true; document.body.classList.remove('intro-on');
+  newGame(m);
 }
 
 /* ---------- Ton ---------- */
@@ -1068,7 +1098,7 @@ function tone(f, at, dur, vol, type) {
   o.connect(g).connect(ac.destination); o.start(at); o.stop(at + dur + 0.05);
 }
 function sfxPlace(g, bonus) {
-  if (!audio()) return;
+  if (demo || !audio()) return;
   const t = ac.currentTime + (RM ? 0 : 0.36), i = Math.min(SCALE.length - 1, Math.round(g / 10) + 1);
   tone(70, t, 0.18, 0.2, 'sine'); tone(SCALE[i] / 2, t, 0.45, 0.12, 'sine'); tone(SCALE[i], t + 0.02, 0.6, 0.09);
   if (bonus) [4, 6, 8].forEach((n, k) => tone(SCALE[n], t + 0.3 + k * 0.11, 0.7, 0.08));
@@ -1109,7 +1139,6 @@ canvas.addEventListener('keydown', ev => {
   ev.preventDefault();
   $('say').textContent = `Feld ${kb + 1} von ${cells.length}, ${cells[kb].g} Punkte.`;
 });
-$('sound').addEventListener('click', ev => { mute = !mute; ev.currentTarget.textContent = mute ? 'Ton aus' : 'Ton an'; ev.currentTarget.setAttribute('aria-pressed', String(!mute)); });
 const menu = $('menu');
 function menuInfo() {
   $('statsText').textContent = `Bestwert ${stats.best} · ${stats.games} Inseln · ${stats.quests} Aufträge` + (stats.streak ? ` · Tagesserie ${stats.streak}` : '');
@@ -1133,12 +1162,30 @@ $('share').addEventListener('click', ev => {
 $('undo').addEventListener('click', undo);
 $('swap').addEventListener('click', swap);
 $('again').addEventListener('click', () => newGame('free'));
+$('introFree').addEventListener('click', () => endIntro('free'));
+$('introDaily').addEventListener('click', () => endIntro('daily'));
+const openSettings = () => { menu.hidden = true; $('settings').hidden = false; };
+$('introSettings').addEventListener('click', openSettings);
+$('openSettings').addEventListener('click', openSettings);
+$('settingsClose').addEventListener('click', () => { $('settings').hidden = true; });
+for (const [id, k] of [['setSound', 'sound'], ['setNumbers', 'numbers'], ['setSpin', 'spin'], ['setBlur', 'blur']]) $(id).addEventListener('click', () => { settings[k] = !settings[k]; applySettings(); if (k === 'numbers' && tiles.length) refreshFrontier(); });
+for (const q of ['auto', 'high', 'low']) $('q-' + q).addEventListener('click', () => { settings.quality = q; applySettings(); });
+let resetArmed = 0;
+$('resetStats').addEventListener('click', ev => {
+  const b = ev.currentTarget;
+  if (performance.now() - resetArmed > 3000) { resetArmed = performance.now(); b.textContent = 'Wirklich löschen?'; setTimeout(() => { if (b.textContent === 'Wirklich löschen?') b.textContent = 'Rekorde löschen'; }, 3000); return; }
+  Object.assign(stats, { best: 0, games: 0, quests: 0, dailyDate: '', dailyBest: 0, streak: 0, lastDaily: '' }); saveStats();
+  try { localStorage.removeItem('diorama-best'); } catch (e) {}
+  resetArmed = 0; b.textContent = 'Gelöscht';
+});
+addEventListener('keydown', ev => { if (ev.key === 'Escape') { menu.hidden = true; $('settings').hidden = true; } });
 
 /* ---------- Qualität je Gerät ---------- */
 const quality = { ratio: small ? 1.5 : 2, level: small ? 1 : 2, acc: 0, n: 0 };
 function setShadow(size) { sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
 setShadow(small ? 2048 : 4096);
 function watchQuality(dt) {
+  if (settings.quality !== 'auto') return;
   quality.acc += dt; quality.n++;
   if (quality.n < 90) return;
   const avg = quality.acc / quality.n; quality.acc = 0; quality.n = 0;
@@ -1162,6 +1209,19 @@ function layoutView() {
   if (w > 0 && h > 0) camera.setViewOffset(w, h, 0, Math.round((th + 14 - 70) / 2), w, h);
 }
 addEventListener('resize', resize);
+function applySettings() {
+  mute = !settings.sound;
+  document.body.classList.toggle('no-numbers', !settings.numbers); document.body.classList.toggle('no-blur', !settings.blur);
+  if (!demo && !over) controls.autoRotate = settings.spin && !RM;
+  if (settings.quality === 'high') { quality.level = 2; quality.ratio = 2; setShadow(small ? 2048 : 4096); }
+  else if (settings.quality === 'low') { quality.level = 0; quality.ratio = 1; setShadow(1024); }
+  else { quality.level = small ? 1 : 2; quality.ratio = small ? 1.5 : 2; setShadow(small ? 2048 : 4096); }
+  renderer.shadowMap.needsUpdate = true;
+  resize();
+  for (const [id, k] of [['setSound', 'sound'], ['setNumbers', 'numbers'], ['setSpin', 'spin'], ['setBlur', 'blur']]) $(id).setAttribute('aria-checked', String(!!settings[k]));
+  for (const q of ['auto', 'high', 'low']) $('q-' + q).setAttribute('aria-pressed', String(settings.quality === q));
+  try { localStorage.setItem('diorama-settings', JSON.stringify(settings)); } catch (e) {}
+}
 
 /* ---------- Bildschleife ---------- */
 function bounce(p) {
@@ -1234,7 +1294,7 @@ function frame() {
 
 /* ---------- Start; der Spielstand übersteht ein Neuladen der Seite ---------- */
 function start(data) {
-  resize();
+  resize(); applySettings();
   if (data && Array.isArray(data.tiles) && data.tiles.length) {
     for (const t of data.tiles) addTile(t.q, t.r, t);
     queue = (data.queue || []).map(t => ({ type: t.type, opt: t.opt, seed: t.seed }));
@@ -1245,12 +1305,12 @@ function start(data) {
     if (over) { renderEnd(false); controls.autoRotate = !RM; }
     $('hint').hidden = placed > 0 || over;
     dayMax = 0.06 + 0.84 * (placed / Math.max(1, placed + remaining)); uDay = over ? 1 : dayMax;
-  } else newGame();
+  } else startIntro();
   controls.target.copy(isle.c);
   camera.position.copy(isle.c).add(new THREE.Vector3(0.58, 0.52, 0.72).normalize().multiplyScalar(isle.need));
   requestAnimationFrame(frame);
 }
 const hot = window.claude && window.claude.hot;
-if (hot && hot.snapshot) hot.snapshot(() => ({ tiles: tiles.map(({ q, r, type, opt, seed }) => ({ q, r, type, opt, seed })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s }));
+if (hot && hot.snapshot) hot.snapshot(() => demo ? {} : ({ tiles: tiles.map(({ q, r, type, opt, seed }) => ({ q, r, type, opt, seed })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s }));
 if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 })();
