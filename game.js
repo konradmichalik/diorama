@@ -1054,10 +1054,10 @@ const ORDER = Object.keys(TYPES);
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
 /* Spielarten: gleiche Kacheln und Wertung, andere Rahmenbedingungen */
 const MODES = {
-  free: { name: 'Freie Insel', info: 'Zufällige Kacheln, Aufträge bringen Nachschub', deck: 26, quests: 2, bonus: true, medals: [750, 550, 350] },
-  daily: { name: 'Insel des Tages', info: 'Für alle dieselben Kacheln und Aufträge', deck: 26, quests: 2, bonus: true, medals: [750, 550, 350] },
-  short: { name: 'Kurze Insel', info: '12 Kacheln, eine Partie in zwei Minuten', deck: 12, quests: 1, bonus: true, medals: [220, 170, 120] },
-  tight: { name: 'Enge Insel', info: 'Ein festes Sechseck füllen, jede Kachel zählt', deck: 34, quests: 2, bonus: false, radius: 3, medals: [900, 750, 600], hint: 'Fülle das ganze Sechseck. Es gibt keine Bonuskacheln: Aufträge und geschlossene Lücken bringen stattdessen Punkte.' },
+  free: { name: 'Freie Insel', info: 'Zufällige Kacheln, Aufträge bringen Nachschub', deck: 26, quests: 3, bonus: true, medals: [750, 550, 350] },
+  daily: { name: 'Insel des Tages', info: 'Für alle dieselben Kacheln und Aufträge', deck: 26, quests: 3, bonus: true, medals: [750, 550, 350] },
+  short: { name: 'Kurze Insel', info: '12 Kacheln, eine Partie in zwei Minuten', deck: 12, quests: 2, bonus: true, medals: [220, 170, 120] },
+  tight: { name: 'Enge Insel', info: 'Ein festes Sechseck füllen, jede Kachel zählt', deck: 34, quests: 3, bonus: false, radius: 3, medals: [900, 750, 600], hint: 'Fülle das ganze Sechseck. Es gibt keine Bonuskacheln: Aufträge und geschlossene Lücken bringen stattdessen Punkte.' },
   zen: { name: 'Zen', info: 'Ohne Punkte und ohne Ende, du wählst jede Kachel', deck: Infinity, quests: 0, bonus: false, hint: 'Wähle unten eine Landschaft und baue ohne Punkte und ohne Ende. Die Tageszeit stellst du selbst.' }
 };
 const MEDAL_NAMES = ['Gold', 'Silber', 'Bronze'];
@@ -1097,12 +1097,25 @@ function newItem(type) {
   return { type, opt, seed: Math.floor(next(tileSt) * 2 ** 31) };
 }
 
-/* ---------- Aufträge: zwei laufen immer, jeder erfüllte bringt 2 Kacheln ---------- */
+/* ---------- Aufträge: zwei laufen immer, jeder erfüllte bringt 1 Kachel ---------- */
 const QMIN = { wald: 3, feld: 3, wasser: 3, wiese: 3, dorf: 2, berg: 2 };
 function largest(type) {
   let m = 0; const seen = new Set();
   for (const t of tiles) if (t.type === type && !seen.has(key(t.q, t.r))) m = Math.max(m, groupSize(t.q, t.r, seen));
   return m;
+}
+/* Erklärung zu einem Auftrag: was zählt, wie weit man ist, was es bringt */
+function showQuest(qu) {
+  const N = qu.type ? TYPES[qu.type].name : '', C = cfg();
+  let text, prog = '';
+  if (qu.kind === 'area') { const cur = largest(qu.type); text = `Lege ${N}-Kacheln so, dass ${qu.n} davon ein zusammenhängendes Gebiet bilden. Zusammenhängend heißt: Die Kacheln berühren sich an einer Kante. Erfüllt ist der Auftrag mit der Kachel, die das Gebiet auf ${qu.n} bringt.`; prog = `Dein größtes ${N}-Gebiet hat gerade ${cur} ${cur === 1 ? 'Kachel' : 'Kacheln'}.`; }
+  else if (qu.kind === 'count') { text = `Lege ${qu.n} ${N}-Kacheln. Wohin, ist egal, sie müssen sich nicht berühren. Gezählt wird ab dem Moment, in dem der Auftrag erschienen ist.`; prog = `Bisher ${Math.min(qu.p, qu.n)} von ${qu.n}.`; }
+  else if (qu.kind === 'score') text = `Lege eine Kachel, die mit einem einzigen Zug mindestens ${qu.n} Punkte bringt. Die Zahl auf jedem freien Feld zeigt, wie viele Punkte die aktuelle Kachel dort gibt. Viele gleiche Nachbarn bringen am meisten.`;
+  else if (qu.kind === 'fill') text = 'Lege eine Kachel auf ein freies Feld, das schon an mindestens 4 Kacheln grenzt. Solche Felder entstehen in Buchten und Lücken der Insel.';
+  else text = 'Lege ein Dorf auf ein Feld, das an mindestens 3 verschiedene Landschaften grenzt, zum Beispiel an Wald, Feld und Wasser. Andere Dörfer zählen als eigene Landschaft mit.';
+  $('qiTitle').textContent = '★ ' + qu.text; $('qiText').textContent = text; $('qiProg').textContent = prog; $('qiProg').hidden = !prog;
+  $('qiReward').textContent = 'Belohnung: ' + (C.bonus ? '1 zusätzliche Kachel und 30 Punkte.' : '60 Punkte.') + ' Felder mit ★ erfüllen mit der aktuellen Kachel einen Auftrag. Danach kommt sofort ein neuer.';
+  menu.hidden = true; $('settings').hidden = true; $('questInfo').hidden = false; $('qiClose').focus(); sfxUi('tick');
 }
 function genQuest() {
   for (let tries = 0; tries < 12; tries++) {
@@ -1228,6 +1241,19 @@ function celebrate(title, reward, delay) {
     setTimeout(() => el.remove(), 2700);
   }, delay);
 }
+/* Die Punkte-Marken liegen als Schrift über dem Bild: zieht eine Wolke davor, blenden sie aus */
+function behindCloud(x, y, z) {
+  const cp = camera.position;
+  for (const c of clouds) {
+    const g = c.g, th = g.rotation.y, ca = Math.cos(th), sa = Math.sin(th), hx = g.count * 0.15 + 0.55;
+    const ax = cp.x - g.position.x, ay = cp.y - g.position.y - 0.08, az = cp.z - g.position.z, bx = x - g.position.x, by = y - g.position.y - 0.08, bz = z - g.position.z;
+    const Ax = (ax * ca - az * sa) / hx, Ay = ay / 0.55, Az = (ax * sa + az * ca) / 0.8, Bx = (bx * ca - bz * sa) / hx, By = by / 0.55, Bz = (bx * sa + bz * ca) / 0.8;
+    const dx = Bx - Ax, dy = By - Ay, dz = Bz - Az, t = Math.max(0, Math.min(1, -(Ax * dx + Ay * dy + Az * dz) / (dx * dx + dy * dy + dz * dz)));
+    const px = Ax + dx * t, py = Ay + dy * t, pz = Az + dz * t;
+    if (px * px + py * py + pz * pz < 1) return true;
+  }
+  return false;
+}
 function popup(x, y, z, text, big, delay) {
   setTimeout(() => {
     const [sx, sy] = toScreen(x, y, z), el = document.createElement('div');
@@ -1286,7 +1312,7 @@ function place(q, r) {
     if (!hit) return;
     questsDone++; bonusHit = true;
     fresh.add(i);
-    if (C.bonus) { remaining += 2; score += 30; popup(x, py, z, '★ +2 Kacheln', true, 700 + i * 250); celebrate(qu.text, '+2 Kacheln · +30 Punkte', 500 + i * 900); extra += ` Auftrag erfüllt: ${qu.text}, 2 Bonuskacheln.`; }
+    if (C.bonus) { remaining += 1; score += 30; popup(x, py, z, '★ +1 Kachel', true, 700 + i * 250); celebrate(qu.text, '+1 Kachel · +30 Punkte', 500 + i * 900); extra += ` Auftrag erfüllt: ${qu.text}, 1 Bonuskachel.`; }
     else { score += 60; popup(x, py, z, '★ +60', true, 700 + i * 250); celebrate(qu.text, '+60 Punkte', 500 + i * 900); extra += ` Auftrag erfüllt: ${qu.text}, 60 Punkte.`; }
     py += 0.45;
     quests[i] = null; quests[i] = genQuest();
@@ -1334,17 +1360,44 @@ function finish() {
     stats.dailyBest = Math.max(stats.dailyBest, score);
     if (stats.lastDaily !== t) { stats.streak = stats.lastDaily === dayBefore(t) ? stats.streak + 1 : 1; stats.lastDaily = t; }
   }
-  saveStats(); renderEnd(record);
+  saveStats(); renderEnd(record, true);
   $('say').textContent = `Insel vollendet mit ${score} Punkten.`;
   controls.autoRotate = !RM;
   sfxEnd();
 }
-function renderEnd(record) {
-  const ms = (cfg().medals || []).map((v, i) => [MEDAL_NAMES[i], v]), medal = ms.find(m => score >= m[1]), nextM = ms.slice().reverse().find(m => score < m[1]);
+let countTimer = 0;
+function renderEnd(record, animate) {
+  const ms = (cfg().medals || []).map((v, i) => [MEDAL_NAMES[i], v]), mi = ms.findIndex(m => score >= m[1]), medal = ms[mi], nextM = ms.slice().reverse().find(m => score < m[1]);
   $('doneTitle').textContent = record ? 'Neuer Bestwert' : medal ? `${medal[0]} für deine Insel` : 'Die Insel ist vollendet';
-  $('doneText').textContent = `${score} Punkte, ${placed} Kacheln, ${questsDone} ${questsDone === 1 ? 'Auftrag' : 'Aufträge'}.` + (medal && record ? ` ${medal[0]}.` : '') + (nextM ? ` ${nextM[0]} ab ${nextM[1]}.` : '');
-  $('doneMeta').textContent = `${cfg().name} · Bestwert ${stats.bestBy[mode] || score}` + (mode === 'daily' ? ` · Serie: ${stats.streak} ${stats.streak === 1 ? 'Tag' : 'Tage'}` : '');
+  $('doneText').textContent = (medal && record ? `${medal[0]} für deine Insel. ` : '') + (nextM ? `${nextM[0]} gibt es ab ${nextM[1]} Punkten.` : medal ? 'Mehr geht nicht: die höchste Auszeichnung.' : '');
+  $('doneText').hidden = !$('doneText').textContent;
+  $('doneMeta').textContent = cfg().name + (mode === 'daily' ? ` · Serie: ${stats.streak} ${stats.streak === 1 ? 'Tag' : 'Tage'}` : '');
+  $('dsTiles').textContent = placed; $('dsQuests').textContent = questsDone; $('dsBest').textContent = stats.bestBy[mode] || score;
+  const box = $('done'), m = $('doneMedal');
+  m.className = 'medal ' + (['gold', 'silver', 'bronze'][mi] || 'plain'); m.setAttribute('aria-label', medal ? medal[0] : 'Ohne Auszeichnung');
+  box.classList.toggle('record', !!record);
   $('share').textContent = 'Ergebnis kopieren';
+  clearInterval(countTimer);
+  const out = $('doneScore');
+  if (!animate || RM) { box.classList.remove('anim'); out.textContent = score; return; }
+  /* verspielter Abschluss: Auszeichnung fällt ein, die Punkte zählen hoch, Sechseck-Konfetti regnet */
+  box.classList.remove('anim'); void box.offsetWidth; box.classList.add('anim');
+  const t0 = performance.now(), dur = Math.min(1600, 500 + score * 1.4);
+  out.textContent = '0';
+  countTimer = setInterval(() => {
+    const k = Math.min(1, (performance.now() - t0 - 450) / dur);
+    if (k < 0) return;
+    out.textContent = Math.round(score * (1 - Math.pow(1 - k, 3)));
+    if (k >= 1) { clearInterval(countTimer); out.classList.remove('bump'); void out.offsetWidth; out.classList.add('bump'); }
+  }, 33);
+  const layer = $('cheers'), tones = ['#F6CF57', '#7DBE5A', '#4FB0DC', '#E9806A', '#FBF8EE', '#EDCF70'], n = medal || record ? 44 : 22;
+  for (let k = 0; k < n; k++) {
+    const p = document.createElement('i'); p.className = 'rain';
+    p.style.left = (Math.random() * 100) + '%'; p.style.background = tones[k % tones.length];
+    p.style.setProperty('--t', (Math.random() * 1.3) + 's'); p.style.setProperty('--s', (2.4 + Math.random() * 1.8) + 's'); p.style.setProperty('--x', (Math.random() * 120 - 60) + 'px'); p.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg');
+    const sz = 9 + Math.random() * 9; p.style.width = sz + 'px'; p.style.height = sz * 1.14 + 'px';
+    layer.append(p); setTimeout(() => p.remove(), 5600);
+  }
 }
 function hud() {
   const sc = $('score');
@@ -1369,7 +1422,8 @@ function hud() {
   $('undo').hidden = !lastMove || demo;
   const tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = cfg().name;
   $('quests').replaceChildren(...(mode !== 'free' && !over && !demo ? [tag] : []), ...(over ? [] : quests.map((qu, qi) => {
-    const d = document.createElement('div'), t = document.createElement('span'); d.className = 'quest' + (fresh.delete(qi) ? ' fresh' : ''); t.textContent = '★ ' + qu.text; d.append(t);
+    const d = document.createElement('button'), t = document.createElement('span'); d.type = 'button'; d.className = 'quest' + (fresh.delete(qi) ? ' fresh' : ''); t.textContent = '★ ' + qu.text; d.append(t);
+    d.setAttribute('aria-haspopup', 'dialog'); d.title = 'Auftrag erklären'; d.addEventListener('click', () => showQuest(qu));
     if (qu.kind === 'area' || qu.kind === 'count') {
       if (qu.n <= 8) { const row = document.createElement('div'); row.className = 'pips'; for (let k = 0; k < qu.n; k++) { const pip = document.createElement('i'); if (k < qu.p) pip.className = 'on'; row.append(pip); } d.append(row); }
       else { const b = document.createElement('b'); b.textContent = Math.min(qu.p, qu.n) + '/' + qu.n; d.append(b); }
@@ -1412,6 +1466,7 @@ function unlockAudio() {
   if (unlocked) return;
   unlocked = true;
   try { const b = ac.createBufferSource(); b.buffer = ac.createBuffer(1, 1, 22050); b.connect(ac.destination); b.start(0); } catch (e) {}
+  startMusic(); // die Musik beginnt mit der ersten Berührung, also schon im Menü
   if (!navigator.audioSession && /iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document) {
     try { hush = new Audio('data:audio/wav;base64,UklGRvQHAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YdAHAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=='); hush.loop = true; hush.setAttribute('playsinline', ''); const p = hush.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
   }
@@ -1546,12 +1601,19 @@ canvas.addEventListener('keydown', ev => {
   $('say').textContent = `Feld ${kb + 1} von ${cells.length}, ${cells[kb].g} Punkte.`;
 });
 const menu = $('menu');
+const MODEICON = {
+  free: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,1 30,9 30,27 16,35 2,27 2,9" fill="#8CC069"/><path d="M16 8l8 14H8z" fill="#2F6B3D"/><rect x="14.5" y="22" width="3" height="5" rx="1" fill="#6B4A35"/></svg>',
+  daily: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,1 30,9 30,27 16,35 2,27 2,9" fill="#EDCF70"/><circle cx="16" cy="18" r="5" fill="#14323B"/><g stroke="#14323B" stroke-width="2" stroke-linecap="round"><path d="M16 8v2.5M16 25.500v2.500M6 18h2.500M23.500 18h2.500M9 11l1.800 1.800M21.200 23.200l1.800 1.800M23 11l-1.800 1.800M10.800 23.200l-1.800 1.800"/></g></svg>',
+  short: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,1 30,9 30,27 16,35 2,27 2,9" fill="#E08B6F"/><path d="M18.500 7l-8 12h5.500l-2 10 8.500-13h-5.500z" fill="#14323B"/></svg>',
+  tight: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,1 30,9 30,27 16,35 2,27 2,9" fill="#6DB7DB"/><polygon points="16,9 23.800,13.500 23.800,22.500 16,27 8.200,22.500 8.200,13.500" fill="none" stroke="#14323B" stroke-width="2.200" stroke-linejoin="round"/><circle cx="16" cy="18" r="2.600" fill="#14323B"/></svg>',
+  zen: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,1 30,9 30,27 16,35 2,27 2,9" fill="#B9C0B8"/><g fill="none" stroke="#14323B" stroke-width="2" stroke-linecap="round"><circle cx="16" cy="18" r="2.200" fill="#14323B" stroke="none"/><path d="M10.500 18a5.500 5.500 0 0 1 11 0"/><path d="M7 18a9 9 0 0 1 18 0" opacity=".55"/><path d="M12 23.500q4 2.500 8 0" opacity=".55"/></g></svg>'
+};
 function modeButtons(box, onPick, skip) {
   box.replaceChildren(...Object.keys(MODES).filter(m => m !== skip).map(m => {
-    const b = document.createElement('button'), l = document.createElement('span'), i = document.createElement('small'), bst = stats.bestBy[m];
-    b.className = 'modeBtn'; l.textContent = MODES[m].name;
+    const b = document.createElement('button'), ic = document.createElement('span'), l = document.createElement('span'), i = document.createElement('small'), bst = stats.bestBy[m];
+    b.className = 'modeBtn'; l.textContent = MODES[m].name; l.className = 'mName'; ic.className = 'mIcon'; ic.innerHTML = MODEICON[m] || '';
     i.textContent = MODES[m].info + (m === 'daily' && stats.dailyDate === today() ? ` · Heute ${stats.dailyBest}` : bst ? ` · Bestwert ${bst}` : '');
-    b.append(l, i); b.addEventListener('click', () => onPick(m, l)); return b;
+    b.title = MODES[m].info; b.append(ic, l, i); b.addEventListener('click', () => onPick(m, l)); return b;
   }));
 }
 function menuInfo() {
@@ -1595,7 +1657,8 @@ $('resetStats').addEventListener('click', ev => {
   try { localStorage.removeItem('diorama-best'); } catch (e) {}
   resetArmed = 0; b.textContent = 'Gelöscht';
 });
-addEventListener('keydown', ev => { if (ev.key === 'Escape') { menu.hidden = true; $('settings').hidden = true; } if (ev.shiftKey && (ev.key === 'D' || ev.key === 'd') && !(ev.target && ev.target.tagName === 'TEXTAREA')) { settings.fps = !settings.fps; applySettings(); } });
+$('qiClose').addEventListener('click', () => { $('questInfo').hidden = true; });
+addEventListener('keydown', ev => { if (ev.key === 'Escape') { menu.hidden = true; $('settings').hidden = true; $('questInfo').hidden = true; } if (ev.shiftKey && (ev.key === 'D' || ev.key === 'd') && !(ev.target && ev.target.tagName === 'TEXTAREA')) { settings.fps = !settings.fps; applySettings(); } });
 
 /* ---------- Debug-Panel: misst jedes Bild, zeigt den Verlauf und führt ein Protokoll zum Kopieren ---------- */
 const DN = 180;
@@ -1735,7 +1798,7 @@ addEventListener('resize', resize);
 addEventListener('orientationchange', () => setTimeout(resize, 250));
 if (window.visualViewport) visualViewport.addEventListener('resize', resize);
 function applySettings() {
-  if (settings.music) { if (!demo && ac) startMusic(); } else stopMusic();
+  if (settings.music) { if (ac) startMusic(); } else stopMusic();
   document.body.classList.toggle('no-numbers', !settings.numbers); document.body.classList.toggle('tilt', !!settings.tilt);
   if (!demo && !over) controls.autoRotate = settings.spin && !RM;
   quality.locked = false; quality.trial = null;
@@ -1793,7 +1856,7 @@ function frame() {
   if (sel !== lastSel) { if (lastSel && lastSel.mark) lastSel.mark.material = lastSel.best ? MARK.b : MARK.n; if (sel && sel.mark) sel.mark.material = MARK.s; lastSel = sel; }
   const pulse = 0.5 + 0.5 * Math.sin(T * 3);
   MARK.b.opacity = 0.5 + pulse * 0.22;
-  for (const l of labels) { if (l.el.hidden) continue; const [sx, sy, sz] = toScreen(l.x, 0.06, l.z); l.el.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%)`; l.el.style.visibility = sz < 1 ? 'visible' : 'hidden'; }
+  for (const l of labels) { if (l.el.hidden) continue; const [sx, sy, sz] = toScreen(l.x, 0.06, l.z); l.el.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%)`; l.el.style.visibility = sz < 1 ? 'visible' : 'hidden'; l.el.style.opacity = behindCloud(l.x, 0.06, l.z) ? '0' : ''; }
 
   waterTex.offset.set(T * 0.018, T * 0.011);
   for (const b of animated.blades) b.rotation.z = -T * 0.9;
@@ -1865,7 +1928,7 @@ function start(data) {
   });
 }
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '47d4a673';
+const VERSION = '7ae0f24d';
 const snap = () => ({ tiles: tiles.map(({ q, r, type, opt, seed }) => ({ q, r, type, opt, seed })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s, zenType, zenDay });
 let newBuild = '';
 function checkUpdate(manual) {

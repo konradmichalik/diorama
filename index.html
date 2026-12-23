@@ -51,7 +51,7 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
 .tilt .blur{display:block}
 .vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(10,20,40,.28) 100%)}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.gain{position:absolute;left:0;top:0;background:var(--paper);color:var(--ink);border-radius:999px;padding:2px 9px;font:700 13px/1.4 var(--font-display);font-variant-numeric:tabular-nums;white-space:nowrap;will-change:transform;box-shadow:0 2px 0 rgba(20,50,59,.35)}
+.gain{transition:opacity .25s;position:absolute;left:0;top:0;background:var(--paper);color:var(--ink);border-radius:999px;padding:2px 9px;font:700 13px/1.4 var(--font-display);font-variant-numeric:tabular-nums;white-space:nowrap;will-change:transform;box-shadow:0 2px 0 rgba(20,50,59,.35)}
 .gain.best{background:var(--sun)}
 .gain.bonus{background:var(--ink);color:var(--sun)}
 .no-numbers .gain,.intro-on #labels{display:none}
@@ -73,20 +73,25 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
   <textarea id="dbgOut" readonly hidden aria-label="Leistungsprotokoll"></textarea>
 </div>
 <div id="loader" role="status" aria-live="polite">
-  <div class="ldHex" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="ldLogo" aria-label="Diorama"><span>D</span><span>i</span><span>o</span><span>r</span><span>a</span><span>m</span><span>a</span></div>
   <p>Die Insel entsteht …</p>
 </div>
 <style>
 #loader{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:linear-gradient(#BFDCEB,#E4F0F2 60%,#F4F1E4);color:#14323B;transition:opacity .5s ease}
 #loader.out{opacity:0;pointer-events:none}
 #loader p{margin:0;font:600 15px/1.4 var(--font-body);letter-spacing:.02em;opacity:.8}
-.ldHex{display:flex;gap:10px}
-.ldHex i{width:34px;height:38px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);animation:ldDrop 1.5s cubic-bezier(.3,.7,.3,1) infinite both;will-change:transform,opacity}
-.ldHex i:nth-child(1){background:#6BA849}
-.ldHex i:nth-child(2){background:#E9C46A;animation-delay:.16s}
-.ldHex i:nth-child(3){background:#3FA0CE;animation-delay:.32s}
-@keyframes ldDrop{0%{transform:translateY(-26px);opacity:0}28%{transform:translateY(0);opacity:1}36%{transform:translateY(-4px)}44%{transform:translateY(0)}78%{transform:translateY(0);opacity:1}100%{transform:translateY(8px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.ldHex i{animation:none}}
+.ldLogo{display:flex;gap:3px}
+.ldLogo span{width:44px;height:50px;display:grid;place-items:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font:800 25px/1 "Bricolage Grotesque","Avenir Next","Segoe UI",sans-serif;color:#14323B;animation:ldBob 1.6s ease-in-out infinite both;will-change:transform}
+.ldLogo span:nth-child(1){background:#8CC069}
+.ldLogo span:nth-child(2){background:#EDCF70;margin-top:8px;animation-delay:.12s}
+.ldLogo span:nth-child(3){background:#6DB7DB;animation-delay:.24s}
+.ldLogo span:nth-child(4){background:#A8D07F;margin-top:8px;animation-delay:.36s}
+.ldLogo span:nth-child(5){background:#E08B6F;animation-delay:.48s}
+.ldLogo span:nth-child(6){background:#B9C0B8;margin-top:8px;animation-delay:.6s}
+.ldLogo span:nth-child(7){background:#8CC069;animation-delay:.72s}
+@keyframes ldBob{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-9px)}}
+@media (max-width:420px){.ldLogo span{width:38px;height:43px;font-size:21px}}
+@media (prefers-reduced-motion:reduce){.ldLogo span{animation:none}}
 body:has(#fail:not([hidden])) #loader{display:none}
 #cheers{position:absolute;inset:0;pointer-events:none;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;padding-top:min(26vh,210px)}
 .cheer{position:relative;display:flex;align-items:center;gap:12px;max-width:min(340px,calc(100% - 40px));background:var(--ink);color:var(--paper);border-radius:999px;padding:8px 22px 8px 8px;box-shadow:0 5px 0 #0C2229,0 14px 30px rgba(20,50,59,.35);animation:cheerIn 2.6s cubic-bezier(.2,.9,.25,1) both}
@@ -105,6 +110,39 @@ body:has(#fail:not([hidden])) #loader{display:none}
 .bogen.pulse{animation:dialPulse .9s ease-out .5s both}
 @keyframes dialPulse{0%{box-shadow:0 4px 0 rgba(20,50,59,.18),0 0 0 0 rgba(246,207,87,.9)}100%{box-shadow:0 4px 0 rgba(20,50,59,.18),0 0 0 16px rgba(246,207,87,0)}}
 @media (orientation:landscape) and (max-height:520px){#cheers{padding-top:14px}.cheer{padding:6px 18px 6px 6px}.cheer .seal{width:38px;height:43px;font-size:20px}.cheer .burst{left:25px}}
+.doneTop{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:6px}
+.medal{position:relative;width:62px;height:70px;flex:none;display:grid;place-items:center;clip-path:var(--hex);background:linear-gradient(160deg,#FFE58A,#E9B93A);color:#7A5A12;font-size:30px;overflow:hidden}
+.medal.silver{background:linear-gradient(160deg,#F1F5F6,#AEBCC2);color:#56666D}
+.medal.bronze{background:linear-gradient(160deg,#F0B58C,#C27A4A);color:#6B3F1F}
+.medal.plain{background:linear-gradient(160deg,#A8D07F,#6BA849);color:#2F5A2A}
+.medal::after{content:"";position:absolute;inset:-20% auto -20% -60%;width:45%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);opacity:0}
+.doneNum{display:flex;flex-direction:column;align-items:flex-start;line-height:1}
+.doneNum output{font:800 44px/1 var(--font-display);color:var(--sun);font-variant-numeric:tabular-nums;display:inline-block}
+.doneNum span{margin-top:3px;font:600 11px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--paper-soft)}
+.done .doneStats{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:10px}
+.doneStats span{background:var(--ink-2);border-radius:999px;padding:5px 12px;font-size:13px;color:#D7E4E2}
+.doneStats b{font-family:var(--font-display);color:var(--paper);font-variant-numeric:tabular-nums}
+.done.record #doneTitle{background:linear-gradient(90deg,var(--sun),#FFF3C4,var(--sun));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.done.anim .medal{animation:medalIn 1s cubic-bezier(.2,.9,.25,1.15) both}
+.done.anim .medal::after{animation:shine 1.3s ease-in-out 1s 2 both}
+.done.anim .doneNum{animation:popIn .5s cubic-bezier(.2,.9,.25,1.3) .3s both}
+.done.anim #doneTitle{animation:popIn .5s cubic-bezier(.2,.9,.25,1.2) .75s both}
+.done.anim.record #doneTitle{animation:popIn .5s cubic-bezier(.2,.9,.25,1.2) .75s both,shimmer 2.2s linear 1.2s infinite}
+.done.anim .doneStats span{animation:popIn .45s cubic-bezier(.2,.9,.25,1.3) both}
+.done.anim .doneStats span:nth-child(1){animation-delay:1.1s}
+.done.anim .doneStats span:nth-child(2){animation-delay:1.25s}
+.done.anim .doneStats span:nth-child(3){animation-delay:1.4s}
+.done.anim #doneText,.done.anim #doneMeta,.done.anim .row{animation:fadeUp .5s ease-out 1.6s both}
+.doneNum output.bump{animation:bump .45s cubic-bezier(.2,.9,.25,1.4)}
+@keyframes medalIn{0%{opacity:0;transform:translateY(-90px) rotate(-200deg) scale(.5)}60%{opacity:1;transform:translateY(6px) rotate(12deg) scale(1.1)}80%{transform:translateY(-3px) rotate(-5deg) scale(.98)}100%{transform:none}}
+@keyframes shine{0%{left:-60%;opacity:0}20%{opacity:1}100%{left:130%;opacity:0}}
+@keyframes popIn{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:none}}
+@keyframes fadeUp{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+@keyframes bump{40%{transform:scale(1.22)}}
+@keyframes shimmer{to{background-position:-200% 0}}
+#cheers .rain{position:absolute;top:-24px;clip-path:var(--hex);animation:rain var(--s,3s) cubic-bezier(.3,.1,.6,1) var(--t,0s) both}
+@keyframes rain{0%{opacity:0;transform:translate(0,0) rotate(0)}8%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),105vh) rotate(var(--r))}}
+@media (orientation:landscape) and (max-height:520px){.medal{width:46px;height:52px;font-size:22px}.doneNum output{font-size:32px}.doneTop{gap:10px;margin-bottom:2px}.done .doneStats{margin-top:6px;gap:4px}.doneStats span{padding:3px 9px;font-size:12px}}
 #update{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--paper);border-radius:999px;padding:6px 8px 6px 16px;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 4px 0 #0C2229,0 10px 24px rgba(20,50,59,.3)}
 #update button{border:0;border-radius:999px;min-height:36px;padding:6px 14px;font:inherit;cursor:pointer;background:var(--sun);color:var(--ink)}
 #update #updateLater{background:transparent;color:var(--paper);padding:6px 10px}
@@ -145,6 +183,14 @@ body:has(#fail:not([hidden])) #loader{display:none}
 .quests{position:absolute;left:14px;top:124px;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:min(250px,64%)}
 .quest{background:var(--paper);border-radius:4px 12px 12px 4px;border-left:5px solid var(--sun);padding:7px 11px 8px;font-size:13px;font-weight:500;line-height:1.3;box-shadow:0 3px 0 rgba(20,50,59,.18);transform:rotate(-1deg);transform-origin:left center}
 .quest:nth-child(even){transform:rotate(.8deg)}
+button.quest{pointer-events:auto;cursor:pointer;display:block;border:0;border-left:5px solid var(--sun);text-align:left;font-family:inherit;color:inherit;position:relative;padding-right:30px}
+button.quest::after{content:"?";position:absolute;right:8px;top:7px;width:16px;height:16px;border-radius:50%;background:rgba(20,50,59,.12);font:700 11px/16px var(--font-body);text-align:center}
+button.quest:hover{background:#fff}
+button.quest:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#questInfo p{margin:0 0 10px;font-size:15px;line-height:1.5}
+#questInfo #qiProg{font-weight:600}
+#questInfo #qiReward{font-size:13.5px;color:var(--ink-soft)}
+#questInfo .foot{justify-content:flex-end}
 .quest .pips{display:flex;gap:4px;margin-top:5px}
 .quest .pips i{width:9px;height:10px;background:rgba(20,50,59,.16);clip-path:var(--hex)}
 .quest .pips i.on{background:var(--ink)}
@@ -183,6 +229,10 @@ body:has(#fail:not([hidden])) #loader{display:none}
 .modeBtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:transparent;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-weight:600;font-size:15px;text-align:left;min-height:44px}
 .modeBtn:hover{background:#fff;border-color:rgba(20,50,59,.4)}
 .modeBtn small{font-weight:400;font-size:12px;line-height:1.3;color:var(--ink-soft)}
+.menu .modeBtn{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:11px;row-gap:1px}
+.mIcon{display:block;width:28px;height:32px;flex:none;grid-row:1 / span 2;filter:drop-shadow(0 2px 0 rgba(20,50,59,.2))}
+.mIcon svg{display:block;width:100%;height:100%}
+.menu .modeBtn .mName,.menu .modeBtn small{grid-column:2}
 [data-mode=zen] .gain{display:none}
 .settings{left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,calc(100% - 28px));max-height:calc(100% - 28px);overflow:auto;padding:18px 18px 16px;z-index:12}
 .settings h2{margin:0 0 10px;font:800 24px/1.1 var(--font-display)}
@@ -221,6 +271,13 @@ body:has(#fail:not([hidden])) #loader{display:none}
   <div class="modes" id="modeList"></div>
   <button id="openSettings"><span>Einstellungen</span><small>Musik, Geräusche, Grafik und Hilfen</small></button>
   <p id="statsText"></p>
+</div>
+<div class="settings" id="questInfo" role="dialog" aria-labelledby="qiTitle" hidden>
+  <h2 id="qiTitle"></h2>
+  <p id="qiText"></p>
+  <p id="qiProg"></p>
+  <p id="qiReward"></p>
+  <div class="foot"><button class="btn" id="qiClose">Verstanden</button></div>
 </div>
 <div class="settings" id="settings" role="dialog" aria-label="Einstellungen" hidden>
   <h2>Einstellungen</h2>
@@ -293,7 +350,12 @@ body:has(#fail:not([hidden])) #loader{display:none}
   </div>
   <p class="hint" id="hint">Tippe auf ein markiertes Feld, um die Kachel zu legen. Ziehen dreht die Insel. Felder mit ★ erfüllen einen Auftrag oder schließen eine Lücke und bringen Bonuskacheln.</p>
   <div class="done" id="done" hidden>
+    <div class="doneTop">
+      <div class="medal plain" id="doneMedal" role="img"><span aria-hidden="true">★</span></div>
+      <div class="doneNum"><output id="doneScore">0</output><span>Punkte</span></div>
+    </div>
     <h2 id="doneTitle">Die Insel ist vollendet</h2>
+    <p class="doneStats"><span><b id="dsTiles">0</b> Kacheln</span><span><b id="dsQuests">0</b> Aufträge</span><span><b id="dsBest">0</b> Bestwert</span></p>
     <p id="doneText"></p>
     <p id="doneMeta"></p>
     <div class="row">
@@ -307,10 +369,10 @@ body:has(#fail:not([hidden])) #loader{display:none}
 <style>
 /* Intro: hinter der Karte baut sich eine Insel von selbst auf */
 .intro{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at center,rgba(20,50,59,.18),rgba(20,50,59,.62))}
-.introCard{width:min(470px,100%);max-height:100%;overflow:auto;background:var(--paper);border-radius:26px;padding:18px 20px 12px;text-align:center;box-shadow:0 8px 0 rgba(12,34,41,.55),0 24px 60px rgba(12,34,41,.4)}
+.introCard{width:min(380px,100%);max-height:100%;overflow:auto;background:var(--paper);border-radius:26px;padding:18px 20px 12px;text-align:center;box-shadow:0 8px 0 rgba(12,34,41,.55),0 24px 60px rgba(12,34,41,.4)}
 .kicker{margin:0;font:600 11px/1 var(--font-body);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft)}
-.logo{display:flex;justify-content:center;gap:3px;margin:12px 0 10px}
-.logo span{width:50px;height:56px;display:grid;place-items:center;clip-path:var(--hex);font:800 28px/1 var(--font-display);color:var(--ink);animation:fall .7s cubic-bezier(.3,1.5,.5,1) backwards}
+.logo{display:flex;justify-content:center;gap:3px;margin:6px 0 14px}
+.logo span{width:44px;height:50px;display:grid;place-items:center;clip-path:var(--hex);font:800 25px/1 var(--font-display);color:var(--ink);animation:fall .7s cubic-bezier(.3,1.5,.5,1) backwards}
 .logo span:nth-child(1){background:#8CC069;animation-delay:.05s}
 .logo span:nth-child(2){background:#EDCF70;animation-delay:.13s;margin-top:9px}
 .logo span:nth-child(3){background:#6DB7DB;animation-delay:.21s}
@@ -320,7 +382,7 @@ body:has(#fail:not([hidden])) #loader{display:none}
 .logo span:nth-child(7){background:#8CC069;animation-delay:.53s}
 @keyframes fall{from{opacity:0;transform:translateY(-70px) rotate(-14deg)}}
 @media (min-width:900px){.intro{justify-content:flex-start;padding-left:6vw;background:linear-gradient(90deg,rgba(20,50,59,.5),rgba(20,50,59,.12) 60%,transparent)}}
-.lead{margin:0 auto;max-width:34ch;font-size:16px;line-height:1.45;color:var(--ink);text-wrap:balance}
+.lead{margin:0 auto;max-width:30ch;font-size:15px;color:var(--ink-soft);line-height:1.45;color:var(--ink);text-wrap:balance}
 .how{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .how li{background:#F1EDDD;border-radius:14px;padding:10px 8px 11px;font-size:12.5px;line-height:1.3;font-weight:500}
 .how svg{display:block;width:54px;height:44px;margin:0 auto 6px}
@@ -328,17 +390,23 @@ body:has(#fail:not([hidden])) #loader{display:none}
 @keyframes drop{0%{transform:translateY(-16px);opacity:0}18%{opacity:1}34%,100%{transform:none;opacity:1}}
 .how .pulse{animation:pulse 2.4s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
 @keyframes pulse{50%{transform:scale(1.25)}}
-.intro .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
+.intro .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
 .intro .btn{font-size:16px;padding:13px 24px}
 .intro .btn.go{background:var(--sun);border-color:var(--sun);color:var(--ink);font-weight:700;box-shadow:0 4px 0 #D9A52A}
 .intro .btn.go:hover{background:#FFDE85}
 .more{margin:12px 0 6px;font:600 11px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
-.modes.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));text-align:left}
+.modes.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.modes.grid .modeBtn{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;border-radius:14px;padding:8px 2px 9px;text-align:center;font-size:12.5px;line-height:1.2;min-height:0}
+.modes.grid .modeBtn:hover{background:#F1EDDD}
+.modes.grid .modeBtn small{display:none}
+.modes.grid .mIcon{width:34px;height:38px;grid-row:auto}
 .textlink{margin-top:6px;background:none;border:0;font-size:14px;font-weight:600;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;min-height:36px}
 .textlink:hover{color:var(--ink)}
-@media (max-width:420px){.logo span{width:40px;height:45px;font-size:22px}.introCard{padding:18px 14px 14px}.how li{font-size:11.5px;padding:8px 5px}}
+@media (max-width:420px){.introCard{padding:18px 14px 12px}}
 /* ---------- Telefon: Ränder für Kerbe und Home-Leiste, Hoch- und Querformat ---------- */
-html,body{height:100dvh}
+/* Web-App auf dem Home-Bildschirm: die Seite füllt den ganzen Bildschirm, sonst bleibt unten ein Streifen */
+html{height:100%;background:#14323B}
+body{position:fixed;inset:0;width:100%;height:auto}
 .hud{left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}
 .quests{left:max(14px,env(safe-area-inset-left))}
 .tray{bottom:max(14px,env(safe-area-inset-bottom))}
@@ -370,11 +438,10 @@ html,body{height:100dvh}
   .menu{top:66px;max-height:calc(100% - 76px)}
   .settings{max-height:calc(100% - 16px)}
   .intro{padding:8px;justify-content:flex-start;padding-left:max(12px,env(safe-area-inset-left));background:linear-gradient(90deg,rgba(20,50,59,.5),rgba(20,50,59,.12) 60%,transparent)}
-  .introCard{width:min(430px,56%);padding:12px 14px 10px;border-radius:20px}
-  .introCard .how{display:none}
+  .introCard{width:min(360px,50%);padding:12px 14px 8px;border-radius:20px}
   .introCard p{font-size:14px;margin-top:6px}
-  #introModes small{display:none}
-  #introModes button{min-height:40px;padding:8px 10px}
+  .modes.grid{margin-top:8px;padding-top:8px}
+  .modes.grid .mIcon{width:28px;height:32px}
   .intro .row{margin-top:8px}
   .intro .btn{padding:9px 22px}
   .logo span{width:34px;height:38px;font-size:19px}
@@ -388,19 +455,12 @@ html,body{height:100dvh}
 </style>
 <div class="intro" id="intro" hidden>
   <div class="introCard" role="dialog" aria-label="Willkommen bei Diorama">
-    <p class="kicker">Ein ruhiges Legespiel</p>
     <h2 class="logo" aria-label="Diorama"><span>D</span><span>i</span><span>o</span><span>r</span><span>a</span><span>m</span><span>a</span></h2>
-    <p class="lead">Bau dir Kachel für Kachel eine schwebende Insel. Mit deinem Stapel vergeht der Tag.</p>
-    <ol class="how">
-      <li><svg viewBox="0 0 54 44" aria-hidden="true"><polygon points="27,24 39,30 27,36 15,30" fill="none" stroke="#14323B" stroke-width="1.6" stroke-dasharray="3 3"/><g class="drop"><polygon points="27,14 39,20 27,26 15,20" fill="#8CC069"/><polygon points="15,20 27,26 27,31 15,25" fill="#7A5C47"/><polygon points="27,26 39,20 39,25 27,31" fill="#97755B"/></g></svg>Feld antippen, die Kachel fällt</li>
-      <li><svg viewBox="0 0 54 44" aria-hidden="true"><polygon points="16,18 28,24 16,30 4,24" fill="#6DB7DB"/><polygon points="38,18 50,24 38,30 26,24" fill="#6DB7DB"/><polygon points="27,24 39,30 27,36 15,30" fill="#6DB7DB"/><text class="pulse" x="27" y="14" text-anchor="middle" font-size="13" font-weight="800" font-family="Bricolage Grotesque, sans-serif" fill="#14323B">+20</text></svg>Gleiche Nachbarn bringen Punkte</li>
-      <li><svg viewBox="0 0 54 44" aria-hidden="true"><rect x="9" y="10" width="36" height="26" rx="4" fill="#FBF8EE" stroke="#14323B" stroke-width="1.6"/><rect x="9" y="10" width="5" height="26" fill="#FFD15C"/><path class="pulse" d="M29 15l2.4 5 5.4.6-4 3.8 1.1 5.4-4.9-2.7-4.9 2.7 1.1-5.4-4-3.8 5.4-.6z" fill="#14323B"/></svg>Aufträge schenken neue Kacheln</li>
-    </ol>
+    <p class="lead">Bau Kachel für Kachel eine schwebende Insel.</p>
     <div class="row">
       <button class="btn go" id="introFree">Insel bauen</button>
     </div>
-    <p class="more">Oder eine andere Spielart</p>
-    <div class="modes grid" id="introModes"></div>
+    <div class="modes grid" id="introModes" aria-label="Andere Spielarten"></div>
     <button class="textlink" id="introSettings">Einstellungen</button>
   </div>
 </div>
@@ -409,6 +469,6 @@ html,body{height:100dvh}
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="game.js?v=47d4a673"></script>
+<script src="game.js?v=7ae0f24d"></script>
 </body>
 </html>
