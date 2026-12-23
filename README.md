@@ -17,7 +17,9 @@ three.js r147 and the fonts load from a CDN, so an internet connection is needed
 ## Play
 
 - Tap or click a marked cell to place the current tile. Drag rotates the island, scroll or pinch zooms.
-- Each free cell shows the points the current tile would score there. A star marks cells that complete a large area and grant 2 bonus tiles.
+- Each free cell shows the points the current tile would score there. A star marks cells that fulfil a quest or close a gap and grant bonus tiles.
+- Two quests are always active (for example "forest area of 5" or "a move worth 30 points"). A fulfilled quest gives 30 points and 2 tiles; a tile with six neighbours gives 10 points and 1 tile.
+- "Insel des Tages" in the menu is a daily island: everyone draws the same tiles and quests for the date. Records, medals and the daily streak are kept in the browser's local storage.
 - "Tauschen" swaps the current tile with the second one in hand. "Zurück" takes back the last tile.
 - Keyboard: arrow keys select a cell, Enter places.
 

@@ -179,6 +179,7 @@ function part(key, P, x, y, z, sx, sy, sz, ry, rx, rz, color) {
 }
 
 function pine(x, y, z, s, rand) {
+  L.ao.push({ m: m4(x, y + 0.006, z, 0.2 * s, 1, 0.2 * s) });
   const hue = 0.33 + (rand() - 0.5) * 0.07, base = 0.1 + rand() * 0.04, rot = rand() * TAU, tx = (rand() - 0.5) * 0.08, tz = (rand() - 0.5) * 0.08;
   L.trunk.push({ m: m4(x, y + 0.13 * s, z, s, s * 1.3, s, rot, tx, tz), c: shade('#6B4A35', rand, 0.25) });
   let by = y + 0.15 * s;
@@ -189,6 +190,7 @@ function pine(x, y, z, s, rand) {
   }
 }
 function leafTree(x, z, s, rand) {
+  L.ao.push({ m: m4(x, 0.006, z, 0.17 * s, 1, 0.17 * s) });
   L.trunk.push({ m: m4(x, 0.11 * s, z, s * 1.1, s * 1.15, s * 1.1, rand() * TAU, (rand() - 0.5) * 0.15, (rand() - 0.5) * 0.15), c: shade('#6F4E37', rand, 0.2) });
   const hue = 0.27 + rand() * 0.08, n = 5 + Math.floor(rand() * 3);
   for (let i = 0; i < n; i++) {
@@ -260,6 +262,7 @@ function roofSlabs(P, w, d, top, rh, key) {
 function house(g, P0, x, z, rot, w, d, h, roofKey, rand, chimney) {
   const P = P0.clone().multiply(m4(x, 0, z, 1, 1, 1, rot)), y0 = 0.03, top = y0 + h, rh = w * 0.62, wallKey = rand() < 0.5 ? 'wall' : 'wall2', sh = col(SHUTTER[Math.floor(rand() * 4)]);
   part('plinth', P, 0, 0.015, 0, w + 0.03, 0.03, d + 0.03);
+  L.ao.push({ m: P.clone().multiply(m4(0, 0.006, 0, w * 1.05, 1, d * 1.05)) });
   part(wallKey, P, 0, y0 + h / 2, 0, w, h, d);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) part('timber', P, sx * w / 2, y0 + h / 2, sz * d / 2, 0.02, h, 0.02);
   for (const sz of [-1, 1]) { part('timber', P, 0, top - 0.009, sz * (d / 2 + 0.002), w, 0.018, 0.014); part('timber', P, 0, y0 + h * 0.36, sz * (d / 2 + 0.002), w, 0.012, 0.01); }
@@ -292,6 +295,7 @@ function house(g, P0, x, z, rot, w, d, h, roofKey, rand, chimney) {
 function church(g, P0, x, z, rot, rand) {
   const P = P0.clone().multiply(m4(x, 0, z, 1, 1, 1, rot)), w = 0.25, d = 0.44, h = 0.27, y0 = 0.03, top = y0 + h, rh = 0.17, tz = 0.29;
   part('plinth', P, 0, 0.015, 0.04, w + 0.04, 0.03, d + 0.16);
+  L.ao.push({ m: P.clone().multiply(m4(0, 0.006, 0.06, w * 1.2, 1, d * 0.95)) });
   part('wall', P, 0, y0 + h / 2, 0, w, h, d);
   for (const sx of [-1, 1]) for (const sz of [-0.34, 0, 0.34]) part('plinth', P, sx * (w / 2 + 0.012), y0 + h * 0.36, sz * d, 0.03, h * 0.72, 0.035);
   const gm = add(gableGeo(w, rh, d), M.wall, 0, 0, 0, CUR.wg); gm.matrixAutoUpdate = false; gm.matrix.copy(P.clone().multiply(m4(0, top, 0, 1, 1, 1)));
@@ -321,6 +325,7 @@ function church(g, P0, x, z, rot, rand) {
   part('plinth', P, 0, 0.012, tz + 0.13, 0.12, 0.024, 0.06);
 }
 function lamp(P, x, z) {
+  if (W.main) addGlow(new THREE.Vector3(x, 0.228, z).applyMatrix4(P));
   part('plain', P, x, 0.1, z, 0.012, 0.2, 0.012, 0, 0, 0, col('#2E3238'));
   part('plain', P, x, 0.205, z, 0.04, 0.008, 0.04, 0, 0, 0, col('#2E3238'));
   part('win', P, x, 0.228, z, 0.028, 0.036, 0.028);
@@ -571,6 +576,7 @@ const LIGHTS = [];
 for (let i = 0; i < 4; i++) { const l = new THREE.PointLight('#FFB45A', 0, 3.4, 1.6); l.userData.free = true; scene.add(l); LIGHTS.push(l); }
 function claimLight(cx, cz) { const l = LIGHTS.find(x => x.userData.free); if (l) { l.userData.free = false; l.position.set(cx, 0.45, cz + 0.1); } }
 
+let nightK = 0;
 /* ---------- Licht und Tagesverlauf ---------- */
 const sun = new THREE.DirectionalLight('#ffffff', 1.2);
 sun.castShadow = true;
@@ -603,7 +609,7 @@ function applyDay(u) {
   hemi.color.copy(scene.background); hemi.intensity = mix(a.hemi, b.hemi);
   renderer.toneMappingExposure = mix(a.exp, b.exp);
   const n = u >= 1 ? 1 - smooth(0.3, 1, k) : smooth(0.7, 0.9, u);
-  winMat.emissiveIntensity = n * 2.4;
+  nightK = n; winMat.emissiveIntensity = n * 2.4;
   for (const l of LIGHTS) l.intensity = l.userData.free ? 0 : n * 1.5;
   stars.material.opacity = n * 0.9;
   flies.p.material.opacity = n;
@@ -614,7 +620,29 @@ function applyDay(u) {
 /* Geräteklasse: kleine und Touch-Geräte bekommen sparsamere Formen und weniger Kleinteile */
 const small = matchMedia('(max-width:820px),(pointer:coarse)').matches;
 const HI = !small, DENS = small ? 0.55 : 1, WSTEP = small ? 0.046 : 0.036;
+/* Wind: Halme, Gräser und Tannen wiegen sich; die Bewegung rechnet die Grafikkarte */
+const windU = { value: 0 };
+function addSway(material, code, id) {
+  material.onBeforeCompile = sh => {
+    sh.uniforms.uTime = windU;
+    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n  float swP = uTime * 1.6 + instanceMatrix[3].x * 2.3 + instanceMatrix[3].z * 1.7;\n' + code + '\n  transformed.x += sin(swP) * swA;\n  transformed.z += cos(swP * 0.8) * swA * 0.6;\n#endif');
+  };
+  material.customProgramCacheKey = () => 'sway-' + id;
+}
+M.sway = M.plain.clone();
+addSway(M.sway, '  float swA = (position.y + 0.09) * 0.2;', 'blade');
+addSway(M.needle, '  float swA = instanceMatrix[3].y * 0.04 / max(length(instanceMatrix[0].xyz), 0.001);', 'tree');
+/* weiche Kontaktschatten unter Bäumen und Häusern */
+function radialCanvas(n, stops) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = n;
+  const c = cv.getContext('2d'), g = c.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+  for (const [o, col0] of stops) g.addColorStop(o, col0);
+  c.fillStyle = g; c.fillRect(0, 0, n, n);
+  return new THREE.CanvasTexture(cv);
+}
+M.ao = new THREE.MeshBasicMaterial({ color: '#16220F', transparent: true, opacity: 0.4, alphaMap: radialCanvas(64, [[0, '#ffffff'], [0.5, '#9a9a9a'], [1, '#000000']]), depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 const G_ = {
+  ao: new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
   trunk: new THREE.CylinderGeometry(0.02, 0.036, 0.2, HI ? 8 : 6, 1, true), cone: new THREE.ConeGeometry(1, 1, HI ? 12 : 8, 1),
   blob: jitter(new THREE.SphereGeometry(1, HI ? 12 : 9, HI ? 8 : 6), 0.12, 4), rock: jitter(new THREE.IcosahedronGeometry(0.1, 1), 0.035, 5),
   tuft: new THREE.ConeGeometry(0.009, 0.09, 3, 1, true), flower: new THREE.SphereGeometry(0.016, 6, 4),
@@ -634,8 +662,8 @@ function makeWorld(targetScene, k, main) {
   const P = (geo, material, cap, cast) => { const p = new Pool(geo, material, Math.max(4, Math.ceil(cap * k)), main && cast !== false); root.add(p.im); return p; };
   w.L = {
     trunk: P(G_.trunk, M.bark, 1500), cone: P(G_.cone, M.needle, 6800), blob: P(G_.blob, M.blob, 3200), rock: P(G_.rock, M.rockFacet, 2600),
-    tuft: P(G_.tuft, M.plain, 17000, false), flower: P(G_.flower, M.plain, 5200, false), wheat: P(G_.wheat, M.plain, 27000, false),
-    ridge: P(G_.ridge, M.plain, 720, false), reed: P(G_.reed, M.plain, 820, false), cat: P(G_.cat, M.plain, 520, false),
+    ao: P(G_.ao, M.ao, 2800, false), tuft: P(G_.tuft, M.sway, 17000, false), flower: P(G_.flower, M.sway, 5200, false), wheat: P(G_.wheat, M.sway, 27000, false),
+    ridge: P(G_.ridge, M.plain, 720, false), reed: P(G_.reed, M.sway, 820, false), cat: P(G_.cat, M.sway, 520, false),
     stone: P(G_.stone, M.rockFacet, 1600, false), mcap: P(G_.mcap, M.plain, 520, false), mstem: P(G_.mstem, M.plain, 520, false),
     capLow: P(capLow, M.cap, 96), capBevel: P(capBevel, M.cap, 96), soil: P(soilGeo, M.soil, 96), soilLow: P(G_.soilLow, M.soil, 64),
     lily: P(G_.lily, M.lily, 420, false), under: P(G_.under, M.under, 96), waterTop: P(waterTopGeo, waterMat, 64, false), waterBody: P(waterBodyGeo, M.waterBody, 64)
@@ -673,6 +701,62 @@ function buildTile(w, t, cx, cz) {
 const MAIN = makeWorld(scene, 1, true);
 renderer.shadowMap.autoUpdate = false;
 
+/* ---------- Atmosphäre: Himmel mit Sonne und Mond, Spiegelungen, Wolkenmeer, Schwebeteilchen, Laternenschein ---------- */
+const skyU = { top: { value: new THREE.Color() }, bottom: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() } };
+const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 24, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
+  vertexShader: 'varying vec3 vDir;\nvoid main() {\n  vDir = position;\n  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n}',
+  fragmentShader: 'uniform vec3 top;\nuniform vec3 bottom;\nuniform vec3 sunDir;\nuniform vec3 sunCol;\nvarying vec3 vDir;\nvoid main() {\n  vec3 d = normalize(vDir);\n  float h = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);\n  vec3 c = mix(bottom, top, smoothstep(0.42, 0.95, h));\n  float s = max(dot(d, normalize(sunDir)), 0.0);\n  c += sunCol * (pow(s, 700.0) * 2.2 + pow(s, 14.0) * 0.2);\n  gl_FragColor = vec4(c, 1.0);\n  #include <tonemapping_fragment>\n  #include <encodings_fragment>\n}'
+}));
+sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
+const fillLight = new THREE.DirectionalLight('#A9C8FF', 0.16); scene.add(fillLight);
+function makeEnv(r) {
+  const pm = new THREE.PMREMGenerator(r), es = new THREE.Scene(), g = new THREE.SphereGeometry(10, 24, 16), p = g.attributes.position, colors = new Float32Array(p.count * 3), c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) { const t = p.getY(i) / 10; if (t > 0) c.setRGB(0.55 + 0.35 * (1 - t), 0.72 + 0.22 * (1 - t), 0.95); else c.setRGB(0.3 + 0.2 * (1 + t), 0.38 + 0.2 * (1 + t), 0.3 + 0.15 * (1 + t)); colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  es.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true })));
+  const tex = pm.fromScene(es, 0.04).texture; pm.dispose(); g.dispose();
+  return tex;
+}
+let envMain = null;
+const sea = (() => {
+  const rand = rng(31), n = 90, im = new THREE.InstancedMesh(jitter(new THREE.SphereGeometry(1, 10, 8), 0.1, 13), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 }), n);
+  for (let i = 0; i < n; i++) { const a = rand() * TAU, d = 5 + rand() * 55, s = 3 + rand() * 6; im.setMatrixAt(i, m4(Math.cos(a) * d, -7 - rand() * 4, Math.sin(a) * d, s, s * (0.28 + rand() * 0.14), s * (0.7 + rand() * 0.4), rand() * TAU)); }
+  im.frustumCulled = false; scene.add(im); return im;
+})();
+const motes = (() => {
+  const rand = rng(53), n = 170, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const an = rand() * TAU, d = Math.sqrt(rand()) * 4.5; a[i * 3] = Math.cos(an) * d; a[i * 3 + 1] = 0.15 + rand() * 2.6; a[i * 3 + 2] = Math.sin(an) * d; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color: '#FFF6DC', size: 0.03, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false }));
+  p.frustumCulled = false; scene.add(p); return p;
+})();
+const GLOWCAP = 160;
+const glow = (() => {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(GLOWCAP * 3), 3)); g.setDrawRange(0, 0);
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ map: radialCanvas(64, [[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(255,255,255,0.45)'], [1, 'rgba(255,255,255,0)']]), color: '#FFC870', size: 0.7, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  p.frustumCulled = false; scene.add(p); return { p, n: 0 };
+})();
+function addGlow(v) {
+  if (glow.n >= GLOWCAP) return;
+  const at = glow.p.geometry.attributes.position; at.setXYZ(glow.n++, v.x, v.y, v.z); at.needsUpdate = true; glow.p.geometry.setDrawRange(0, glow.n);
+}
+function setGlow(n) { glow.n = n; glow.p.geometry.setDrawRange(0, n); }
+const sunV = new THREE.Vector3();
+function updateAtmosphere() {
+  sunV.copy(sun.position).sub(sun.target.position).normalize();
+  skyU.sunDir.value.copy(sunV); skyU.bottom.value.copy(scene.background); skyU.top.value.copy(scene.background).multiplyScalar(0.6);
+  skyU.sunCol.value.copy(sun.color).multiplyScalar(Math.min(1.3, sun.intensity + 0.2));
+  sky.position.copy(camera.position);
+  fillLight.position.copy(sun.target.position).addScaledVector(sunV, -20); fillLight.position.y = 9;
+  fillLight.target.position.copy(sun.target.position); fillLight.target.updateMatrixWorld();
+  const day = 1 - nightK;
+  waterMat.envMapIntensity = 0.2 + 0.8 * day; winMat.envMapIntensity = 0.5 * day;
+  glow.p.material.opacity = nightK * 0.9;
+  motes.material.opacity = 0.5 * day; motes.position.set(isle.c.x, Math.sin(T * 0.3) * 0.12, isle.c.z); motes.rotation.y = T * 0.02; const k = isle.ext / 4; motes.scale.set(k, 1, k);
+  sea.position.set(isle.c.x, 0, isle.c.z); sea.rotation.y = T * 0.004;
+}
+
 /* Vorschau der nächsten Kachel in der Ablage */
 const pv = (() => {
   const cv = $('cur');
@@ -685,15 +769,18 @@ const pv = (() => {
     const d = new THREE.DirectionalLight('#ffffff', 1.3); d.position.set(3, 6, 4); s.add(d);
     const cam = new THREE.PerspectiveCamera(22, cv.clientWidth / cv.clientHeight, 0.1, 60);
     cam.position.set(4.2, 4.4, 5.4); cam.lookAt(0, 0.12, 0);
-    return { r, s, cam, w: makeWorld(s, 0.045, false) };
+    return { r, s, cam, w: makeWorld(s, 0.045, false), env: null };
   } catch (e) { return null; }
 })();
+try { const a = makeEnv(renderer), b = pv ? makeEnv(pv.r) : null; if (a && (!pv || b)) { envMain = a; if (pv) pv.env = b; waterMat.envMap = a; winMat.envMap = a; } } catch (e) { envMain = null; }
 function showPreview(item) {
   if (!pv) return;
   clearWorld(pv.w);
   if (item) buildTile(pv.w, item, 0, 0);
   flush(pv.w);
+  if (envMain) { waterMat.envMap = pv.env; winMat.envMap = pv.env; }
   pv.r.render(pv.s, pv.cam);
+  if (envMain) { waterMat.envMap = envMain; winMat.envMap = envMain; }
 }
 
 /* ---------- Spielregeln ---------- */
@@ -708,20 +795,58 @@ const TYPES = {
 const ORDER = Object.keys(TYPES);
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
 const START_DECK = 26;
+const MEDALS = [['Gold', 750], ['Silber', 550], ['Bronze', 350]];
 const key = (q, r) => q + ',' + r;
 let tiles = [], map = new Map(), queue = [], frontier = new Map();
-let remaining = START_DECK, score = 0, placed = 0, over = false, best = 0, hover = null, kb = -1;
+let remaining = START_DECK, score = 0, placed = 0, over = false, hover = null, kb = -1;
+let mode = 'free', quests = [], questsDone = 0;
+const tileSt = { s: 1 }, questSt = { s: 2 };
 let anims = [], uDay = 0.06, dayMax = 0.06, autoDist = true, lastMove = null, fc = 0;
-try { best = +localStorage.getItem('diorama-best') || 0; } catch (e) {}
+/* Rekorde und Serie liegen nur in diesem Browser */
+const stats = { best: 0, games: 0, quests: 0, dailyDate: '', dailyBest: 0, streak: 0, lastDaily: '' };
+try { Object.assign(stats, JSON.parse(localStorage.getItem('diorama-stats') || '{}')); stats.best = Math.max(stats.best, +localStorage.getItem('diorama-best') || 0); } catch (e) {}
+const saveStats = () => { try { localStorage.setItem('diorama-stats', JSON.stringify(stats)); } catch (e) {} };
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const today = () => ymd(new Date());
+const dayBefore = s => { const [y, m, d] = s.split('-').map(Number); return ymd(new Date(y, m - 1, d - 1)); };
+/* Zufall mit merkbarem Zustand: die Insel des Tages zieht für alle dieselben Kacheln */
+function next(st) { st.s = st.s + 0x6D2B79F5 | 0; let t = Math.imul(st.s ^ st.s >>> 15, 1 | st.s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 
 function newItem(type) {
   if (!type) {
-    let roll = Math.random() * ORDER.reduce((s, k) => s + TYPES[k].w, 0);
+    let roll = next(tileSt) * ORDER.reduce((s, k) => s + TYPES[k].w, 0);
     for (const k of ORDER) { roll -= TYPES[k].w; if (roll <= 0) { type = k; break; } }
   }
-  const x = Math.random();
+  const x = next(tileSt);
   const opt = type === 'dorf' && x < 0.35 ? 'church' : type === 'feld' && x < 0.3 ? 'mill' : type === 'wasser' && x < 0.35 ? 'boat' : undefined;
-  return { type, opt, seed: Math.floor(Math.random() * 2 ** 31) };
+  return { type, opt, seed: Math.floor(next(tileSt) * 2 ** 31) };
+}
+
+/* ---------- Aufträge: zwei laufen immer, jeder erfüllte bringt 2 Kacheln ---------- */
+const QMIN = { wald: 3, feld: 3, wasser: 3, wiese: 3, dorf: 2, berg: 2 };
+function largest(type) {
+  let m = 0; const seen = new Set();
+  for (const t of tiles) if (t.type === type && !seen.has(key(t.q, t.r))) m = Math.max(m, groupSize(t.q, t.r, seen));
+  return m;
+}
+function genQuest() {
+  for (let tries = 0; tries < 12; tries++) {
+    const r = next(questSt), type = ORDER[Math.floor(next(questSt) * ORDER.length)], N = TYPES[type].name; let q;
+    if (r < 0.4) { const cur = largest(type), n = Math.max(QMIN[type], cur + 1 + Math.floor(next(questSt) * 2)); q = { kind: 'area', type, n, p: cur, text: `${N}-Gebiet mit ${n}` }; }
+    else if (r < 0.68) { const n = type === 'dorf' || type === 'berg' ? 2 : 3; q = { kind: 'count', type, n, p: 0, text: `${n}× ${N} legen` }; }
+    else if (r < 0.86) { const n = [20, 30, 40][Math.floor(next(questSt) * 3)]; q = { kind: 'score', n, p: 0, text: `Ein Zug mit ${n} Punkten` }; }
+    else if (r < 0.94) q = { kind: 'fill', n: 4, p: 0, text: 'Kachel mit 4 Nachbarn legen' };
+    else q = { kind: 'mix', n: 3, p: 0, text: 'Dorf neben 3 Landschaftsarten' };
+    if (!quests.some(o => o && o.kind === q.kind && o.type === q.type)) return q;
+  }
+  return { kind: 'fill', n: 4, p: 0, text: 'Kachel mit 4 Nachbarn legen' };
+}
+function questHit(qu, type, g, nb, distinct, size) {
+  if (qu.kind === 'area') return type === qu.type && size >= qu.n;
+  if (qu.kind === 'count') return type === qu.type && qu.p + 1 >= qu.n;
+  if (qu.kind === 'score') return g >= qu.n;
+  if (qu.kind === 'fill') return nb >= qu.n;
+  return type === 'dorf' && distinct >= qu.n;
 }
 function addTile(q, r, item, animate) {
   const t = { q, r, type: item.type, opt: item.opt, seed: item.seed };
@@ -739,10 +864,11 @@ function gain(q, r, type) {
   if (type === 'wiese') return 5 * ns.length;
   return 10 * cnt(type);
 }
-function groupSize(q, r) {
+function groupSize(q, r, seenAll) {
   const start = map.get(key(q, r)); if (!start) return 0;
   const seen = new Set([key(q, r)]), stack = [start];
   while (stack.length) { const c = stack.pop(); for (const n of neighbours(c.q, c.r)) if (n.type === start.type && !seen.has(key(n.q, n.r))) { seen.add(key(n.q, n.r)); stack.push(n); } }
+  if (seenAll) for (const k of seen) seenAll.add(k);
   return seen.size;
 }
 function fill() { while (queue.length < Math.min(3, remaining)) queue.push(newItem()); }
@@ -774,11 +900,12 @@ function refreshFrontier() {
   if (frontier.size) {
     const gid = new Map(), gsize = [];
     for (const t of tiles) { const k0 = key(t.q, t.r); if (gid.has(k0)) continue; const id = gsize.length, stack = [t]; gid.set(k0, id); let n = 0; while (stack.length) { const c = stack.pop(); n++; for (const nb of neighbours(c.q, c.r)) { const kk = key(nb.q, nb.r); if (nb.type === t.type && !gid.has(kk)) { gid.set(kk, id); stack.push(nb); } } } gsize.push(n); }
-    const ty = queue[0].type, ms = TYPES[ty].ms;
+    const ty = queue[0].type;
     for (const c of frontier.values()) {
-      const ids = new Set(neighbours(c.q, c.r).filter(n => n.type === ty).map(n => gid.get(key(n.q, n.r))));
-      let size = 1, before = 0; for (const id of ids) { size += gsize[id]; before = Math.max(before, gsize[id]); }
-      c.bonus = ms.some(m => before < m && size >= m);
+      const ns = neighbours(c.q, c.r), ids = new Set(ns.filter(n => n.type === ty).map(n => gid.get(key(n.q, n.r))));
+      let size = 1; for (const id of ids) size += gsize[id];
+      const distinct = new Set(ns.map(n => n.type)).size;
+      c.bonus = ns.length === 6 || quests.some(qu => questHit(qu, ty, c.g, ns.length, distinct, size));
     }
   }
   let bestG = 0; for (const c of frontier.values()) bestG = Math.max(bestG, c.g);
@@ -809,17 +936,22 @@ function popup(x, y, z, text, big, delay) {
   }, delay);
 }
 
-function newGame() {
+function newGame(m) {
   clearWorld(MAIN);
   for (const s of smoke) scene.remove(s.m); smoke.length = 0;
   flies.base.length = 0; flies.p.geometry.setDrawRange(0, 0);
   LIGHTS.forEach(l => { l.userData.free = true; });
-  animated.blades.length = 0; animated.boats.length = 0; anims = [];
-  tiles = []; map = new Map(); queue = [];
+  animated.blades.length = 0; animated.boats.length = 0; anims = []; setGlow(0);
+  tiles = []; map = new Map(); queue = []; quests = []; questsDone = 0;
+  mode = m === 'daily' ? 'daily' : 'free';
+  const base = mode === 'daily' ? parseInt(today().replace(/-/g, ''), 10) : Math.floor(Math.random() * 2 ** 31);
+  tileSt.s = Math.imul(base, 2654435761) | 0; questSt.s = Math.imul(base ^ 0x9E3779B9, 40503) | 0;
   remaining = START_DECK; score = 0; placed = 0; over = false; hover = null; kb = -1; autoDist = true; uDay = 0.06; dayMax = 0.06; lastMove = null;
   controls.autoRotate = false;
-  addTile(0, 0, { type: 'dorf', opt: 'church', seed: Math.floor(Math.random() * 2 ** 31) });
-  addTile(1, -1, newItem('feld')); addTile(0, 1, newItem('wald'));
+  const starters = ['feld', 'wald', 'wiese', 'wasser'], a = Math.floor(next(tileSt) * 4), b = (a + 1 + Math.floor(next(tileSt) * 3)) % 4;
+  addTile(0, 0, { type: 'dorf', opt: 'church', seed: Math.floor(next(tileSt) * 2 ** 31) });
+  addTile(1, -1, newItem(starters[a])); addTile(0, 1, newItem(starters[b]));
+  quests = [genQuest()]; quests.push(genQuest());
   fill(); refreshFrontier(); hud(); showPreview(queue[0]);
   $('hint').hidden = false;
 }
@@ -827,22 +959,30 @@ function place(q, r) {
   const cell = frontier.get(key(q, r));
   if (!cell || over) return;
   const item = queue.shift(), T = TYPES[item.type], g = cell.g;
-  const before = Math.max(0, ...neighbours(q, r).filter(n => n.type === item.type).map(n => groupSize(n.q, n.r)));
   settle();
-  lastMove = { q, r, item, score, remaining, placed, counts: MAIN.pools.map(p => p.im.count), groups: MAIN.groups.length, smoke: smoke.length, flies: flies.base.length, lights: LIGHTS.map(l => l.userData.free), blades: animated.blades.length, boats: animated.boats.length };
+  lastMove = { q, r, item, score, remaining, placed, quests: JSON.parse(JSON.stringify(quests)), questsDone, qs: questSt.s, counts: MAIN.pools.map(p => p.im.count), groups: MAIN.groups.length, smoke: smoke.length, flies: flies.base.length, lights: LIGHTS.map(l => l.userData.free), blades: animated.blades.length, boats: animated.boats.length, glow: glow.n };
   addTile(q, r, item, true);
+  const ns = neighbours(q, r), nb = ns.length, distinct = new Set(ns.map(n => n.type)).size, size = groupSize(q, r);
   score += g; remaining--; placed++;
   const [x, z] = pos(q, r);
+  let extra = '', py = 1.0, bonusHit = false;
   if (g > 0) popup(x, 0.5, z, '+' + g, false, 420);
-  const size = groupSize(q, r), crossed = T.ms.filter(m => before < m && size >= m);
-  let bonus = '';
-  for (const m of crossed) { remaining += 2; score += 20; popup(x, 1.0, z, `${T.name} ×${m} · +2 Kacheln`, true, 700); bonus = ` ${T.name}-Gebiet mit ${m} Kacheln, 2 Bonuskacheln.`; }
-  sfxPlace(g, crossed.length > 0);
+  if (nb === 6) { remaining += 1; score += 10; bonusHit = true; popup(x, py, z, 'Lücke gefüllt · +1 Kachel', true, 700); py += 0.45; extra += ' Lücke gefüllt, 1 Bonuskachel.'; }
+  quests.forEach((qu, i) => {
+    const hit = questHit(qu, item.type, g, nb, distinct, size);
+    if (qu.kind === 'area' && item.type === qu.type) qu.p = Math.max(qu.p, size);
+    if (qu.kind === 'count' && item.type === qu.type) qu.p++;
+    if (!hit) return;
+    remaining += 2; score += 30; questsDone++; bonusHit = true;
+    popup(x, py, z, 'Auftrag erfüllt · +2 Kacheln', true, 700 + i * 250); py += 0.45; extra += ` Auftrag erfüllt: ${qu.text}, 2 Bonuskacheln.`;
+    quests[i] = null; quests[i] = genQuest();
+  });
+  sfxPlace(g, bonusHit);
   fill(); hover = null; kb = -1;
   $('hint').hidden = true;
   if (remaining <= 0) finish();
   refreshFrontier(); hud(); showPreview(over ? null : queue[0]);
-  if (!over) $('say').textContent = `${T.name} gelegt, ${g} Punkte.${bonus} Noch ${remaining} Kacheln.`;
+  if (!over) $('say').textContent = `${T.name} gelegt, ${g} Punkte.${extra} Noch ${remaining} Kacheln.`;
 }
 function settle() {
   for (const a of anims) { a.g.position.y = 0; a.wg.position.y = 0; for (const rg of a.ranges) { rg.p.im.instanceMatrix.array.set(rg.base, rg.s * 16); rg.p.touch(rg.s, rg.s + rg.base.length / 16); } }
@@ -856,9 +996,10 @@ function undo() {
   for (const s of smoke.splice(m.smoke)) scene.remove(s.m);
   flies.base.length = m.flies; flies.p.geometry.setDrawRange(0, m.flies);
   LIGHTS.forEach((l, i) => { l.userData.free = m.lights[i]; });
-  animated.blades.length = m.blades; animated.boats.length = m.boats;
+  animated.blades.length = m.blades; animated.boats.length = m.boats; setGlow(m.glow);
   tiles.pop(); map.delete(key(m.q, m.r));
   score = m.score; remaining = m.remaining; placed = m.placed; over = false; controls.autoRotate = false;
+  quests = m.quests; questsDone = m.questsDone; questSt.s = m.qs;
   queue.unshift(m.item); lastMove = null; hover = null; kb = -1;
   refreshFrontier(); hud(); showPreview(queue[0]);
   $('say').textContent = 'Letzte Kachel zurückgenommen.';
@@ -871,17 +1012,30 @@ function swap() {
 }
 function finish() {
   over = true;
-  const record = score > best;
-  if (record) { best = score; try { localStorage.setItem('diorama-best', String(best)); } catch (e) {} }
-  $('doneTitle').textContent = record ? 'Neuer Bestwert' : 'Die Insel ist vollendet';
-  $('doneText').textContent = `${score} Punkte mit ${placed} Kacheln. Bestwert ${best}.`;
+  const record = score > stats.best;
+  stats.best = Math.max(stats.best, score); stats.games++; stats.quests += questsDone;
+  if (mode === 'daily') {
+    const t = today();
+    if (stats.dailyDate !== t) { stats.dailyDate = t; stats.dailyBest = 0; }
+    stats.dailyBest = Math.max(stats.dailyBest, score);
+    if (stats.lastDaily !== t) { stats.streak = stats.lastDaily === dayBefore(t) ? stats.streak + 1 : 1; stats.lastDaily = t; }
+  }
+  saveStats(); renderEnd(record);
   $('say').textContent = `Insel vollendet mit ${score} Punkten.`;
   controls.autoRotate = !RM;
   sfxEnd();
 }
+function renderEnd(record) {
+  const medal = MEDALS.find(m => score >= m[1]), nextM = MEDALS.slice().reverse().find(m => score < m[1]);
+  $('doneTitle').textContent = record ? 'Neuer Bestwert' : medal ? `${medal[0]} für deine Insel` : 'Die Insel ist vollendet';
+  $('doneText').textContent = `${score} Punkte, ${placed} Kacheln, ${questsDone} ${questsDone === 1 ? 'Auftrag' : 'Aufträge'}.` + (medal && record ? ` ${medal[0]}.` : '') + (nextM ? ` ${nextM[0]} ab ${nextM[1]}.` : '');
+  $('doneMeta').textContent = mode === 'daily' ? `Insel des Tages · Serie: ${stats.streak} ${stats.streak === 1 ? 'Tag' : 'Tage'} · Tagesbestwert ${stats.dailyBest}` : `Bestwert ${stats.best} · ${stats.games} Inseln gebaut`;
+  $('share').textContent = 'Ergebnis kopieren';
+}
 function hud() {
   $('score').textContent = score;
   $('left').textContent = Math.max(0, remaining);
+  $('modeName').textContent = mode === 'daily' ? 'Insel des Tages' : 'Diorama';
   $('play').hidden = over; $('done').hidden = !over;
   if (over) $('hint').hidden = true;
   if (queue[0]) { $('curName').textContent = TYPES[queue[0].type].name; $('curRule').textContent = TYPES[queue[0].type].rule; }
@@ -891,6 +1045,11 @@ function hud() {
   $('next').hidden = queue.length < 3;
   if (queue[2]) $('afterList').replaceChildren(chip(queue[2]));
   $('undo').hidden = !lastMove;
+  $('quests').replaceChildren(...(over ? [] : quests.map(qu => {
+    const d = document.createElement('div'), t = document.createElement('span'); d.className = 'quest'; t.textContent = '★ ' + qu.text; d.append(t);
+    if (qu.kind === 'area' || qu.kind === 'count') { const p = document.createElement('b'); p.textContent = Math.min(qu.p, qu.n) + '/' + qu.n; d.append(p); }
+    return d;
+  })));
   layoutView();
 }
 
@@ -951,15 +1110,29 @@ canvas.addEventListener('keydown', ev => {
   $('say').textContent = `Feld ${kb + 1} von ${cells.length}, ${cells[kb].g} Punkte.`;
 });
 $('sound').addEventListener('click', ev => { mute = !mute; ev.currentTarget.textContent = mute ? 'Ton aus' : 'Ton an'; ev.currentTarget.setAttribute('aria-pressed', String(!mute)); });
-let freshArmed = 0;
-$('fresh').addEventListener('click', ev => {
-  const b = ev.currentTarget;
-  if (placed > 0 && !over && performance.now() - freshArmed > 3000) { freshArmed = performance.now(); b.textContent = 'Wirklich neu?'; setTimeout(() => { b.textContent = 'Neue Insel'; }, 3000); return; }
-  freshArmed = 0; b.textContent = 'Neue Insel'; newGame();
+const menu = $('menu');
+function menuInfo() {
+  $('statsText').textContent = `Bestwert ${stats.best} · ${stats.games} Inseln · ${stats.quests} Aufträge` + (stats.streak ? ` · Tagesserie ${stats.streak}` : '');
+  $('dailyInfo').textContent = stats.dailyDate === today() ? `Heute: ${stats.dailyBest} Punkte` : 'Heute noch nicht gespielt';
+}
+$('menuBtn').addEventListener('click', () => { menu.hidden = !menu.hidden; if (!menu.hidden) menuInfo(); });
+canvas.addEventListener('pointerdown', () => { menu.hidden = true; });
+let armed = { id: '', t: 0 };
+function startMode(m, lblId, label) {
+  const lbl = $(lblId);
+  if (placed > 0 && !over && !(armed.id === m && performance.now() - armed.t < 3000)) { armed = { id: m, t: performance.now() }; lbl.textContent = 'Laufende Insel verwerfen?'; setTimeout(() => { lbl.textContent = label; }, 3000); return; }
+  armed = { id: '', t: 0 }; lbl.textContent = label; menu.hidden = true; newGame(m);
+}
+$('fresh').addEventListener('click', () => startMode('free', 'freshLbl', 'Neue freie Insel'));
+$('daily').addEventListener('click', () => startMode('daily', 'dailyLbl', 'Insel des Tages'));
+$('againDaily').addEventListener('click', () => newGame('daily'));
+$('share').addEventListener('click', ev => {
+  const b = ev.currentTarget, text = `Diorama${mode === 'daily' ? ' · Insel des Tages ' + today() : ''}: ${score} Punkte, ${placed} Kacheln, ${questsDone} Aufträge`;
+  try { navigator.clipboard.writeText(text).then(() => { b.textContent = 'Kopiert'; }, () => { b.textContent = 'Kopieren nicht möglich'; }); } catch (e) { b.textContent = 'Kopieren nicht möglich'; }
 });
 $('undo').addEventListener('click', undo);
 $('swap').addEventListener('click', swap);
-$('again').addEventListener('click', newGame);
+$('again').addEventListener('click', () => newGame('free'));
 
 /* ---------- Qualität je Gerät ---------- */
 const quality = { ratio: small ? 1.5 : 2, level: small ? 1 : 2, acc: 0, n: 0 };
@@ -1023,6 +1196,7 @@ function frame() {
   if (anims.length || dayMoving || fc++ % 3 === 0) renderer.shadowMap.needsUpdate = true;
   applyDay(uDay);
   sun.position.x += isle.c.x; sun.position.z += isle.c.z; sun.target.position.set(isle.c.x, 0, isle.c.z); sun.target.updateMatrixWorld();
+  windU.value = T; updateAtmosphere();
 
   /* Kamera folgt der wachsenden Insel */
   tmp.copy(isle.c).sub(controls.target).multiplyScalar(RM ? 1 : 0.06); controls.target.add(tmp); camera.position.add(tmp);
@@ -1065,8 +1239,10 @@ function start(data) {
     for (const t of data.tiles) addTile(t.q, t.r, t);
     queue = (data.queue || []).map(t => ({ type: t.type, opt: t.opt, seed: t.seed }));
     remaining = data.remaining | 0; score = data.score | 0; placed = data.placed | 0; over = !!data.over;
+    mode = data.mode === 'daily' ? 'daily' : 'free'; quests = Array.isArray(data.quests) ? data.quests : []; questsDone = data.questsDone | 0; tileSt.s = data.ts | 0; questSt.s = data.qs | 0;
+    while (quests.length < 2) quests.push(genQuest());
     fill(); refreshFrontier(); hud(); showPreview(over ? null : queue[0]);
-    if (over) { $('doneText').textContent = `${score} Punkte mit ${placed} Kacheln. Bestwert ${best}.`; controls.autoRotate = !RM; }
+    if (over) { renderEnd(false); controls.autoRotate = !RM; }
     $('hint').hidden = placed > 0 || over;
     dayMax = 0.06 + 0.84 * (placed / Math.max(1, placed + remaining)); uDay = over ? 1 : dayMax;
   } else newGame();
@@ -1075,6 +1251,6 @@ function start(data) {
   requestAnimationFrame(frame);
 }
 const hot = window.claude && window.claude.hot;
-if (hot && hot.snapshot) hot.snapshot(() => ({ tiles: tiles.map(({ q, r, type, opt, seed }) => ({ q, r, type, opt, seed })), queue, remaining, score, placed, over }));
+if (hot && hot.snapshot) hot.snapshot(() => ({ tiles: tiles.map(({ q, r, type, opt, seed }) => ({ q, r, type, opt, seed })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s }));
 if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 })();
