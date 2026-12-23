@@ -1357,7 +1357,7 @@ function bounce(p) {
   return n * (p -= 2.625 / d) * p + 0.984375;
 }
 const clock = new THREE.Clock(), tmp = new THREE.Vector3();
-let T = 0, lastSel = null;
+let T = 0, lastSel = null, fc2 = 0;
 function frame() {
   const raw = clock.getDelta(), dt = Math.min(0.05, raw), now = performance.now() / 1000;
   if (raw < 0.2) watchQuality(raw);
@@ -1413,7 +1413,8 @@ function frame() {
   const fp = flies.p.geometry.attributes.position;
   flies.base.forEach((b, i) => fp.setXYZ(i, b[0] + Math.sin(T * 0.6 + b[3]) * 0.2, b[1] + Math.sin(T * 0.9 + b[3] * 2) * 0.12, b[2] + Math.cos(T * 0.5 + b[3]) * 0.2));
   fp.needsUpdate = true;
-  renderer.render(scene, camera);
+  /* ohne Fokus (etwa in einem Fenster neben dem Chat) reicht jedes zweite Bild */
+  if (document.hasFocus() || (fc2++ & 1)) renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 
