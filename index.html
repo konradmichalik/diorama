@@ -217,6 +217,42 @@ body:has(#fail:not([hidden])) #loader{display:none}
 @keyframes develop{0%{opacity:0;filter:blur(10px) saturate(.2) brightness(1.5)}60%{opacity:1}100%{filter:none}}
 @media (max-width:420px){.findPics img{width:132px;height:116px}.jrPics img{width:104px;height:92px}}
 @media (orientation:landscape) and (max-height:520px){.findCard{padding:12px 16px}.findPics img{width:110px;height:97px}.findCard h2{font-size:21px;margin:6px 0 4px}.findNote{margin:6px 0 8px}.findRays{top:90px}.jrHead{padding:10px 16px 8px}.settings.journal h2{font-size:24px}#jrNext{display:none}}
+/* Fotomodus: alles weg außer der Insel */
+.photo .hud,.photo .tray,.photo .quests,.photo #labels,.photo #cheers,.photo #dbg,.photo #update{display:none!important}
+#photoBar{position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:8px;padding:8px;border-radius:999px;background:rgba(16,40,48,.86);border:1px solid rgba(243,239,226,.14);box-shadow:0 12px 30px rgba(8,24,30,.4);white-space:nowrap}
+#photoBar[hidden]{display:none}
+#photoBar{max-width:calc(100% - 16px)}
+@media (max-width:460px){#photoBar{gap:5px;padding:6px}#photoBar button{padding:0 11px;font-size:13px}#photoBar #photoTake{padding:0 14px}}
+#photoBar button{min-height:44px;border-radius:999px;border:1px solid rgba(243,239,226,.22);background:transparent;color:#F3EFE2;font:600 14px/1 var(--font-body);padding:0 16px;cursor:pointer}
+#photoBar button:hover{background:rgba(243,239,226,.1)}
+#photoBar #photoTake{background:#E9C46A;border-color:#E9C46A;color:#14323B;font-weight:700;padding:0 22px}
+#photoBar button:focus-visible{outline:2px solid #E9C46A;outline-offset:2px}
+.card{position:absolute;inset:0;z-index:31;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;background:rgba(12,34,41,.72)}
+.card[hidden]{display:none}
+.card img{display:block;max-width:min(92%,720px);max-height:calc(100% - 130px);border-radius:10px;box-shadow:0 6px 0 rgba(8,24,30,.5),0 28px 60px rgba(8,24,30,.55);rotate:-1.2deg;background:#F6F0DF}
+.card.show img{animation:cardIn .7s cubic-bezier(.2,.9,.25,1.1) both}
+@keyframes cardIn{0%{opacity:0;transform:translateY(60px) rotate(6deg) scale(.86)}100%{opacity:1;transform:none}}
+.cardRow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.card .btn{background:#E9C46A;border-color:#E9C46A;color:#14323B;font-weight:700}
+.card .btn.quiet{background:transparent;color:#F3EFE2;border-color:rgba(243,239,226,.35)}
+#cardNote{margin:0;min-height:1.3em;font-size:13px;color:#C9D8D6;text-align:center}
+/* Galerie im Reisetagebuch */
+.jrGallery{padding:14px 16px 4px;background:#EFE7D2;border-bottom:1px solid rgba(20,50,59,.1)}
+.jrGallery h3{margin:0 0 8px;font:700 10.500px/1.2 var(--font-body);letter-spacing:.16em;text-transform:uppercase;color:#8A6A1E}
+#jrIslesEmpty{margin:0 0 10px;font-size:13.500px;font-style:italic;color:#6F7C78}
+.jrIsles{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 12px;scroll-snap-type:x proximity}
+.jrIsles figure{flex:none;width:168px;margin:0;padding:7px 7px 9px;background:#fff;border-radius:6px;box-shadow:0 2px 0 rgba(20,50,59,.14),0 8px 18px rgba(20,50,59,.12);scroll-snap-align:start;rotate:-1deg}
+.jrIsles figure:nth-child(even){rotate:1deg}
+.jrIsles img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:3px;background:#CFE6F1}
+.jrIsles figcaption{padding:7px 2px 0}
+.jrIsles b{display:block;font:800 15px/1.2 var(--font-display);color:#14323B}
+.jrIsles small{display:block;margin-top:2px;font-size:11px;line-height:1.3;color:#6F7C78}
+.jrIsles button{margin-top:7px;width:100%;min-height:32px;border:1px solid rgba(20,50,59,.25);border-radius:999px;background:transparent;color:#14323B;font:600 12px/1 var(--font-body);cursor:pointer}
+.jrIsles button:hover{background:#F6F0DF}
+.settings.journal .jrScroll{overflow:auto;flex:1;min-height:0}
+.settings.journal .jrList{overflow:visible;flex:none}
+@media (orientation:landscape) and (max-height:520px){.card{flex-direction:row}.card img{max-height:calc(100% - 20px);max-width:62%}.cardRow{flex-direction:column}}
+.done #doneName{margin:0 0 2px;font:600 11px/1.2 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--paper-soft)}
 #update{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--paper);border-radius:999px;padding:6px 8px 6px 16px;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 4px 0 #0C2229,0 10px 24px rgba(20,50,59,.3)}
 #update button{border:0;border-radius:999px;min-height:36px;padding:6px 14px;font:inherit;cursor:pointer;background:var(--sun);color:var(--ink)}
 #update #updateLater{background:transparent;color:var(--paper);padding:6px 10px}
@@ -358,6 +394,7 @@ button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
 <div class="menu" id="menu" hidden>
   <div class="modes" id="modeList"></div>
   <button id="openJournal"><span id="journeyLbl">Reisetagebuch</span><small>Deine Reise, Stationen und Entdeckungen</small></button>
+  <button id="openPhoto"><span>Fotomodus</span><small>Die Insel ohne Anzeigen, als Postkarte zum Teilen</small></button>
   <button id="openSettings"><span>Einstellungen</span><small>Musik, Geräusche, Grafik und Hilfen</small></button>
   <div class="codeBox">
     <p id="codeNote">Code dieser Insel: <b id="codeNow"></b> <button type="button" id="codeCopy">Teilen</button></p>
@@ -374,8 +411,21 @@ button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
     <div class="jrRoute" aria-hidden="true"><i id="jrFill"></i></div>
     <p id="jrNext"></p>
   </header>
-  <ol class="jrList" id="jrList"></ol>
+  <div class="jrScroll">
+    <section class="jrGallery" aria-label="Meine Inseln">
+      <h3>Meine Inseln</h3>
+      <p id="jrIslesEmpty">Jede vollendete Insel wird hier als Bild aufbewahrt.</p>
+      <div class="jrIsles" id="jrIsles"></div>
+    </section>
+    <ol class="jrList" id="jrList"></ol>
+  </div>
   <div class="foot"><button class="btn" id="jrClose">Schließen</button></div>
+</div>
+<div id="photoBar" role="toolbar" aria-label="Fotomodus" hidden><button type="button" id="photoBack">Zurück</button><button type="button" id="photoDay">Licht: wie jetzt</button><button type="button" id="photoTake">Aufnehmen</button></div>
+<div class="card" id="card" role="dialog" aria-label="Postkarte" hidden>
+  <img id="cardImg" alt="Postkarte deiner Insel">
+  <div class="cardRow"><button class="btn" id="cardShare">Teilen oder sichern</button><button class="btn quiet" id="cardClose">Schließen</button></div>
+  <p id="cardNote" aria-live="polite"></p>
 </div>
 <div class="find" id="find" role="dialog" aria-labelledby="findTitle" hidden>
   <div class="findCard">
@@ -471,6 +521,7 @@ button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
       <div class="medal plain" id="doneMedal" role="img"><span aria-hidden="true">★</span></div>
       <div class="doneNum"><output id="doneScore">0</output><span>Punkte</span></div>
     </div>
+    <p id="doneName"></p>
     <h2 id="doneTitle">Die Insel ist vollendet</h2>
     <p class="doneStats"><span><b id="dsTiles">0</b> Kacheln</span><span><b id="dsQuests">0</b> Aufträge</span><span><b id="dsBest">0</b> Bestwert</span></p>
     <p id="doneText"></p>
@@ -481,6 +532,7 @@ button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
     </button>
     <div class="row">
       <button id="again">Neue Insel</button>
+      <button id="postcard" class="quiet">Postkarte</button>
       <button id="otherMode" class="quiet">Andere Spielart</button>
       <button id="share" class="quiet">Ergebnis kopieren</button>
     </div>
@@ -669,6 +721,6 @@ body{position:fixed;inset:0;width:100%;height:auto}
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="game.js?v=1c8a4523"></script>
+<script src="game.js?v=5a361dd2"></script>
 </body>
 </html>

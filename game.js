@@ -989,7 +989,7 @@ const skyU = { top: { value: new THREE.Color() }, bottom: { value: new THREE.Col
 const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 24, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
   vertexShader: 'varying vec3 vDir;\nvoid main() {\n  vDir = position;\n  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n}',
-  fragmentShader: "uniform vec3 top;\nuniform vec3 bottom;\nuniform vec3 sunDir;\nuniform vec3 sunCol;\nuniform vec3 cloudCol;\nuniform vec3 camP;\nuniform float uT;\nuniform float uClouds;\nvarying vec3 vDir;\nfloat hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nvec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }\nfloat noise(vec2 p) {\n  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);\n  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);\n}\n// Haufenwolken aus runden Ballen: jede Zelle tr\u00e4gt einen Ballen, die Vereinigung ergibt den gebauschten Umriss\nfloat puffs(vec2 p) {\n  vec2 i = floor(p), f = fract(p); float m = 0.0;\n  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {\n    vec2 g = vec2(float(x), float(y)), o = hash2(i + g);\n    m = max(m, 1.0 - length(g + o - f) / (0.5 + 0.4 * o.x));\n  }\n  return m;\n}\nvec4 layer(vec3 d, float depth, float scale, vec2 drift, float fine) {\n  float t = (camP.y + depth) / -d.y;\n  vec2 p = (camP.xz + d.xz * t) * scale + drift;\n  float open = smoothstep(0.38, 0.66, noise(p * 0.3 + 3.1));\n  float v = puffs(p) * 0.72 - open * 0.75;\n  if (fine > 0.5) v += puffs(p * 2.3 + 7.3) * 0.34; else v += 0.12;\n  float cover = smoothstep(0.3, 0.42, v);\n  vec3 col = mix(cloudCol * vec3(0.74, 0.83, 0.96), cloudCol, smoothstep(0.36, 0.78, v));\n  return vec4(col, cover);\n}\nvoid main() {\n  vec3 d = normalize(vDir);\n  vec3 sd = normalize(sunDir);\n  float s = max(dot(d, sd), 0.0);\n  vec3 haze = mix(bottom, vec3(1.0), 0.18) + sunCol * 0.05;\n  vec3 deep = bottom * vec3(0.4, 0.64, 1.0);\n  vec3 c = d.y >= 0.0 ? mix(haze, top, smoothstep(0.0, 0.8, d.y)) : mix(haze, deep, smoothstep(0.0, -0.3, d.y));\n  c += sunCol * (pow(s, 700.0) * 2.2 + pow(s, 14.0) * 0.2 + pow(s, 3.0) * 0.06);\n  if (uClouds > 0.5 && d.y < -0.02) {\n    float far = smoothstep(-0.02, -0.3, d.y);\n    if (uClouds > 1.5) {\n      vec4 a = layer(d, 70.0, 0.05, vec2(uT * 0.0035, uT * 0.002), 0.0);\n      c = mix(c, mix(a.rgb, deep, 0.5), a.a * far * 0.6);\n    }\n    vec4 b = layer(d, 30.0, 0.075, vec2(uT * 0.008, uT * 0.0045) + 11.0, 1.0);\n    c = mix(c, b.rgb + sunCol * 0.06, b.a * far * 0.94);\n    c = mix(c, haze, (1.0 - far) * 0.45);\n  }\n  gl_FragColor = vec4(c, 1.0);\n  #include <tonemapping_fragment>\n  #include <encodings_fragment>\n}\n"
+  fragmentShader: "uniform vec3 top;\nuniform vec3 bottom;\nuniform vec3 sunDir;\nuniform vec3 sunCol;\nuniform vec3 cloudCol;\nuniform vec3 camP;\nuniform float uT;\nuniform float uClouds;\nvarying vec3 vDir;\nfloat hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nvec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }\nfloat noise(vec2 p) {\n  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);\n  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);\n}\n// Haufenwolken aus runden Ballen: jede Zelle tr\u00e4gt einen Ballen, die Vereinigung ergibt den gebauschten Umriss\nfloat puffs(vec2 p) {\n  vec2 i = floor(p), f = fract(p); float m = 0.0;\n  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {\n    vec2 g = vec2(float(x), float(y)), o = hash2(i + g);\n    m = max(m, 1.0 - length(g + o - f) / (0.5 + 0.4 * o.x));\n  }\n  return m;\n}\nvec4 layer(vec3 d, float depth, float scale, vec2 drift, float fine) {\n  float t = (camP.y + depth) / -d.y;\n  vec2 p = (camP.xz + d.xz * t) * scale + drift;\n  float open = smoothstep(0.38, 0.66, noise(p * 0.3 + 3.1));\n  float v = puffs(p) * 0.72 - open * 0.75;\n  if (fine > 0.5) v += puffs(p * 2.3 + 7.3) * 0.34; else v += 0.12;\n  float cover = smoothstep(0.3, 0.42, v);\n  vec3 col = mix(cloudCol * vec3(0.74, 0.83, 0.96), cloudCol, smoothstep(0.36, 0.78, v));\n  return vec4(col, cover);\n}\nvoid main() {\n  vec3 d = normalize(vDir);\n  vec3 sd = normalize(sunDir);\n  float s = max(dot(d, sd), 0.0);\n  vec3 haze = mix(bottom, vec3(1.0), 0.18) + sunCol * 0.05;\n  float low = (1.0 - smoothstep(0.05, 0.5, sd.y)) * smoothstep(-0.25, 0.05, sd.y); // tiefe Sonne: Abend und Morgen\n  vec3 deep = mix(bottom * vec3(0.44, 0.67, 1.0), bottom * vec3(0.95, 0.62, 0.66), low * 0.55);\n  vec3 c = d.y >= 0.0 ? mix(haze, top, smoothstep(0.0, 0.8, d.y)) : mix(haze, deep, smoothstep(0.0, -0.3, d.y));\n  c += sunCol * (pow(s, 700.0) * 2.2 + pow(s, 14.0) * 0.2 + pow(s, 3.0) * 0.06);\n  if (uClouds > 0.5 && d.y < -0.02) {\n    float far = smoothstep(-0.02, -0.3, d.y);\n    if (uClouds > 1.5) {\n      vec4 a = layer(d, 70.0, 0.05, vec2(uT * 0.0035, uT * 0.002), 0.0);\n      c = mix(c, mix(a.rgb, deep, 0.5), a.a * far * 0.6);\n    }\n    vec4 b = layer(d, 30.0, 0.075, vec2(uT * 0.008, uT * 0.0045) + 11.0, 1.0);\n    c = mix(c, mix(b.rgb, b.rgb * vec3(1.12, 0.86, 0.74) + sunCol * 0.1, low) + sunCol * 0.06, b.a * far * 0.94);\n    c = mix(c, haze, (1.0 - far) * 0.45);\n  }\n  gl_FragColor = vec4(c, 1.0);\n  #include <tonemapping_fragment>\n  #include <encodings_fragment>\n}\n"
 }));
 sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
 const fillLight = new THREE.DirectionalLight('#A9C8FF', 0.16); scene.add(fillLight);
@@ -1129,7 +1129,7 @@ const islandCode = () => (mode === 'daily' ? 'free' : mode) + '-' + (runBase >>>
 function parseCode(str) { const m = /^\s*([a-z]+)-([0-9a-z]{1,7})\s*$/i.exec(String(str || '')); if (!m) return null; const md = m[1].toLowerCase(); if (!MODES[md] || md === 'zen' || md === 'daily') return null; const b = parseInt(m[2], 36); return Number.isFinite(b) ? { mode: md, base: b | 0 } : null; }
 let anims = [], uDay = 0.06, dayMax = 0.06, autoDist = true, lastMove = null, fc = 0;
 /* Rekorde und Serie liegen nur in diesem Browser */
-const stats = { journey: 0, best: 0, games: 0, quests: 0, dailyDate: '', dailyBest: 0, streak: 0, lastDaily: '', bestBy: {} };
+const stats = { journey: 0, gallery: [], best: 0, games: 0, quests: 0, dailyDate: '', dailyBest: 0, streak: 0, lastDaily: '', bestBy: {} };
 try { Object.assign(stats, JSON.parse(localStorage.getItem('diorama-stats') || '{}')); stats.best = Math.max(stats.best, +localStorage.getItem('diorama-best') || 0); } catch (e) {}
 if (!stats.bestBy || typeof stats.bestBy !== 'object') stats.bestBy = {};
 const saveStats = () => { try { localStorage.setItem('diorama-stats', JSON.stringify(stats)); } catch (e) {} };
@@ -1307,7 +1307,7 @@ function refreshFrontier() {
   while (labels.length < cells.length) { const el = document.createElement('div'); el.className = 'gain'; box.appendChild(el); labels.push({ el, x: 0, z: 0 }); }
   marks.forEach((m, i) => {
     const c = cells[i], gh = c ? null : ghosts[i - cells.length];
-    m.visible = !!(c || gh) && !demo;
+    m.visible = !!(c || gh) && !demo && !photo;
     if (labels[i]) labels[i].el.hidden = !c || mode === 'zen' || (c.g <= 0 && !c.bonus);
     if (gh) { const [gx, gz] = pos(gh[0], gh[1]); m.position.set(gx, -0.02, gz); m.material = MARK.o; return; }
     if (!c) return;
@@ -1462,6 +1462,7 @@ function finish() {
     if (stats.lastDaily !== t) { stats.streak = stats.lastDaily === dayBefore(t) ? stats.streak + 1 : 1; stats.lastDaily = t; }
   }
   saveStats(); renderEnd(record, true, tripFrom);
+  setTimeout(keepIsland, 1200); // erst wenn die letzte Kachel liegt und die Markierungen weg sind
   $('say').textContent = `Insel vollendet mit ${score} Punkten.`;
   controls.autoRotate = !RM;
   sfxEnd();
@@ -1518,6 +1519,7 @@ function openJournal() {
     }
     card.append(h, p, pics); li.append(stamp, card); return li;
   }));
+  renderGallery();
   menu.hidden = true; $('settings').hidden = true; $('questInfo').hidden = true; $('journal').hidden = false; $('jrClose').focus();
   const cur = $('jrList').querySelector && $('jrList').querySelector('.next'); if (cur && cur.scrollIntoView) setTimeout(() => cur.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }), 250);
   /* Die Bilder entstehen nacheinander, damit das Tagebuch sofort aufgeht */
@@ -1532,6 +1534,7 @@ $('openJournal').addEventListener('click', openJournal);
 $('trip').addEventListener('click', openJournal);
 function renderEnd(record, animate, tripFrom) {
   const ms = (cfg().medals || []).map((v, i) => [MEDAL_NAMES[i], v]), mi = ms.findIndex(m => score >= m[1]), medal = ms[mi], nextM = ms.slice().reverse().find(m => score < m[1]);
+  $('doneName').textContent = 'Insel ' + islandName();
   $('doneTitle').textContent = record ? 'Neuer Bestwert' : medal ? `${medal[0]} für deine Insel` : 'Die Insel ist vollendet';
   $('doneText').textContent = (medal && record ? `${medal[0]} für deine Insel. ` : '') + (nextM ? `${nextM[0]} gibt es ab ${nextM[1]} Punkten.` : medal ? 'Mehr geht nicht: die höchste Auszeichnung.' : '');
   $('doneText').hidden = !$('doneText').textContent;
@@ -1845,7 +1848,7 @@ $('resetStats').addEventListener('click', ev => {
   resetArmed = 0; b.textContent = 'Gelöscht';
 });
 $('qiClose').addEventListener('click', () => { $('questInfo').hidden = true; });
-addEventListener('keydown', ev => { if (ev.key === 'Escape') { menu.hidden = true; $('settings').hidden = true; $('questInfo').hidden = true; $('journal').hidden = true; } if (ev.shiftKey && (ev.key === 'D' || ev.key === 'd') && !(ev.target && ev.target.tagName === 'TEXTAREA')) { settings.fps = !settings.fps; applySettings(); } });
+addEventListener('keydown', ev => { if (ev.key === 'Escape') { menu.hidden = true; $('settings').hidden = true; $('questInfo').hidden = true; $('journal').hidden = true; if (!$('card').hidden) $('card').hidden = true; else if (photo) exitPhoto(); } if (ev.shiftKey && (ev.key === 'D' || ev.key === 'd') && !(ev.target && ev.target.tagName === 'TEXTAREA')) { settings.fps = !settings.fps; applySettings(); } });
 
 /* ---------- Debug-Panel: misst jedes Bild, zeigt den Verlauf und führt ein Protokoll zum Kopieren ---------- */
 const DN = 180;
@@ -1977,6 +1980,7 @@ function resize() {
 function layoutView() {
   const w = canvas.clientWidth, h = canvas.clientHeight, tr = document.querySelector('.tray'), th = +tr.offsetHeight || 150;
   if (!(w > 0 && h > 0)) return;
+  if (photo) { camera.clearViewOffset(); return; } // im Fotomodus sitzt die Insel in der Bildmitte
   const flat = w > h && h <= 520, r = tr.getBoundingClientRect ? tr.getBoundingClientRect() : null;
   if (demo) camera.setViewOffset(w, h, w >= 900 || flat ? -Math.round(w * (flat ? 0.24 : 0.2)) : 0, 0, w, h);
   else if (flat && r && r.left > w * 0.4) camera.setViewOffset(w, h, Math.round((w - r.left - 200) / 2), -8, w, h); // Querformat: die Ablage steht rechts, die Insel rückt nach links
@@ -2029,7 +2033,7 @@ function frame() {
   /* Tageszeit folgt dem Stapel */
   if (!over) dayMax = mode === 'seasons' ? 0.3 : Math.max(dayMax, 0.06 + 0.84 * (placed / Math.max(1, placed + remaining)));
   stepLook(dt);
-  const target = over ? 1 : mode === 'zen' ? ZEN_U[zenDay] : dayMax, dayMoving = Math.abs(target - uDay) > 0.002;
+  const target = photo && photoDay !== null ? ZEN_U[photoDay] : over ? 1 : mode === 'zen' ? ZEN_U[zenDay] : dayMax, dayMoving = Math.abs(target - uDay) > 0.002;
   uDay += (target - uDay) * (RM ? 1 : Math.min(1, dt * 0.7));
   /* Schatten nur neu berechnen, wenn sich etwas Sichtbares ändert, sonst in jedem dritten Bild */
   fc++;
@@ -2129,8 +2133,103 @@ function start(data) {
     requestAnimationFrame(frame);
   });
 }
+/* ---------- Fotomodus, Postkarte und die Galerie der eigenen Inseln ---------- */
+const NAME_A = ['Linden', 'Mühlen', 'Birken', 'Schilf', 'Nebel', 'Morgen', 'Abend', 'Wind', 'Korn', 'Enten', 'Stein', 'Tannen', 'Lerchen', 'Honig', 'Wolken', 'Sonnen', 'Mond', 'Quell', 'Hasel', 'Erlen'];
+const NAME_B = ['au', 'hain', 'grund', 'höhe', 'bucht', 'wacht', 'eck', 'ruh', 'feld', 'horst', 'tal', 'born'];
+const islandName = b => { const h = Math.imul((b === undefined ? runBase : b) ^ 0x5bd1e995, 2246822519) >>> 0; return NAME_A[h % NAME_A.length] + NAME_B[(h >>> 8) % NAME_B.length]; };
+const dateText = () => { const d = new Date(); return d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear(); };
+let photo = false, photoDay = null;
+/* Das aktuelle Bild der Insel, mittig auf w×h zugeschnitten und für den Moment schärfer gerechnet */
+function grab(w, h) {
+  const cw = canvas.clientWidth, ch = canvas.clientHeight, s = Math.max(w / cw, h / ch), pr = Math.min(3, Math.max(renderer.getPixelRatio(), s));
+  camera.clearViewOffset(); renderer.setPixelRatio(pr); renderer.setSize(cw, ch, false); sized = '';
+  renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
+  const out = document.createElement('canvas'); out.width = w; out.height = h;
+  const c = out.getContext('2d'), src = renderer.domElement, sw = w / s * pr, sh = h / s * pr;
+  c.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, w, h);
+  resize();
+  return out;
+}
+function rounded(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function hexPath(c, x, y, r) { c.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k - Math.PI / 2; c[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); }
+function makeCard() {
+  const tall = canvas.clientHeight > canvas.clientWidth, W = tall ? 1080 : 1500, H = tall ? 1440 : 1060, m = 44, pw = W - 2 * m, ph = tall ? 1060 : 790;
+  const shot = grab(pw, ph), card = document.createElement('canvas'); card.width = W; card.height = H;
+  const c = card.getContext('2d'), font = (wt, px) => `${wt} ${px}px "Bricolage Grotesque","Avenir Next","Segoe UI",sans-serif`;
+  c.fillStyle = '#F6F0DF'; c.fillRect(0, 0, W, H);
+  c.save(); rounded(c, m, m, pw, ph, 22); c.clip(); c.drawImage(shot, m, m); c.restore();
+  c.strokeStyle = 'rgba(20,50,59,.16)'; c.lineWidth = 2; rounded(c, m, m, pw, ph, 22); c.stroke();
+  const y0 = m + ph, mid = y0 + (H - y0) / 2, S = seasonAt(Math.max(0, placed - 1));
+  c.textBaseline = 'alphabetic'; c.fillStyle = '#14323B'; c.font = font(800, tall ? 76 : 70); c.fillText(islandName(), m + 6, mid + 4);
+  c.fillStyle = '#4F6A70'; c.font = font(500, tall ? 31 : 29);
+  c.fillText([cfg().name, mode === 'zen' ? tiles.length + ' Kacheln' : score + ' Punkte · ' + placed + ' Kacheln', dateText()].join('  ·  '), m + 8, mid + (tall ? 58 : 52));
+  if (mode !== 'zen') { c.fillStyle = '#8A9A98'; c.font = `500 ${tall ? 24 : 22}px ui-monospace,Menlo,monospace`; c.fillText('Insel-Code ' + islandCode(), m + 8, mid + (tall ? 100 : 90)); }
+  /* Stempel und Schriftzug rechts */
+  const sx = W - m - 86, sy = mid - 6;
+  c.save(); c.translate(sx, sy); c.rotate(-0.12);
+  hexPath(c, 0, 0, 74); c.fillStyle = '#E9C46A'; c.fill(); hexPath(c, 0, 0, 62); c.strokeStyle = 'rgba(20,50,59,.55)'; c.lineWidth = 3; c.setLineDash([7, 7]); c.stroke(); c.setLineDash([]);
+  c.fillStyle = '#14323B'; c.textAlign = 'center'; c.font = font(800, 20); c.fillText('DIORAMA', 0, -14);
+  c.font = font(800, 40); c.fillText(S ? S.glyph.replace('\uFE0E', '') : '★', 0, 30);
+  c.restore();
+  return card;
+}
+function enterPhoto() {
+  if (demo) return;
+  photo = true; photoDay = null; menu.hidden = true; document.body.classList.add('photo');
+  for (const m of marks) m.visible = false;
+  controls.autoRotate = false; layoutView();
+  $('photoBar').hidden = false; $('photoDay').textContent = 'Licht: wie jetzt'; $('photoTake').focus();
+}
+function exitPhoto() {
+  photo = false; photoDay = null; document.body.classList.remove('photo'); $('photoBar').hidden = true; $('card').hidden = true;
+  controls.autoRotate = over ? !RM : settings.spin && !RM;
+  refreshFrontier(); layoutView();
+}
+let cardBlob = null;
+function takePhoto() {
+  let cvs = null; try { cvs = makeCard(); } catch (e) {}
+  if (!cvs) { $('say').textContent = 'Die Postkarte konnte nicht erstellt werden.'; return; }
+  $('cardImg').src = cvs.toDataURL('image/jpeg', 0.92); $('cardNote').textContent = '';
+  cardBlob = null; try { cvs.toBlob(b => { cardBlob = b; }, 'image/jpeg', 0.92); } catch (e) {}
+  const box = $('card'); box.hidden = false; box.classList.remove('show'); void box.offsetWidth; box.classList.add('show'); $('cardShare').focus(); sfxUi('tick');
+}
+function shareCard() {
+  const name = 'diorama-' + islandName().toLowerCase().replace(/[^a-zäöüß]/g, '') + '.jpg', note = $('cardNote');
+  try {
+    const file = cardBlob && typeof File === 'function' ? new File([cardBlob], name, { type: 'image/jpeg' }) : null;
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: 'Diorama · ' + islandName() }).catch(() => {}); return; }
+  } catch (e) {}
+  try { const a = document.createElement('a'); a.href = $('cardImg').src; a.download = name; document.body.append(a); a.click(); a.remove(); note.textContent = 'Gespeichert. Falls nichts passiert: Bild gedrückt halten und sichern.'; } catch (e) { note.textContent = 'Bild gedrückt halten und sichern.'; }
+}
+/* Jede vollendete Insel wandert als kleines Bild ins Reisetagebuch */
+function keepIsland() {
+  if (!over || demo || photo) return;
+  try {
+    const img = grab(480, 360).toDataURL('image/jpeg', 0.72);
+    if (typeof img !== 'string' || img.length < 500) return;
+    stats.gallery = [{ name: islandName(), mode: cfg().name, score, placed, date: dateText(), code: mode === 'zen' ? '' : islandCode(), img }].concat(Array.isArray(stats.gallery) ? stats.gallery : []).slice(0, 12);
+    saveStats();
+  } catch (e) {}
+}
+function renderGallery() {
+  const list = Array.isArray(stats.gallery) ? stats.gallery : [], box = $('jrIsles');
+  $('jrIslesEmpty').hidden = list.length > 0;
+  box.replaceChildren(...list.map(it => {
+    const fig = document.createElement('figure'), img = document.createElement('img'), cap = document.createElement('figcaption'), b = document.createElement('b'), sm = document.createElement('small');
+    img.src = it.img; img.alt = 'Insel ' + it.name; img.loading = 'lazy'; b.textContent = it.name; sm.textContent = `${it.score} Punkte · ${it.mode} · ${it.date}`; cap.append(b, sm); fig.append(img, cap);
+    if (it.code && parseCode(it.code)) { const again = document.createElement('button'); again.type = 'button'; again.textContent = 'Noch einmal bauen'; again.addEventListener('click', () => { const pc = parseCode(it.code); $('journal').hidden = true; if (demo) { demo = false; clearInterval(demoTimer); $('intro').hidden = true; document.body.classList.remove('intro-on'); } newGame(pc.mode, pc.base); startMusic(); }); fig.append(again); }
+    return fig;
+  }));
+}
+$('photoBack').addEventListener('click', exitPhoto);
+$('photoTake').addEventListener('click', takePhoto);
+$('photoDay').addEventListener('click', () => { photoDay = photoDay === null ? 0 : photoDay === 3 ? null : photoDay + 1; $('photoDay').textContent = 'Licht: ' + (photoDay === null ? 'wie jetzt' : ZEN_DAY[photoDay]); });
+$('cardClose').addEventListener('click', () => { $('card').hidden = true; });
+$('cardShare').addEventListener('click', shareCard);
+$('openPhoto').addEventListener('click', enterPhoto);
+$('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '1c8a4523';
+const VERSION = '5a361dd2';
 const snap = () => ({ tiles: tiles.map(({ q, r, type, opt, seed }) => ({ q, r, type, opt, seed })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s, zenType, zenDay, bag, lastTypes, runBase, shared });
 let newBuild = '';
 function checkUpdate(manual) {
