@@ -989,7 +989,7 @@ const skyU = { top: { value: new THREE.Color() }, bottom: { value: new THREE.Col
 const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 24, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
   vertexShader: 'varying vec3 vDir;\nvoid main() {\n  vDir = position;\n  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n}',
-  fragmentShader: "uniform vec3 top;\nuniform vec3 bottom;\nuniform vec3 sunDir;\nuniform vec3 sunCol;\nuniform vec3 cloudCol;\nuniform vec3 camP;\nuniform float uT;\nuniform float uClouds;\nvarying vec3 vDir;\nfloat hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nvec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }\nfloat noise(vec2 p) {\n  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);\n  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);\n}\n// Haufenwolken aus runden Ballen: jede Zelle tr\u00e4gt einen Ballen, die Vereinigung ergibt den gebauschten Umriss\nfloat puffs(vec2 p) {\n  vec2 i = floor(p), f = fract(p); float m = 0.0;\n  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {\n    vec2 g = vec2(float(x), float(y)), o = hash2(i + g);\n    m = max(m, 1.0 - length(g + o - f) / (0.5 + 0.4 * o.x));\n  }\n  return m;\n}\nvec4 layer(vec3 d, float depth, float scale, vec2 drift, float fine) {\n  float t = (camP.y + depth) / -d.y;\n  vec2 p = (camP.xz + d.xz * t) * scale + drift;\n  float open = smoothstep(0.38, 0.66, noise(p * 0.3 + 3.1));\n  float v = puffs(p) * 0.72 - open * 0.75;\n  if (fine > 0.5) v += puffs(p * 2.3 + 7.3) * 0.34; else v += 0.12;\n  float cover = smoothstep(0.3, 0.42, v);\n  vec3 col = mix(cloudCol * vec3(0.74, 0.83, 0.96), cloudCol, smoothstep(0.36, 0.78, v));\n  return vec4(col, cover);\n}\nvoid main() {\n  vec3 d = normalize(vDir);\n  vec3 sd = normalize(sunDir);\n  float s = max(dot(d, sd), 0.0);\n  vec3 haze = mix(bottom, vec3(1.0), 0.18) + sunCol * 0.05;\n  vec3 deep = bottom * vec3(0.4, 0.64, 1.0);\n  vec3 c = d.y >= 0.0 ? mix(haze, top, smoothstep(0.0, 0.8, d.y)) : mix(haze, deep, smoothstep(0.0, -0.3, d.y));\n  c += sunCol * (pow(s, 700.0) * 2.2 + pow(s, 14.0) * 0.2 + pow(s, 3.0) * 0.06);\n  if (uClouds > 0.5 && d.y < -0.02) {\n    float far = smoothstep(-0.02, -0.3, d.y);\n    vec4 a = layer(d, 70.0, 0.05, vec2(uT * 0.0035, uT * 0.002), 0.0);\n    c = mix(c, mix(a.rgb, deep, 0.5), a.a * far * 0.6);\n    vec4 b = layer(d, 30.0, 0.075, vec2(uT * 0.008, uT * 0.0045) + 11.0, 1.0);\n    c = mix(c, b.rgb + sunCol * 0.06, b.a * far * 0.94);\n    c = mix(c, haze, (1.0 - far) * 0.45);\n  }\n  gl_FragColor = vec4(c, 1.0);\n  #include <tonemapping_fragment>\n  #include <encodings_fragment>\n}\n"
+  fragmentShader: "uniform vec3 top;\nuniform vec3 bottom;\nuniform vec3 sunDir;\nuniform vec3 sunCol;\nuniform vec3 cloudCol;\nuniform vec3 camP;\nuniform float uT;\nuniform float uClouds;\nvarying vec3 vDir;\nfloat hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nvec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }\nfloat noise(vec2 p) {\n  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);\n  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);\n}\n// Haufenwolken aus runden Ballen: jede Zelle tr\u00e4gt einen Ballen, die Vereinigung ergibt den gebauschten Umriss\nfloat puffs(vec2 p) {\n  vec2 i = floor(p), f = fract(p); float m = 0.0;\n  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {\n    vec2 g = vec2(float(x), float(y)), o = hash2(i + g);\n    m = max(m, 1.0 - length(g + o - f) / (0.5 + 0.4 * o.x));\n  }\n  return m;\n}\nvec4 layer(vec3 d, float depth, float scale, vec2 drift, float fine) {\n  float t = (camP.y + depth) / -d.y;\n  vec2 p = (camP.xz + d.xz * t) * scale + drift;\n  float open = smoothstep(0.38, 0.66, noise(p * 0.3 + 3.1));\n  float v = puffs(p) * 0.72 - open * 0.75;\n  if (fine > 0.5) v += puffs(p * 2.3 + 7.3) * 0.34; else v += 0.12;\n  float cover = smoothstep(0.3, 0.42, v);\n  vec3 col = mix(cloudCol * vec3(0.74, 0.83, 0.96), cloudCol, smoothstep(0.36, 0.78, v));\n  return vec4(col, cover);\n}\nvoid main() {\n  vec3 d = normalize(vDir);\n  vec3 sd = normalize(sunDir);\n  float s = max(dot(d, sd), 0.0);\n  vec3 haze = mix(bottom, vec3(1.0), 0.18) + sunCol * 0.05;\n  vec3 deep = bottom * vec3(0.4, 0.64, 1.0);\n  vec3 c = d.y >= 0.0 ? mix(haze, top, smoothstep(0.0, 0.8, d.y)) : mix(haze, deep, smoothstep(0.0, -0.3, d.y));\n  c += sunCol * (pow(s, 700.0) * 2.2 + pow(s, 14.0) * 0.2 + pow(s, 3.0) * 0.06);\n  if (uClouds > 0.5 && d.y < -0.02) {\n    float far = smoothstep(-0.02, -0.3, d.y);\n    if (uClouds > 1.5) {\n      vec4 a = layer(d, 70.0, 0.05, vec2(uT * 0.0035, uT * 0.002), 0.0);\n      c = mix(c, mix(a.rgb, deep, 0.5), a.a * far * 0.6);\n    }\n    vec4 b = layer(d, 30.0, 0.075, vec2(uT * 0.008, uT * 0.0045) + 11.0, 1.0);\n    c = mix(c, b.rgb + sunCol * 0.06, b.a * far * 0.94);\n    c = mix(c, haze, (1.0 - far) * 0.45);\n  }\n  gl_FragColor = vec4(c, 1.0);\n  #include <tonemapping_fragment>\n  #include <encodings_fragment>\n}\n"
 }));
 sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
 const fillLight = new THREE.DirectionalLight('#A9C8FF', 0.16); scene.add(fillLight);
@@ -1033,7 +1033,7 @@ function updateAtmosphere() {
   waterMat.envMapIntensity = 0.2 + 0.8 * day; winMat.envMapIntensity = 0.5 * day;
   glow.p.material.opacity = nightK * 0.9;
   motes.material.opacity = Math.max(0.5 * day, 0.95 * lookNow.snow); motes.material.size = 0.03 + 0.045 * lookNow.snow; motes.position.set(isle.c.x, Math.sin(T * 0.3) * 0.12, isle.c.z); motes.rotation.y = T * 0.02; const k = isle.ext / 4; motes.scale.set(k, 1, k);
-  skyU.cloudCol.value.setRGB(0.2 + 0.78 * day, 0.24 + 0.74 * day, 0.36 + 0.62 * day); skyU.uT.value = T; skyU.uClouds.value = sea.visible ? 1 : 0;
+  skyU.cloudCol.value.setRGB(0.2 + 0.78 * day, 0.24 + 0.74 * day, 0.36 + 0.62 * day); skyU.uT.value = T; skyU.uClouds.value = !sea.visible ? 0 : quality.level >= 2 ? 2 : 1;
 }
 
 /* Vorschau der nächsten Kachel in der Ablage */
@@ -1524,7 +1524,7 @@ function openJournal() {
   const paint = () => { const job = todo.shift(); if (!job || $('journal').hidden) return; const src = findImg(job[1], job[2]); if (src) { job[0].src = src; job[0].classList.add('in'); } else job[0].hidden = true; setTimeout(paint, 30); };
   setTimeout(paint, 120);
 }
-function journeyLabel() { return `Reisetagebuch · Station ${reached(stats.journey || 0)} von ${JOURNEY.length}`; }
+function journeyLabel(brief) { const k = reached(stats.journey || 0); return brief ? `Reisetagebuch · ${k}/${JOURNEY.length}` : `Reisetagebuch · Station ${k} von ${JOURNEY.length}`; }
 $('findNext').addEventListener('click', nextFind);
 $('jrClose').addEventListener('click', () => { $('journal').hidden = true; });
 $('introJournal').addEventListener('click', openJournal);
@@ -1593,7 +1593,9 @@ function hud() {
   $('quests').replaceChildren(...(mode !== 'free' && !over && !demo ? [tag] : []), ...(over ? [] : quests.map((qu, qi) => {
     const d = document.createElement('button'), t = document.createElement('span'); d.type = 'button'; d.className = 'quest' + (fresh.delete(qi) ? ' fresh' : ''); t.textContent = '★ ' + qu.text;
     const pic = qu.kind === 'score' ? Object.assign(document.createElement('span'), { className: 'qBadge', textContent: qu.n }) : (thumb(qu.kind, qu.type) ? Object.assign(document.createElement('img'), { className: 'qImg', src: thumb(qu.kind, qu.type), alt: '' }) : null);
-    const col = document.createElement('span'); col.className = 'qBody'; col.append(t); if (pic) d.append(pic); d.append(col);
+    const col = document.createElement('span'), sh = document.createElement('span'); col.className = 'qBody'; t.className = 'qLong'; sh.className = 'qShort';
+    sh.textContent = qu.kind === 'area' ? `${TYPES[qu.type].name}-Gebiet ${qu.n}` : qu.kind === 'count' ? `${qu.n}× ${TYPES[qu.type].name}` : qu.kind === 'score' ? 'Punkte im Zug' : qu.kind === 'fill' ? '4 Nachbarn' : 'Dorf, 3 Arten';
+    d.setAttribute('aria-label', 'Auftrag: ' + qu.text); col.append(t, sh); if (pic) d.append(pic); d.append(col);
     d.setAttribute('aria-haspopup', 'dialog'); d.title = 'Auftrag erklären'; d.addEventListener('click', () => showQuest(qu));
     if (qu.kind === 'area' || qu.kind === 'count') {
       if (qu.n <= 8) { const row = document.createElement('div'); row.className = 'pips'; for (let k = 0; k < qu.n; k++) { const pip = document.createElement('i'); if (k < qu.p) pip.className = 'on'; row.append(pip); } col.append(row); }
@@ -1606,7 +1608,7 @@ function hud() {
 
 /* ---------- Intro: eine Insel baut sich von selbst auf, bis man startet ---------- */
 function startIntro() {
-  $('introJournal').textContent = journeyLabel();
+  $('introJournal').textContent = journeyLabel(true);
   demo = true; document.body.classList.add('intro-on'); $('intro').hidden = false;
   modeButtons($('introModes'), m => endIntro(m), 'free');
   newGame('free');
@@ -1631,6 +1633,7 @@ const MUSVOL = 0.42, BAR = 6;
 /* iPhone: der Stummschalter schaltet Web-Audio ab, solange die Seite nicht als Wiedergabe gilt. Neuere Systeme kennen dafür eine Einstellung, ältere brauchen ein stilles Audio-Element, das mitläuft. */
 let hush = null, unlocked = false;
 function unlockAudio() {
+  if (unlocked && ac && ac.state === 'running' && (musicOn || !settings.music)) return;
   if (!settings.sound && !settings.music) return;
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   if (!audio()) return;
@@ -1773,13 +1776,14 @@ canvas.addEventListener('keydown', ev => {
   $('say').textContent = `Feld ${kb + 1} von ${cells.length}, ${cells[kb].g} Punkte.`;
 });
 const menu = $('menu');
+/* Symbole der Spielarten: eine feine Linie in einer Farbe, die Farbe kommt aus dem Umfeld */
 const MODEICON = {
-  seasons: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,1 16,18 2,18 2,9" fill="#A8D07F"/><polygon points="16,1 30,9 30,18 16,18" fill="#EDCF70"/><polygon points="16,18 30,18 30,27 16,35" fill="#E08B6F"/><polygon points="2,18 16,18 16,35 2,27" fill="#DDEAF0"/><circle cx="16" cy="18" r="3" fill="#14323B"/></svg>',
-  free: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,1 30,9 30,27 16,35 2,27 2,9" fill="#8CC069"/><path d="M16 8l8 14H8z" fill="#2F6B3D"/><rect x="14.5" y="22" width="3" height="5" rx="1" fill="#6B4A35"/></svg>',
-  daily: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,1 30,9 30,27 16,35 2,27 2,9" fill="#EDCF70"/><circle cx="16" cy="18" r="5" fill="#14323B"/><g stroke="#14323B" stroke-width="2" stroke-linecap="round"><path d="M16 8v2.5M16 25.500v2.500M6 18h2.500M23.500 18h2.500M9 11l1.800 1.800M21.200 23.200l1.800 1.800M23 11l-1.800 1.800M10.800 23.200l-1.800 1.800"/></g></svg>',
-  short: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,1 30,9 30,27 16,35 2,27 2,9" fill="#E08B6F"/><path d="M18.500 7l-8 12h5.500l-2 10 8.500-13h-5.500z" fill="#14323B"/></svg>',
-  tight: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,1 30,9 30,27 16,35 2,27 2,9" fill="#6DB7DB"/><polygon points="16,9 23.800,13.500 23.800,22.500 16,27 8.200,22.500 8.200,13.500" fill="none" stroke="#14323B" stroke-width="2.200" stroke-linejoin="round"/><circle cx="16" cy="18" r="2.600" fill="#14323B"/></svg>',
-  zen: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,1 30,9 30,27 16,35 2,27 2,9" fill="#B9C0B8"/><g fill="none" stroke="#14323B" stroke-width="2" stroke-linecap="round"><circle cx="16" cy="18" r="2.200" fill="#14323B" stroke="none"/><path d="M10.500 18a5.500 5.500 0 0 1 11 0"/><path d="M7 18a9 9 0 0 1 18 0" opacity=".55"/><path d="M12 23.500q4 2.500 8 0" opacity=".55"/></g></svg>'
+  free: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,2 29.5,9.5 29.5,26.5 16,34 2.500,26.500 2.500,9.500" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round" opacity=".55"/><path d="M16 10l6 10.500H10z" fill="currentColor"/><path d="M16 20.500v5" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg>',
+  daily: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,2 29.5,9.5 29.5,26.5 16,34 2.500,26.500 2.500,9.500" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round" opacity=".55"/><circle cx="16" cy="18" r="4" fill="currentColor"/><g stroke="currentColor" stroke-width="1.600" stroke-linecap="round"><path d="M16 9.500v2M16 24.500v2M7.500 18h2M22.500 18h2M10 12l1.400 1.400M20.600 22.600L22 24M22 12l-1.400 1.400M11.400 22.600L10 24"/></g></svg>',
+  seasons: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,2 29.5,9.5 29.5,26.5 16,34 2.500,26.500 2.500,9.500" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round" opacity=".55"/><g fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"><path d="M16 9.500v17M8.600 13.800l14.800 8.400M23.400 13.800L8.600 22.200"/><path d="M13.500 11.500L16 13.500l2.500-2M13.500 24.500l2.500-2 2.500 2"/></g></svg>',
+  short: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,2 29.5,9.5 29.5,26.5 16,34 2.500,26.500 2.500,9.500" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round" opacity=".55"/><path d="M18 9l-6.500 10h4.500l-1.500 8 7-10.500h-4.500z" fill="currentColor"/></svg>',
+  tight: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,2 29.5,9.5 29.5,26.5 16,34 2.500,26.500 2.500,9.500" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round" opacity=".55"/><polygon points="16,11 22,14.500 22,21.500 16,25 10,21.500 10,14.500" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/><circle cx="16" cy="18" r="1.800" fill="currentColor"/></svg>',
+  zen: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,2 29.5,9.5 29.5,26.5 16,34 2.500,26.500 2.500,9.500" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round" opacity=".55"/><g fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"><path d="M11 21.500a5 5 0 0 1 10 0"/><path d="M8 21.500a8 8 0 0 1 16 0" opacity=".6"/><path d="M8 25h16"/></g><circle cx="16" cy="21.500" r="1.600" fill="currentColor"/></svg>'
 };
 function modeButtons(box, onPick, skip) {
   box.replaceChildren(...Object.keys(MODES).filter(m => m !== skip).map(m => {
@@ -1831,7 +1835,7 @@ $('introSettings').addEventListener('click', openSettings);
 $('openSettings').addEventListener('click', openSettings);
 $('settingsClose').addEventListener('click', () => { $('settings').hidden = true; });
 for (const [id, k] of [['setSound', 'sound'], ['setMusic', 'music'], ['setNumbers', 'numbers'], ['setSpin', 'spin'], ['setBlur', 'tilt'], ['setCap', 'cap30'], ['setFps', 'fps']]) $(id).addEventListener('click', () => { settings[k] = !settings[k]; applySettings(); if (k === 'music' && settings.music) startMusic(); if (k === 'numbers' && tiles.length) refreshFrontier(); sfxUi('tick'); });
-for (const q of ['auto', 'high', 'mid', 'low', 'min']) $('q-' + q).addEventListener('click', () => { settings.quality = q; if (q === 'auto') settings.autoLevel = -1; applySettings(); });
+for (const q of ['auto', 'high', 'mid', 'low', 'min']) $('q-' + q).addEventListener('click', () => { settings.quality = q; if (q === 'auto') { settings.autoLevel = -1; appliedQuality = null; } applySettings(); });
 let resetArmed = 0;
 $('resetStats').addEventListener('click', ev => {
   const b = ev.currentTarget;
@@ -1923,8 +1927,9 @@ const TIERS = [
   { key: 'high', name: 'Hoch', ratio: 2, shadow: 4096, soft: true, live: true, extras: true, info: 'Volle Auflösung, feine Schatten, Wolkenschatten wandern flüssig mit.' }
 ];
 const quality = { ratio: 1, level: -1, buf: [], skip: 0, live: false, locked: false, trial: null };
-function setShadow(size) { sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+function setShadow(size) { if (sun.shadow.mapSize.x === size && sun.shadow.map) return; sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
 function setLevel(l) {
+  if (l === quality.level) { showTier(); return; } // ein umgelegter Schalter in den Einstellungen baut nicht die ganze Grafik neu auf
   const t = TIERS[l], type = t.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
   let recompile = false;
   quality.level = l; quality.ratio = t.ratio; quality.live = t.live; quality.skip = 60; quality.buf.length = 0;
@@ -1960,10 +1965,10 @@ function watchQuality(dt) {
 }
 let lastDraw = 0;
 function rememberAuto() { settings.autoLevel = quality.level; try { localStorage.setItem('diorama-settings', JSON.stringify(settings)); } catch (e) {} }
+let sized = '';
 function resize() {
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-  renderer.setPixelRatio(Math.min(quality.ratio, window.devicePixelRatio || 1));
-  renderer.setSize(w, h, false);
+  const w = canvas.clientWidth, h = canvas.clientHeight, pr = Math.min(quality.ratio, window.devicePixelRatio || 1), id = w + 'x' + h + '@' + pr;
+  if (id !== sized) { sized = id; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); } // das Telefon meldet beim Scrollen und Drehen oft dieselbe Größe mehrfach
   camera.aspect = w / h; camera.fov = w < h ? 40 : 28; camera.updateProjectionMatrix();
   layoutView();
   if (tiles.length) measure();
@@ -1980,13 +1985,16 @@ function layoutView() {
 addEventListener('resize', resize);
 addEventListener('orientationchange', () => setTimeout(resize, 250));
 if (window.visualViewport) visualViewport.addEventListener('resize', resize);
+let appliedQuality = null;
 function applySettings() {
   if (settings.music) { if (ac) startMusic(); } else stopMusic();
   document.body.classList.toggle('no-numbers', !settings.numbers); document.body.classList.toggle('tilt', !!settings.tilt);
   if (!demo && !over) controls.autoRotate = settings.spin && !RM;
-  quality.locked = false; quality.trial = null;
-  const fixed = TIERS.findIndex(t => t.key === settings.quality), remembered = settings.autoLevel >= 0 && settings.autoLevel <= 3 ? Math.min(small ? 2 : 3, settings.autoLevel + 1) : (small ? 2 : 3); // jede Sitzung probiert eine Stufe höher
-  setLevel(fixed >= 0 ? fixed : remembered);
+  if (settings.quality !== appliedQuality) { // nur wenn die Grafikstufe selbst gewählt wurde, nicht bei jedem anderen Schalter
+    appliedQuality = settings.quality; quality.locked = false; quality.trial = null;
+    const fixed = TIERS.findIndex(t => t.key === settings.quality), remembered = settings.autoLevel >= 0 && settings.autoLevel <= 3 ? Math.min(small ? 2 : 3, settings.autoLevel + 1) : (small ? 2 : 3); // jede Sitzung probiert eine Stufe höher
+    setLevel(fixed >= 0 ? fixed : remembered);
+  }
   $('dbg').hidden = !settings.fps; if (!settings.fps) $('dbgOut').hidden = true;
   for (const [id, k] of [['setSound', 'sound'], ['setMusic', 'music'], ['setNumbers', 'numbers'], ['setSpin', 'spin'], ['setBlur', 'tilt'], ['setCap', 'cap30'], ['setFps', 'fps']]) $(id).setAttribute('aria-checked', String(!!settings[k]));
   for (const q of ['auto', 'high', 'mid', 'low', 'min']) $('q-' + q).setAttribute('aria-pressed', String(settings.quality === q));
@@ -2024,7 +2032,8 @@ function frame() {
   const target = over ? 1 : mode === 'zen' ? ZEN_U[zenDay] : dayMax, dayMoving = Math.abs(target - uDay) > 0.002;
   uDay += (target - uDay) * (RM ? 1 : Math.min(1, dt * 0.7));
   /* Schatten nur neu berechnen, wenn sich etwas Sichtbares ändert, sonst in jedem dritten Bild */
-  if (anims.length || dayMoving || quality.live || fc++ % 30 === 0) renderer.shadowMap.needsUpdate = true;
+  fc++;
+  if (anims.length || dayMoving || (quality.live && (fc & 1)) || fc % 30 === 0) renderer.shadowMap.needsUpdate = true; // Wolken ziehen langsam: jedes zweite Bild genügt
   applyDay(uDay);
   sun.position.x += isle.c.x; sun.position.z += isle.c.z; sun.target.position.set(isle.c.x, 0, isle.c.z); sun.target.updateMatrixWorld();
   windU.value = T; updateAtmosphere();
@@ -2040,7 +2049,11 @@ function frame() {
   if (sel !== lastSel) { if (lastSel && lastSel.mark) lastSel.mark.material = lastSel.best ? MARK.b : MARK.n; if (sel && sel.mark) sel.mark.material = MARK.s; lastSel = sel; }
   const pulse = 0.5 + 0.5 * Math.sin(T * 3);
   MARK.b.opacity = 0.5 + pulse * 0.22;
-  for (const l of labels) { if (l.el.hidden) continue; const [sx, sy, sz] = toScreen(l.x, 0.06, l.z); l.el.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%)`; l.el.style.visibility = sz < 1 ? 'visible' : 'hidden'; l.el.style.opacity = behindCloud(l.x, 0.06, l.z) ? '0' : ''; }
+  for (const l of labels) {
+    if (l.el.hidden) continue;
+    const [sx, sy, sz] = toScreen(l.x, 0.06, l.z), tf = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%)`, vis = sz < 1 ? 'visible' : 'hidden', op = behindCloud(l.x, 0.06, l.z) ? '0' : '';
+    if (tf !== l.tf) { l.tf = tf; l.el.style.transform = tf; } if (vis !== l.vis) { l.vis = vis; l.el.style.visibility = vis; } if (op !== l.op) { l.op = op; l.el.style.opacity = op; } // steht die Kamera still, wird nichts angefasst
+  }
 
   waterTex.offset.set(T * 0.018, T * 0.011);
   for (const b of animated.blades) b.rotation.z = -T * 0.9;
@@ -2056,9 +2069,11 @@ function frame() {
     const a = T * 0.35 + b.off, rr = 1.6 + cr; b.g.position.set(isle.c.x + Math.cos(a) * rr, 2.3 + Math.sin(T * 0.5 + b.ph) * 0.25, isle.c.z + Math.sin(a) * rr + Math.sin(b.ph) * 0.5);
     b.g.rotation.y = -a; const f = Math.sin(T * 9 + b.ph) * 0.6; b.l.rotation.z = f; b.r.rotation.z = -f;
   }
-  const fp = flies.p.geometry.attributes.position;
-  flies.base.forEach((b, i) => fp.setXYZ(i, b[0] + Math.sin(T * 0.6 + b[3]) * 0.2, b[1] + Math.sin(T * 0.9 + b[3] * 2) * 0.12, b[2] + Math.cos(T * 0.5 + b[3]) * 0.2));
-  fp.needsUpdate = true;
+  if (flies.base.length && flies.p.material.opacity > 0.01) { // tagsüber unsichtbar: dann auch nicht rechnen und hochladen
+    const fp = flies.p.geometry.attributes.position;
+    flies.base.forEach((b, i) => fp.setXYZ(i, b[0] + Math.sin(T * 0.6 + b[3]) * 0.2, b[1] + Math.sin(T * 0.9 + b[3] * 2) * 0.12, b[2] + Math.cos(T * 0.5 + b[3]) * 0.2));
+    fp.needsUpdate = true;
+  }
   /* ohne Fokus (etwa in einem Fenster neben dem Chat) reicht jedes zweite Bild */
   if ((document.hasFocus() || (fc2++ & 1)) && (!settings.cap30 || now - lastDraw > 0.031)) { renderer.render(scene, camera); lastDraw = now; dbg.calls = renderer.info.render.calls; dbg.tris = renderer.info.render.triangles; }
   /* Das Ladebild geht erst, wenn acht Bilder in Folge zügig kamen: dann ist das Vorwärmen wirklich durch */
@@ -2115,7 +2130,7 @@ function start(data) {
   });
 }
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '89d07b66';
+const VERSION = '1c8a4523';
 const snap = () => ({ tiles: tiles.map(({ q, r, type, opt, seed }) => ({ q, r, type, opt, seed })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s, zenType, zenDay, bag, lastTypes, runBase, shared });
 let newBuild = '';
 function checkUpdate(manual) {
