@@ -815,7 +815,7 @@ let mode = 'free', quests = [], questsDone = 0;
 const tileSt = { s: 1 }, questSt = { s: 2 };
 let demo = false, demoTimer = 0, dialP = 0, zenType = 'wald', zenDay = 0;
 /* Einstellungen liegen wie die Rekorde nur in diesem Browser */
-const settings = { sound: true, music: true, numbers: true, spin: false, tilt: false, quality: 'auto' };
+const settings = { sound: true, music: true, numbers: true, spin: false, tilt: false, quality: 'auto', cap30: false, fps: false, autoLevel: -1 };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('diorama-settings') || '{}')); } catch (e) {}
 let anims = [], uDay = 0.06, dayMax = 0.06, autoDist = true, lastMove = null, fc = 0;
 /* Rekorde und Serie liegen nur in diesem Browser */
@@ -1292,8 +1292,8 @@ const openSettings = () => { menu.hidden = true; $('settings').hidden = false; }
 $('introSettings').addEventListener('click', openSettings);
 $('openSettings').addEventListener('click', openSettings);
 $('settingsClose').addEventListener('click', () => { $('settings').hidden = true; });
-for (const [id, k] of [['setSound', 'sound'], ['setMusic', 'music'], ['setNumbers', 'numbers'], ['setSpin', 'spin'], ['setBlur', 'tilt']]) $(id).addEventListener('click', () => { settings[k] = !settings[k]; applySettings(); if (k === 'music' && settings.music) startMusic(); if (k === 'numbers' && tiles.length) refreshFrontier(); sfxUi('tick'); });
-for (const q of ['auto', 'high', 'low']) $('q-' + q).addEventListener('click', () => { settings.quality = q; applySettings(); });
+for (const [id, k] of [['setSound', 'sound'], ['setMusic', 'music'], ['setNumbers', 'numbers'], ['setSpin', 'spin'], ['setBlur', 'tilt'], ['setCap', 'cap30'], ['setFps', 'fps']]) $(id).addEventListener('click', () => { settings[k] = !settings[k]; applySettings(); if (k === 'music' && settings.music) startMusic(); if (k === 'numbers' && tiles.length) refreshFrontier(); sfxUi('tick'); });
+for (const q of ['auto', 'high', 'mid', 'low', 'min']) $('q-' + q).addEventListener('click', () => { settings.quality = q; if (q === 'auto') settings.autoLevel = -1; applySettings(); });
 let resetArmed = 0;
 $('resetStats').addEventListener('click', ev => {
   const b = ev.currentTarget;
@@ -1304,23 +1304,49 @@ $('resetStats').addEventListener('click', ev => {
 });
 addEventListener('keydown', ev => { if (ev.key === 'Escape') { menu.hidden = true; $('settings').hidden = true; } });
 
-/* ---------- Qualität je Gerät ---------- */
-const quality = { ratio: small ? 1.5 : 2, level: small ? 1 : 2, acc: 0, n: 0 };
+/* ---------- Grafikstufen ---------- */
+const TIERS = [
+  { key: 'min', name: 'Minimal', ratio: 1, shadow: 0, soft: false, live: false, extras: false, info: 'Ohne Schatten, ohne Wolkenschicht und Schwebeteilchen, einfache Auflösung.' },
+  { key: 'low', name: 'Niedrig', ratio: 1, shadow: 1024, soft: false, live: false, extras: true, info: 'Einfache, feste Schatten in einfacher Auflösung. Wolken werfen keine Schatten.' },
+  { key: 'mid', name: 'Mittel', ratio: 1.5, shadow: 2048, soft: true, live: false, extras: true, info: 'Weiche, feste Schatten und schärferes Bild. Wolken werfen keine Schatten.' },
+  { key: 'high', name: 'Hoch', ratio: 2, shadow: 4096, soft: true, live: true, extras: true, info: 'Volle Auflösung, feine Schatten, Wolkenschatten wandern flüssig mit.' }
+];
+const quality = { ratio: 1, level: -1, acc: 0, n: 0, live: false, locked: false, trial: null };
 function setShadow(size) { sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
-setShadow(small ? 2048 : 4096);
-function setLevel(l) { quality.level = l; quality.ratio = [1, 1.5, 2][l]; setShadow([1024, 2048, small ? 2048 : 4096][l]); renderer.shadowMap.needsUpdate = true; resize(); }
-/* Stuft nur herunter, wenn es wirklich hilft: bringt eine Stufe keinen Gewinn, bremst etwas anderes (etwa ein 30-Bilder-Limit des Browsers) und die Stufe wird zurückgenommen */
+function setLevel(l) {
+  const t = TIERS[l], type = t.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+  let recompile = false;
+  quality.level = l; quality.ratio = t.ratio; quality.live = t.live;
+  if (sun.castShadow !== t.shadow > 0) { sun.castShadow = t.shadow > 0; recompile = true; }
+  if (renderer.shadowMap.type !== type) { renderer.shadowMap.type = type; recompile = true; }
+  if (t.shadow) setShadow(small ? Math.min(2048, t.shadow) : t.shadow);
+  for (const c of clouds) c.g.castShadow = t.live;
+  if (fillLight.visible !== t.extras) { fillLight.visible = t.extras; recompile = true; }
+  sea.visible = t.extras; motes.visible = t.extras;
+  if (recompile) scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
+  renderer.shadowMap.needsUpdate = true;
+  resize(); showTier();
+}
+function showTier() {
+  const t = TIERS[quality.level]; if (!t) return;
+  $('tierInfo').textContent = (settings.quality === 'auto' ? `Auto, aktuell ${t.name}. ` : '') + t.info;
+}
+/* Auto stuft nur herunter, wenn es wirklich hilft: bringt eine Stufe keinen Gewinn, bremst etwas anderes und sie wird zurückgenommen. Die gefundene Stufe wird gemerkt. */
 function watchQuality(dt) {
-  if (settings.quality !== 'auto' || quality.locked) return;
+  fpsAcc += dt; fpsN++;
+  if (fpsN >= 30) { if (settings.fps) $('fps').textContent = Math.round(fpsN / fpsAcc) + ' Bilder/s · ' + TIERS[quality.level].name; fpsAcc = 0; fpsN = 0; }
+  if (settings.quality !== 'auto' || quality.locked || demo) return;
   quality.acc += dt; quality.n++;
   if (quality.n < 120) return;
-  const avg = quality.acc / quality.n; quality.acc = 0; quality.n = 0;
+  const avg = quality.acc / quality.n, limit = settings.cap30 ? 0.04 : 0.024; quality.acc = 0; quality.n = 0;
   if (quality.trial) {
     if (avg > quality.trial.avg * 0.85) { setLevel(quality.trial.level); quality.locked = true; }
-    quality.trial = null; return;
+    quality.trial = null; rememberAuto(); return;
   }
-  if (avg > 0.024 && quality.level > 0) { quality.trial = { level: quality.level, avg }; setLevel(quality.level - 1); }
+  if (avg > limit && quality.level > 0) { quality.trial = { level: quality.level, avg }; setLevel(quality.level - 1); }
 }
+let fpsAcc = 0, fpsN = 0, lastDraw = 0;
+function rememberAuto() { settings.autoLevel = quality.level; try { localStorage.setItem('diorama-settings', JSON.stringify(settings)); } catch (e) {} }
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   renderer.setPixelRatio(Math.min(quality.ratio, window.devicePixelRatio || 1));
@@ -1342,9 +1368,11 @@ function applySettings() {
   document.body.classList.toggle('no-numbers', !settings.numbers); document.body.classList.toggle('tilt', !!settings.tilt);
   if (!demo && !over) controls.autoRotate = settings.spin && !RM;
   quality.locked = false; quality.trial = null; quality.acc = 0; quality.n = 0;
-  setLevel(settings.quality === 'high' ? 2 : settings.quality === 'low' ? 0 : small ? 1 : 2);
-  for (const [id, k] of [['setSound', 'sound'], ['setMusic', 'music'], ['setNumbers', 'numbers'], ['setSpin', 'spin'], ['setBlur', 'tilt']]) $(id).setAttribute('aria-checked', String(!!settings[k]));
-  for (const q of ['auto', 'high', 'low']) $('q-' + q).setAttribute('aria-pressed', String(settings.quality === q));
+  const fixed = TIERS.findIndex(t => t.key === settings.quality), remembered = settings.autoLevel >= 0 && settings.autoLevel <= 3 ? settings.autoLevel : (small ? 2 : 3);
+  setLevel(fixed >= 0 ? fixed : remembered);
+  $('fps').hidden = !settings.fps;
+  for (const [id, k] of [['setSound', 'sound'], ['setMusic', 'music'], ['setNumbers', 'numbers'], ['setSpin', 'spin'], ['setBlur', 'tilt'], ['setCap', 'cap30'], ['setFps', 'fps']]) $(id).setAttribute('aria-checked', String(!!settings[k]));
+  for (const q of ['auto', 'high', 'mid', 'low', 'min']) $('q-' + q).setAttribute('aria-pressed', String(settings.quality === q));
   try { localStorage.setItem('diorama-settings', JSON.stringify(settings)); } catch (e) {}
 }
 
@@ -1378,7 +1406,7 @@ function frame() {
   const target = over ? 1 : mode === 'zen' ? ZEN_U[zenDay] : dayMax, dayMoving = Math.abs(target - uDay) > 0.002;
   uDay += (target - uDay) * (RM ? 1 : Math.min(1, dt * 0.7));
   /* Schatten nur neu berechnen, wenn sich etwas Sichtbares ändert, sonst in jedem dritten Bild */
-  if (anims.length || dayMoving || fc++ % 6 === 0) renderer.shadowMap.needsUpdate = true;
+  if (anims.length || dayMoving || quality.live || fc++ % 30 === 0) renderer.shadowMap.needsUpdate = true;
   applyDay(uDay);
   sun.position.x += isle.c.x; sun.position.z += isle.c.z; sun.target.position.set(isle.c.x, 0, isle.c.z); sun.target.updateMatrixWorld();
   windU.value = T; updateAtmosphere();
@@ -1414,7 +1442,7 @@ function frame() {
   flies.base.forEach((b, i) => fp.setXYZ(i, b[0] + Math.sin(T * 0.6 + b[3]) * 0.2, b[1] + Math.sin(T * 0.9 + b[3] * 2) * 0.12, b[2] + Math.cos(T * 0.5 + b[3]) * 0.2));
   fp.needsUpdate = true;
   /* ohne Fokus (etwa in einem Fenster neben dem Chat) reicht jedes zweite Bild */
-  if (document.hasFocus() || (fc2++ & 1)) renderer.render(scene, camera);
+  if ((document.hasFocus() || (fc2++ & 1)) && (!settings.cap30 || now - lastDraw > 0.031)) { renderer.render(scene, camera); lastDraw = now; }
   requestAnimationFrame(frame);
 }
 
@@ -1435,6 +1463,7 @@ function start(data) {
   } else startIntro();
   controls.target.copy(isle.c);
   camera.position.copy(isle.c).add(new THREE.Vector3(0.58, 0.52, 0.72).normalize().multiplyScalar(isle.need));
+  /*TESTHOOK*/
   requestAnimationFrame(frame);
 }
 const hot = window.claude && window.claude.hot;

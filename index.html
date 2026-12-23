@@ -58,6 +58,7 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
 <div class="blur bottom"></div>
 <div class="vignette"></div>
 <div id="labels" aria-hidden="true"></div>
+<div id="fps" aria-hidden="true" hidden></div>
 <p id="fail" hidden>Dieses Spiel braucht WebGL. In diesem Browser oder dieser Umgebung ist es nicht verfügbar.</p>
 
 <style>
@@ -140,7 +141,11 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
 .sw::after{content:"";position:absolute;left:3px;top:2px;width:24px;height:26px;background:var(--paper);clip-path:var(--hex);transition:transform .15s}
 .sw[aria-checked=true]{background:var(--ink)}
 .sw[aria-checked=true]::after{transform:translateX(22px);background:var(--sun)}
+.opt.col{flex-direction:column;align-items:stretch;gap:8px}
+.opt.col>small{font-size:12px;line-height:1.4;color:var(--ink-soft)}
 .seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+.opt.col .seg button{flex:1;padding:8px 4px}
+#fps{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:999px;padding:4px 12px;font:600 12px/1.4 var(--font-body);font-variant-numeric:tabular-nums;pointer-events:none;z-index:3}
 .seg button{border:0;background:transparent;padding:8px 12px;font-size:13px;font-weight:600;min-height:36px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .settings .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;padding-top:12px;border-top:1px solid var(--line)}
@@ -161,9 +166,12 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
   <div class="opt"><span id="lNum">Punkte auf den Feldern<small>Aus ist kniffliger: du rechnest selbst</small></span><button class="sw" id="setNumbers" role="switch" aria-checked="true" aria-labelledby="lNum"></button></div>
   <div class="opt"><span id="lSpin">Insel dreht sich<small>Langsame Drehung während der Partie</small></span><button class="sw" id="setSpin" role="switch" aria-checked="false" aria-labelledby="lSpin"></button></div>
   <div class="opt"><span id="lBlur">Miniatur-Unschärfe<small>Weiche Ränder, kostet spürbar Leistung</small></span><button class="sw" id="setBlur" role="switch" aria-checked="false" aria-labelledby="lBlur"></button></div>
-  <div class="opt"><span>Grafik<small>Sparsam hilft, wenn es ruckelt</small></span>
-    <div class="seg" role="group" aria-label="Grafikqualität"><button id="q-auto" aria-pressed="true">Auto</button><button id="q-high" aria-pressed="false">Hoch</button><button id="q-low" aria-pressed="false">Sparsam</button></div>
+  <div class="opt col"><span>Grafikstufe</span>
+    <div class="seg" role="group" aria-label="Grafikstufe"><button id="q-auto" aria-pressed="true">Auto</button><button id="q-high" aria-pressed="false">Hoch</button><button id="q-mid" aria-pressed="false">Mittel</button><button id="q-low" aria-pressed="false">Niedrig</button><button id="q-min" aria-pressed="false">Minimal</button></div>
+    <small id="tierInfo" aria-live="polite">Auto wählt die höchste Stufe, die flüssig läuft.</small>
   </div>
+  <div class="opt"><span id="lCap">Auf 30 Bilder begrenzen<small>Gleichmäßiger und sparsamer, wenn 60 nicht gehalten werden</small></span><button class="sw" id="setCap" role="switch" aria-checked="false" aria-labelledby="lCap"></button></div>
+  <div class="opt"><span id="lFps">Bildrate anzeigen<small>Zum Vergleichen der Stufen</small></span><button class="sw" id="setFps" role="switch" aria-checked="false" aria-labelledby="lFps"></button></div>
   <div class="foot"><button class="btn quiet" id="resetStats">Rekorde löschen</button><button class="btn" id="settingsClose">Fertig</button></div>
 </div>
 
@@ -288,6 +296,6 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="game.js?v=d955998b"></script>
+<script src="game.js?v=fc13ff6b"></script>
 </body>
 </html>
