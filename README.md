@@ -33,6 +33,18 @@ three.js r147 and the fonts load from a CDN, so an internet connection is needed
 | Wiese (meadow) | +5 per neighbour of any kind |
 | Dorf (village) | +5 per distinct landscape type next to it |
 
+## Modes
+
+| Mode | Idea |
+|---|---|
+| Freie Insel | Random tiles, 26 to start, quests refill the stack |
+| Insel des Tages | Same tiles and quests for everyone on a given date |
+| Kurze Insel | 12 tiles, one quest, a game in about two minutes |
+| Enge Insel | Fill a fixed hexagon of 37 cells; no bonus tiles, quests and closed gaps give points instead |
+| Zen | No score and no end; pick every tile and the time of day yourself (up to 90 tiles) |
+
+Each scoring mode has its own best score and medal thresholds.
+
 ## Structure
 
 - `index.html`: page shell, HUD and styles

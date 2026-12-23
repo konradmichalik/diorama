@@ -794,21 +794,34 @@ const TYPES = {
 };
 const ORDER = Object.keys(TYPES);
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
-const START_DECK = 26;
-const MEDALS = [['Gold', 750], ['Silber', 550], ['Bronze', 350]];
+/* Spielarten: gleiche Kacheln und Wertung, andere Rahmenbedingungen */
+const MODES = {
+  free: { name: 'Freie Insel', info: 'Zufällige Kacheln, Aufträge bringen Nachschub', deck: 26, quests: 2, bonus: true, medals: [750, 550, 350] },
+  daily: { name: 'Insel des Tages', info: 'Für alle dieselben Kacheln und Aufträge', deck: 26, quests: 2, bonus: true, medals: [750, 550, 350] },
+  short: { name: 'Kurze Insel', info: '12 Kacheln, eine Partie in zwei Minuten', deck: 12, quests: 1, bonus: true, medals: [220, 170, 120] },
+  tight: { name: 'Enge Insel', info: 'Ein festes Sechseck füllen, jede Kachel zählt', deck: 34, quests: 2, bonus: false, radius: 3, medals: [900, 750, 600], hint: 'Fülle das ganze Sechseck. Es gibt keine Bonuskacheln: Aufträge und geschlossene Lücken bringen stattdessen Punkte.' },
+  zen: { name: 'Zen', info: 'Ohne Punkte und ohne Ende, du wählst jede Kachel', deck: Infinity, quests: 0, bonus: false, hint: 'Wähle unten eine Landschaft und baue ohne Punkte und ohne Ende. Die Tageszeit stellst du selbst.' }
+};
+const MEDAL_NAMES = ['Gold', 'Silber', 'Bronze'];
+const HINT = 'Tippe auf ein markiertes Feld, um die Kachel zu legen. Ziehen dreht die Insel. Felder mit ★ erfüllen einen Auftrag oder schließen eine Lücke und bringen Bonuskacheln.';
+const ZEN_U = [0.08, 0.35, 0.68, 1], ZEN_DAY = ['Morgen', 'Mittag', 'Abend', 'Nacht'], ZEN_MAX = 90;
+const cfg = () => MODES[mode];
+const hexDist = (q, r) => (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2;
+function shapeCells(rad) { const out = []; for (let q = -rad; q <= rad; q++) for (let r = Math.max(-rad, -q - rad); r <= Math.min(rad, -q + rad); r++) out.push([q, r]); return out; }
 const key = (q, r) => q + ',' + r;
 let tiles = [], map = new Map(), queue = [], frontier = new Map();
-let remaining = START_DECK, score = 0, placed = 0, over = false, hover = null, kb = -1;
+let remaining = 26, score = 0, placed = 0, over = false, hover = null, kb = -1;
 let mode = 'free', quests = [], questsDone = 0;
 const tileSt = { s: 1 }, questSt = { s: 2 };
-let demo = false, demoTimer = 0, dialP = 0;
+let demo = false, demoTimer = 0, dialP = 0, zenType = 'wald', zenDay = 0;
 /* Einstellungen liegen wie die Rekorde nur in diesem Browser */
 const settings = { sound: true, music: true, numbers: true, spin: false, blur: true, quality: 'auto' };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('diorama-settings') || '{}')); } catch (e) {}
 let anims = [], uDay = 0.06, dayMax = 0.06, autoDist = true, lastMove = null, fc = 0;
 /* Rekorde und Serie liegen nur in diesem Browser */
-const stats = { best: 0, games: 0, quests: 0, dailyDate: '', dailyBest: 0, streak: 0, lastDaily: '' };
+const stats = { best: 0, games: 0, quests: 0, dailyDate: '', dailyBest: 0, streak: 0, lastDaily: '', bestBy: {} };
 try { Object.assign(stats, JSON.parse(localStorage.getItem('diorama-stats') || '{}')); stats.best = Math.max(stats.best, +localStorage.getItem('diorama-best') || 0); } catch (e) {}
+if (!stats.bestBy || typeof stats.bestBy !== 'object') stats.bestBy = {};
 const saveStats = () => { try { localStorage.setItem('diorama-stats', JSON.stringify(stats)); } catch (e) {} };
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const today = () => ymd(new Date());
@@ -875,12 +888,15 @@ function groupSize(q, r, seenAll) {
   if (seenAll) for (const k of seen) seenAll.add(k);
   return seen.size;
 }
-function fill() { while (queue.length < Math.min(3, remaining)) queue.push(newItem()); }
+function fill() {
+  if (mode === 'zen') { queue.length = Math.min(queue.length, 1); if (!queue.length) queue.push(newItem(zenType)); return; }
+  while (queue.length < Math.min(3, remaining)) queue.push(newItem());
+}
 
 /* Insel-Maße für Kamera, Schatten und Wolken */
 const isle = { c: new THREE.Vector3(), ext: 3, need: 16 };
 function measure() {
-  const pts = [...tiles, ...frontier.values()].map(t => pos(t.q, t.r));
+  const pts = cfg().radius ? shapeCells(cfg().radius).map(c => pos(c[0], c[1])) : [...tiles, ...frontier.values()].map(t => pos(t.q, t.r));
   let x = 0, z = 0; for (const p of pts) { x += p[0]; z += p[1]; } x /= pts.length; z /= pts.length;
   let ext = 2; for (const p of pts) ext = Math.max(ext, Math.hypot(p[0] - x, p[1] - z) + 1);
   isle.c.set(x, -0.3, z); isle.ext = ext;
@@ -893,13 +909,14 @@ function measure() {
 /* Markierungen der freien Felder und ihre Punktzahlen */
 const markGeo = new THREE.CylinderGeometry(R * 0.9, R * 0.9, 0.03, 6);
 const mm = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
-const MARK = { n: mm('#ffffff', 0.36), b: mm('#FFD978', 0.62), s: mm('#14323B', 0.6) };
+const MARK = { n: mm('#ffffff', 0.36), b: mm('#FFD978', 0.62), s: mm('#14323B', 0.6), o: mm('#ffffff', 0.13) };
 const marks = [], labels = [];
 function refreshFrontier() {
   frontier = new Map();
-  if (!over && queue.length) for (const t of tiles) for (const [a, b] of DIRS) {
+  const rad = cfg().radius, full = mode === 'zen' && tiles.length >= ZEN_MAX;
+  if (!over && !full && queue.length) for (const t of tiles) for (const [a, b] of DIRS) {
     const q = t.q + a, r = t.r + b, k = key(q, r);
-    if (!map.has(k) && !frontier.has(k)) frontier.set(k, { q, r, g: gain(q, r, queue[0].type) });
+    if (!map.has(k) && !frontier.has(k) && (!rad || hexDist(q, r) <= rad)) frontier.set(k, { q, r, g: gain(q, r, queue[0].type) });
   }
   if (frontier.size) {
     const gid = new Map(), gsize = [];
@@ -913,14 +930,18 @@ function refreshFrontier() {
     }
   }
   let bestG = 0; for (const c of frontier.values()) bestG = Math.max(bestG, c.g);
-  const cells = [...frontier.values()], box = $('labels');
-  while (marks.length < cells.length) { const m = new THREE.Mesh(markGeo, MARK.n); m.renderOrder = 2; scene.add(m); marks.push(m); }
+  const cells = [...frontier.values()], box = $('labels'), ghosts = [];
+  if (rad && !over) for (const [q, r] of shapeCells(rad)) { const k = key(q, r); if (!map.has(k) && !frontier.has(k)) ghosts.push([q, r]); }
+  while (marks.length < cells.length + ghosts.length) { const m = new THREE.Mesh(markGeo, MARK.n); m.renderOrder = 2; scene.add(m); marks.push(m); }
   while (labels.length < cells.length) { const el = document.createElement('div'); el.className = 'gain'; box.appendChild(el); labels.push({ el, x: 0, z: 0 }); }
   marks.forEach((m, i) => {
-    const c = cells[i]; m.visible = !!c && !demo; labels[i].el.hidden = !c || (c.g <= 0 && !c.bonus);
+    const c = cells[i], gh = c ? null : ghosts[i - cells.length];
+    m.visible = !!(c || gh) && !demo;
+    if (labels[i]) labels[i].el.hidden = !c || mode === 'zen' || (c.g <= 0 && !c.bonus);
+    if (gh) { const [gx, gz] = pos(gh[0], gh[1]); m.position.set(gx, -0.02, gz); m.material = MARK.o; return; }
     if (!c) return;
     const [x, z] = pos(c.q, c.r); m.position.set(x, -0.02, z);
-    c.best = settings.numbers && c.g > 0 && c.g === bestG; c.mark = m; m.material = c.best ? MARK.b : MARK.n;
+    c.best = settings.numbers && mode !== 'zen' && c.g > 0 && c.g === bestG; c.mark = m; m.material = c.best ? MARK.b : MARK.n;
     labels[i].x = x; labels[i].z = z; labels[i].el.textContent = '+' + c.g + (c.bonus ? ' ★' : ''); labels[i].el.classList.toggle('best', c.best); labels[i].el.classList.toggle('bonus', !!c.bonus);
   });
   for (let i = cells.length; i < labels.length; i++) labels[i].el.hidden = true;
@@ -947,17 +968,17 @@ function newGame(m) {
   LIGHTS.forEach(l => { l.userData.free = true; });
   animated.blades.length = 0; animated.boats.length = 0; anims = []; setGlow(0);
   tiles = []; map = new Map(); queue = []; quests = []; questsDone = 0;
-  mode = m === 'daily' ? 'daily' : 'free';
+  mode = MODES[m] ? m : 'free'; zenDay = 0; zenType = 'wald';
   const base = mode === 'daily' ? parseInt(today().replace(/-/g, ''), 10) : Math.floor(Math.random() * 2 ** 31);
   tileSt.s = Math.imul(base, 2654435761) | 0; questSt.s = Math.imul(base ^ 0x9E3779B9, 40503) | 0;
-  remaining = START_DECK; score = 0; placed = 0; over = false; hover = null; kb = -1; autoDist = true; uDay = 0.06; dayMax = 0.06; lastMove = null; dialP = 0;
+  remaining = cfg().deck; score = 0; placed = 0; over = false; hover = null; kb = -1; autoDist = true; uDay = 0.06; dayMax = 0.06; lastMove = null; dialP = 0;
   controls.autoRotate = demo ? !RM : settings.spin && !RM;
   const starters = ['feld', 'wald', 'wiese', 'wasser'], a = Math.floor(next(tileSt) * 4), b = (a + 1 + Math.floor(next(tileSt) * 3)) % 4;
   addTile(0, 0, { type: 'dorf', opt: 'church', seed: Math.floor(next(tileSt) * 2 ** 31) });
   addTile(1, -1, newItem(starters[a])); addTile(0, 1, newItem(starters[b]));
-  quests = [genQuest()]; quests.push(genQuest());
+  for (let k = 0; k < cfg().quests; k++) quests.push(genQuest());
   fill(); refreshFrontier(); hud(); showPreview(queue[0]);
-  $('hint').hidden = false;
+  $('hint').textContent = cfg().hint || HINT; $('hint').hidden = false;
 }
 function place(q, r) {
   const cell = frontier.get(key(q, r));
@@ -967,26 +988,35 @@ function place(q, r) {
   lastMove = { q, r, item, score, remaining, placed, quests: JSON.parse(JSON.stringify(quests)), questsDone, qs: questSt.s, counts: MAIN.pools.map(p => p.im.count), groups: MAIN.groups.length, smoke: smoke.length, flies: flies.base.length, lights: LIGHTS.map(l => l.userData.free), blades: animated.blades.length, boats: animated.boats.length, glow: glow.n };
   addTile(q, r, item, true);
   const ns = neighbours(q, r), nb = ns.length, distinct = new Set(ns.map(n => n.type)).size, size = groupSize(q, r);
-  score += g; remaining--; placed++;
+  const zen = mode === 'zen', C = cfg();
+  if (!zen) { score += g; remaining--; }
+  placed++;
   const [x, z] = pos(q, r);
   let extra = '', py = 1.0, bonusHit = false;
-  if (g > 0) popup(x, 0.5, z, '+' + g, false, 420);
-  if (nb === 6) { remaining += 1; score += 10; bonusHit = true; popup(x, py, z, 'Lücke gefüllt · +1 Kachel', true, 700); py += 0.45; extra += ' Lücke gefüllt, 1 Bonuskachel.'; }
+  if (g > 0 && !zen) popup(x, 0.5, z, '+' + g, false, 420);
+  if (nb === 6 && !zen) {
+    bonusHit = true;
+    if (C.bonus) { remaining += 1; score += 10; popup(x, py, z, 'Lücke gefüllt · +1 Kachel', true, 700); extra += ' Lücke gefüllt, 1 Bonuskachel.'; }
+    else { score += 30; popup(x, py, z, 'Lücke gefüllt · +30', true, 700); extra += ' Lücke gefüllt, 30 Punkte.'; }
+    py += 0.45;
+  }
   quests.forEach((qu, i) => {
     const hit = questHit(qu, item.type, g, nb, distinct, size);
     if (qu.kind === 'area' && item.type === qu.type) qu.p = Math.max(qu.p, size);
     if (qu.kind === 'count' && item.type === qu.type) qu.p++;
     if (!hit) return;
-    remaining += 2; score += 30; questsDone++; bonusHit = true;
-    popup(x, py, z, 'Auftrag erfüllt · +2 Kacheln', true, 700 + i * 250); py += 0.45; extra += ` Auftrag erfüllt: ${qu.text}, 2 Bonuskacheln.`;
+    questsDone++; bonusHit = true;
+    if (C.bonus) { remaining += 2; score += 30; popup(x, py, z, 'Auftrag erfüllt · +2 Kacheln', true, 700 + i * 250); extra += ` Auftrag erfüllt: ${qu.text}, 2 Bonuskacheln.`; }
+    else { score += 60; popup(x, py, z, 'Auftrag erfüllt · +60', true, 700 + i * 250); extra += ` Auftrag erfüllt: ${qu.text}, 60 Punkte.`; }
+    py += 0.45;
     quests[i] = null; quests[i] = genQuest();
   });
-  sfxPlace(item.type, g, bonusHit);
+  sfxPlace(item.type, zen ? 0 : g, bonusHit);
   fill(); hover = null; kb = -1;
   $('hint').hidden = true;
   if (remaining <= 0) finish();
   refreshFrontier(); hud(); showPreview(over ? null : queue[0]);
-  if (!over && !demo) $('say').textContent = `${T.name} gelegt, ${g} Punkte.${extra} Noch ${remaining} Kacheln.`;
+  if (!over && !demo) $('say').textContent = zen ? `${T.name} gelegt.` : `${T.name} gelegt, ${g} Punkte.${extra} Noch ${remaining} Kacheln.`;
 }
 function settle() {
   for (const a of anims) { a.g.position.y = 0; a.wg.position.y = 0; for (const rg of a.ranges) { rg.p.im.instanceMatrix.array.set(rg.base, rg.s * 16); rg.p.touch(rg.s, rg.s + rg.base.length / 16); } }
@@ -1004,7 +1034,7 @@ function undo() {
   tiles.pop(); map.delete(key(m.q, m.r));
   score = m.score; remaining = m.remaining; placed = m.placed; over = false; controls.autoRotate = settings.spin && !RM; dialP = 0;
   quests = m.quests; questsDone = m.questsDone; questSt.s = m.qs;
-  queue.unshift(m.item); lastMove = null; hover = null; kb = -1;
+  queue.unshift(m.item); if (mode === 'zen') { queue.length = 1; zenType = m.item.type; } lastMove = null; hover = null; kb = -1;
   refreshFrontier(); hud(); showPreview(queue[0]); sfxUi('undo');
   $('say').textContent = 'Letzte Kachel zurückgenommen.';
 }
@@ -1016,8 +1046,8 @@ function swap() {
 }
 function finish() {
   over = true;
-  const record = score > stats.best;
-  stats.best = Math.max(stats.best, score); stats.games++; stats.quests += questsDone;
+  const old = stats.bestBy[mode] || 0, record = score > old;
+  stats.bestBy[mode] = Math.max(old, score); stats.best = Math.max(stats.best, score); stats.games++; stats.quests += questsDone;
   if (mode === 'daily') {
     const t = today();
     if (stats.dailyDate !== t) { stats.dailyDate = t; stats.dailyBest = 0; }
@@ -1030,30 +1060,35 @@ function finish() {
   sfxEnd();
 }
 function renderEnd(record) {
-  const medal = MEDALS.find(m => score >= m[1]), nextM = MEDALS.slice().reverse().find(m => score < m[1]);
+  const ms = (cfg().medals || []).map((v, i) => [MEDAL_NAMES[i], v]), medal = ms.find(m => score >= m[1]), nextM = ms.slice().reverse().find(m => score < m[1]);
   $('doneTitle').textContent = record ? 'Neuer Bestwert' : medal ? `${medal[0]} für deine Insel` : 'Die Insel ist vollendet';
   $('doneText').textContent = `${score} Punkte, ${placed} Kacheln, ${questsDone} ${questsDone === 1 ? 'Auftrag' : 'Aufträge'}.` + (medal && record ? ` ${medal[0]}.` : '') + (nextM ? ` ${nextM[0]} ab ${nextM[1]}.` : '');
-  $('doneMeta').textContent = mode === 'daily' ? `Insel des Tages · Serie: ${stats.streak} ${stats.streak === 1 ? 'Tag' : 'Tage'} · Tagesbestwert ${stats.dailyBest}` : `Bestwert ${stats.best} · ${stats.games} Inseln gebaut`;
+  $('doneMeta').textContent = `${cfg().name} · Bestwert ${stats.bestBy[mode] || score}` + (mode === 'daily' ? ` · Serie: ${stats.streak} ${stats.streak === 1 ? 'Tag' : 'Tage'}` : '');
   $('share').textContent = 'Ergebnis kopieren';
 }
 function hud() {
   const sc = $('score');
-  if (sc.textContent !== String(score)) { sc.textContent = score; sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump'); }
-  $('left').textContent = Math.max(0, remaining);
-  dialP = Math.max(dialP, over ? 1 : placed / Math.max(1, placed + remaining));
+  const zen = mode === 'zen', shown = zen ? tiles.length : score;
+  if (sc.textContent !== String(shown)) { sc.textContent = shown; sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump'); }
+  $('scoreLbl').textContent = zen ? 'Kacheln' : 'Punkte';
+  $('left').textContent = zen ? '∞' : Math.max(0, remaining);
+  dialP = zen ? [0.02, 0.38, 0.72, 1][zenDay] : Math.max(dialP, over ? 1 : placed / Math.max(1, placed + remaining));
+  document.body.dataset.mode = mode;
+  $('zenBar').hidden = !zen; $('zenDay').textContent = 'Tageszeit: ' + ZEN_DAY[zenDay];
+  for (const k of ORDER) $('zt-' + k).setAttribute('aria-pressed', String(zen && queue[0] && queue[0].type === k));
   const sd = $('sunDot');
   sd.setAttribute('cx', (60 - 50 * Math.cos(Math.PI * dialP)).toFixed(1)); sd.setAttribute('cy', (58 - 50 * Math.sin(Math.PI * dialP)).toFixed(1)); sd.setAttribute('fill', dialP > 0.8 ? '#F28C4B' : '#FFD15C');
   $('play').hidden = over; $('done').hidden = !over;
   if (over) $('hint').hidden = true;
-  if (queue[0]) { $('curName').textContent = TYPES[queue[0].type].name; $('curRule').textContent = TYPES[queue[0].type].rule; }
+  if (queue[0]) { $('curName').textContent = TYPES[queue[0].type].name; $('curRule').textContent = mode === 'zen' ? 'Frei bauen, ohne Wertung' : TYPES[queue[0].type].rule; }
   const chip = it => { const c = document.createElement('span'); c.className = 'chip'; const d = document.createElement('i'); d.style.background = TYPES[it.type].dot; c.append(d, TYPES[it.type].name); return c; };
-  $('after').hidden = over || queue.length < 2;
+  $('after').hidden = over || queue.length < 2 || zen;
   if (queue[1]) $('swapChip').replaceChildren(chip(queue[1]));
   $('next').hidden = queue.length < 3;
   if (queue[2]) $('afterList').replaceChildren(chip(queue[2]));
   $('undo').hidden = !lastMove || demo;
-  const tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = 'Insel des Tages';
-  $('quests').replaceChildren(...(mode === 'daily' && !over ? [tag] : []), ...(over ? [] : quests.map(qu => {
+  const tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = cfg().name;
+  $('quests').replaceChildren(...(mode !== 'free' && !over && !demo ? [tag] : []), ...(over ? [] : quests.map(qu => {
     const d = document.createElement('div'), t = document.createElement('span'); d.className = 'quest'; t.textContent = '★ ' + qu.text; d.append(t);
     if (qu.kind === 'area' || qu.kind === 'count') {
       if (qu.n <= 8) { const row = document.createElement('div'); row.className = 'pips'; for (let k = 0; k < qu.n; k++) { const pip = document.createElement('i'); if (k < qu.p) pip.className = 'on'; row.append(pip); } d.append(row); }
@@ -1067,7 +1102,7 @@ function hud() {
 /* ---------- Intro: eine Insel baut sich von selbst auf, bis man startet ---------- */
 function startIntro() {
   demo = true; document.body.classList.add('intro-on'); $('intro').hidden = false;
-  $('introDailyInfo').textContent = stats.dailyDate === today() ? `Heute: ${stats.dailyBest} Punkte` : 'Für alle dieselben Kacheln';
+  modeButtons($('introModes'), m => endIntro(m), 'free');
   newGame('free');
   if (!RM) demoTimer = setInterval(demoStep, 1150);
 }
@@ -1216,30 +1251,41 @@ canvas.addEventListener('keydown', ev => {
   $('say').textContent = `Feld ${kb + 1} von ${cells.length}, ${cells[kb].g} Punkte.`;
 });
 const menu = $('menu');
+function modeButtons(box, onPick, skip) {
+  box.replaceChildren(...Object.keys(MODES).filter(m => m !== skip).map(m => {
+    const b = document.createElement('button'), l = document.createElement('span'), i = document.createElement('small'), bst = stats.bestBy[m];
+    b.className = 'modeBtn'; l.textContent = MODES[m].name;
+    i.textContent = MODES[m].info + (m === 'daily' && stats.dailyDate === today() ? ` · Heute ${stats.dailyBest}` : bst ? ` · Bestwert ${bst}` : '');
+    b.append(l, i); b.addEventListener('click', () => onPick(m, l)); return b;
+  }));
+}
 function menuInfo() {
-  $('statsText').textContent = `Bestwert ${stats.best} · ${stats.games} Inseln · ${stats.quests} Aufträge` + (stats.streak ? ` · Tagesserie ${stats.streak}` : '');
-  $('dailyInfo').textContent = stats.dailyDate === today() ? `Heute: ${stats.dailyBest} Punkte` : 'Heute noch nicht gespielt';
+  modeButtons($('modeList'), startMode);
+  $('statsText').textContent = `${stats.games} Inseln gebaut · ${stats.quests} Aufträge erfüllt` + (stats.streak ? ` · Tagesserie ${stats.streak}` : '');
 }
 $('menuBtn').addEventListener('click', () => { menu.hidden = !menu.hidden; if (!menu.hidden) menuInfo(); });
 canvas.addEventListener('pointerdown', () => { menu.hidden = true; });
 let armed = { id: '', t: 0 };
-function startMode(m, lblId, label) {
-  const lbl = $(lblId);
-  if (placed > 0 && !over && !(armed.id === m && performance.now() - armed.t < 3000)) { armed = { id: m, t: performance.now() }; lbl.textContent = 'Laufende Insel verwerfen?'; setTimeout(() => { lbl.textContent = label; }, 3000); return; }
-  armed = { id: '', t: 0 }; lbl.textContent = label; menu.hidden = true; newGame(m);
+function startMode(m, lbl) {
+  if (placed > 0 && !over && !(armed.id === m && performance.now() - armed.t < 3000)) { armed = { id: m, t: performance.now() }; lbl.textContent = 'Laufende Insel verwerfen?'; setTimeout(() => { lbl.textContent = MODES[m].name; }, 3000); return; }
+  armed = { id: '', t: 0 }; menu.hidden = true; newGame(m); startMusic();
 }
-$('fresh').addEventListener('click', () => startMode('free', 'freshLbl', 'Neue freie Insel'));
-$('daily').addEventListener('click', () => startMode('daily', 'dailyLbl', 'Insel des Tages'));
-$('againDaily').addEventListener('click', () => newGame('daily'));
+$('otherMode').addEventListener('click', () => { menu.hidden = false; menuInfo(); });
 $('share').addEventListener('click', ev => {
-  const b = ev.currentTarget, text = `Diorama${mode === 'daily' ? ' · Insel des Tages ' + today() : ''}: ${score} Punkte, ${placed} Kacheln, ${questsDone} Aufträge`;
+  const b = ev.currentTarget, text = `Diorama · ${cfg().name}${mode === 'daily' ? ' ' + today() : ''}: ${score} Punkte, ${placed} Kacheln, ${questsDone} Aufträge`;
   try { navigator.clipboard.writeText(text).then(() => { b.textContent = 'Kopiert'; }, () => { b.textContent = 'Kopieren nicht möglich'; }); } catch (e) { b.textContent = 'Kopieren nicht möglich'; }
 });
+/* Zen: Landschaft und Tageszeit frei wählen */
+$('zenTypes').replaceChildren(...ORDER.map(k => {
+  const b = document.createElement('button'), d = document.createElement('i'); b.id = 'zt-' + k; b.className = 'zt'; b.setAttribute('aria-pressed', 'false'); d.style.background = TYPES[k].dot; b.append(d, TYPES[k].name);
+  b.addEventListener('click', () => { if (mode !== 'zen') return; zenType = k; queue = [newItem(k)]; refreshFrontier(); hud(); showPreview(queue[0]); sfxUi('tick'); });
+  return b;
+}));
+$('zenDay').addEventListener('click', () => { zenDay = (zenDay + 1) % 4; hud(); sfxUi('tick'); });
 $('undo').addEventListener('click', undo);
 $('swap').addEventListener('click', swap);
-$('again').addEventListener('click', () => newGame('free'));
+$('again').addEventListener('click', () => newGame(mode));
 $('introFree').addEventListener('click', () => endIntro('free'));
-$('introDaily').addEventListener('click', () => endIntro('daily'));
 const openSettings = () => { menu.hidden = true; $('settings').hidden = false; };
 $('introSettings').addEventListener('click', openSettings);
 $('openSettings').addEventListener('click', openSettings);
@@ -1250,7 +1296,7 @@ let resetArmed = 0;
 $('resetStats').addEventListener('click', ev => {
   const b = ev.currentTarget;
   if (performance.now() - resetArmed > 3000) { resetArmed = performance.now(); b.textContent = 'Wirklich löschen?'; setTimeout(() => { if (b.textContent === 'Wirklich löschen?') b.textContent = 'Rekorde löschen'; }, 3000); return; }
-  Object.assign(stats, { best: 0, games: 0, quests: 0, dailyDate: '', dailyBest: 0, streak: 0, lastDaily: '' }); saveStats();
+  Object.assign(stats, { best: 0, games: 0, quests: 0, dailyDate: '', dailyBest: 0, streak: 0, lastDaily: '', bestBy: {} }); saveStats();
   try { localStorage.removeItem('diorama-best'); } catch (e) {}
   resetArmed = 0; b.textContent = 'Gelöscht';
 });
@@ -1326,7 +1372,7 @@ function frame() {
 
   /* Tageszeit folgt dem Stapel */
   if (!over) dayMax = Math.max(dayMax, 0.06 + 0.84 * (placed / Math.max(1, placed + remaining)));
-  const target = over ? 1 : dayMax, dayMoving = Math.abs(target - uDay) > 0.002;
+  const target = over ? 1 : mode === 'zen' ? ZEN_U[zenDay] : dayMax, dayMoving = Math.abs(target - uDay) > 0.002;
   uDay += (target - uDay) * (RM ? 1 : Math.min(1, dt * 0.7));
   /* Schatten nur neu berechnen, wenn sich etwas Sichtbares ändert, sonst in jedem dritten Bild */
   if (anims.length || dayMoving || fc++ % 3 === 0) renderer.shadowMap.needsUpdate = true;
@@ -1374,9 +1420,10 @@ function start(data) {
   if (data && Array.isArray(data.tiles) && data.tiles.length) {
     for (const t of data.tiles) addTile(t.q, t.r, t);
     queue = (data.queue || []).map(t => ({ type: t.type, opt: t.opt, seed: t.seed }));
-    remaining = data.remaining | 0; score = data.score | 0; placed = data.placed | 0; over = !!data.over;
-    mode = data.mode === 'daily' ? 'daily' : 'free'; quests = Array.isArray(data.quests) ? data.quests : []; questsDone = data.questsDone | 0; tileSt.s = data.ts | 0; questSt.s = data.qs | 0;
-    while (quests.length < 2) quests.push(genQuest());
+    remaining = data.mode === 'zen' ? Infinity : data.remaining | 0; score = data.score | 0; placed = data.placed | 0; over = !!data.over;
+    mode = MODES[data.mode] ? data.mode : 'free'; zenType = TYPES[data.zenType] ? data.zenType : 'wald'; zenDay = (data.zenDay | 0) % 4; quests = Array.isArray(data.quests) ? data.quests : []; questsDone = data.questsDone | 0; tileSt.s = data.ts | 0; questSt.s = data.qs | 0;
+    while (quests.length < cfg().quests) quests.push(genQuest());
+    $('hint').textContent = cfg().hint || HINT;
     fill(); refreshFrontier(); hud(); showPreview(over ? null : queue[0]);
     if (over) { renderEnd(false); controls.autoRotate = !RM; }
     $('hint').hidden = placed > 0 || over;
@@ -1387,6 +1434,6 @@ function start(data) {
   requestAnimationFrame(frame);
 }
 const hot = window.claude && window.claude.hot;
-if (hot && hot.snapshot) hot.snapshot(() => demo ? {} : ({ tiles: tiles.map(({ q, r, type, opt, seed }) => ({ q, r, type, opt, seed })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s }));
+if (hot && hot.snapshot) hot.snapshot(() => demo ? {} : ({ tiles: tiles.map(({ q, r, type, opt, seed }) => ({ q, r, type, opt, seed })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s, zenType, zenDay }));
 if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 })();

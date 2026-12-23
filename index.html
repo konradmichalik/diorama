@@ -100,7 +100,7 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
 <div class="hud">
   <div>
     <div class="left">
-      <div class="marke"><div><small>Punkte</small><output id="score" aria-label="Punkte">0</output></div></div>
+      <div class="marke"><div><small id="scoreLbl">Punkte</small><output id="score" aria-label="Punkte">0</output></div></div>
       <div class="bogen" role="group" aria-label="Kachelstapel und Tageszeit">
         <svg viewBox="0 0 120 66" aria-hidden="true">
           <path d="M10 58 A50 50 0 0 1 110 58" fill="none" stroke="rgba(20,50,59,.3)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 7"/>
@@ -126,6 +126,11 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
 .menu button:hover{background:#fff;border-color:rgba(20,50,59,.4)}
 .menu small{font-weight:400;font-size:12px;color:var(--ink-soft)}
 .menu p{margin:4px 6px;font-size:12px;line-height:1.4;color:var(--ink-soft)}
+.modes{display:flex;flex-direction:column;gap:6px}
+.modeBtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:transparent;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-weight:600;font-size:15px;text-align:left;min-height:44px}
+.modeBtn:hover{background:#fff;border-color:rgba(20,50,59,.4)}
+.modeBtn small{font-weight:400;font-size:12px;line-height:1.3;color:var(--ink-soft)}
+[data-mode=zen] .gain{display:none}
 .settings{left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,calc(100% - 28px));max-height:calc(100% - 28px);overflow:auto;padding:18px 18px 16px;z-index:12}
 .settings h2{margin:0 0 10px;font:800 24px/1.1 var(--font-display)}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid var(--line)}
@@ -145,8 +150,7 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
 .btn.quiet:hover{background:#fff}
 </style>
 <div class="menu" id="menu" hidden>
-  <button id="fresh"><span id="freshLbl">Neue freie Insel</span><small>Zufällige Kacheln, eigener Bestwert</small></button>
-  <button id="daily"><span id="dailyLbl">Insel des Tages</span><small id="dailyInfo"></small></button>
+  <div class="modes" id="modeList"></div>
   <button id="openSettings"><span>Einstellungen</span><small>Musik, Geräusche, Grafik und Hilfen</small></button>
   <p id="statsText"></p>
 </div>
@@ -180,6 +184,12 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
 .next{display:flex;align-items:center;gap:6px;padding-left:10px}
 .chip{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--paper);white-space:nowrap}
 .chip i{width:11px;height:12px;clip-path:var(--hex);flex:none}
+.zenBar{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.zenTypes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.zt{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;background:var(--ink-2);border:1px solid rgba(251,248,238,.22);border-radius:12px;padding:6px 8px;font-size:14px;font-weight:600;color:var(--paper)}
+.zt i{width:11px;height:12px;clip-path:var(--hex);flex:none}
+.zt:hover{border-color:var(--sun)}
+.zt[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:var(--ink)}
 .hint{margin:9px 0 0;padding-top:8px;border-top:1px solid rgba(251,248,238,.16);font-size:13px;line-height:1.4;color:#D7E4E2}
 .done{text-align:center;padding:8px 0 4px}
 .done h2{margin:0;font:800 26px/1.15 var(--font-display);color:var(--sun);text-wrap:balance}
@@ -205,6 +215,10 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
       <span class="next" id="next">Danach <span id="afterList"><span class="chip"><i style="background:#3FA0CE"></i>Wasser</span></span></span>
     </div>
   </div>
+  <div class="zenBar" id="zenBar" hidden>
+    <div class="zenTypes" id="zenTypes" role="group" aria-label="Landschaft wählen"></div>
+    <button class="zt" id="zenDay">Tageszeit: Morgen</button>
+  </div>
   <p class="hint" id="hint">Tippe auf ein markiertes Feld, um die Kachel zu legen. Ziehen dreht die Insel. Felder mit ★ erfüllen einen Auftrag oder schließen eine Lücke und bringen Bonuskacheln.</p>
   <div class="done" id="done" hidden>
     <h2 id="doneTitle">Die Insel ist vollendet</h2>
@@ -212,7 +226,7 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
     <p id="doneMeta"></p>
     <div class="row">
       <button id="again">Neue Insel</button>
-      <button id="againDaily" class="quiet">Insel des Tages</button>
+      <button id="otherMode" class="quiet">Andere Spielart</button>
       <button id="share" class="quiet">Ergebnis kopieren</button>
     </div>
   </div>
@@ -221,7 +235,7 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
 <style>
 /* Intro: hinter der Karte baut sich eine Insel von selbst auf */
 .intro{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at center,rgba(20,50,59,.18),rgba(20,50,59,.62))}
-.introCard{width:min(470px,100%);max-height:100%;overflow:auto;background:var(--paper);border-radius:26px;padding:22px 22px 18px;text-align:center;box-shadow:0 8px 0 rgba(12,34,41,.55),0 24px 60px rgba(12,34,41,.4)}
+.introCard{width:min(470px,100%);max-height:100%;overflow:auto;background:var(--paper);border-radius:26px;padding:18px 20px 12px;text-align:center;box-shadow:0 8px 0 rgba(12,34,41,.55),0 24px 60px rgba(12,34,41,.4)}
 .kicker{margin:0;font:600 11px/1 var(--font-body);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft)}
 .logo{display:flex;justify-content:center;gap:3px;margin:12px 0 10px}
 .logo span{width:50px;height:56px;display:grid;place-items:center;clip-path:var(--hex);font:800 28px/1 var(--font-display);color:var(--ink);animation:fall .7s cubic-bezier(.3,1.5,.5,1) backwards}
@@ -234,19 +248,20 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
 .logo span:nth-child(7){background:#8CC069;animation-delay:.53s}
 @keyframes fall{from{opacity:0;transform:translateY(-70px) rotate(-14deg)}}
 .lead{margin:0 auto;max-width:34ch;font-size:16px;line-height:1.45;color:var(--ink);text-wrap:balance}
-.how{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.how{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .how li{background:#F1EDDD;border-radius:14px;padding:10px 8px 11px;font-size:12.5px;line-height:1.3;font-weight:500}
 .how svg{display:block;width:54px;height:44px;margin:0 auto 6px}
 .how .drop{animation:drop 2.4s ease-in infinite}
 @keyframes drop{0%{transform:translateY(-16px);opacity:0}18%{opacity:1}34%,100%{transform:none;opacity:1}}
 .how .pulse{animation:pulse 2.4s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
 @keyframes pulse{50%{transform:scale(1.25)}}
-.intro .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px}
+.intro .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
 .intro .btn{font-size:16px;padding:13px 24px}
 .intro .btn.go{background:var(--sun);border-color:var(--sun);color:var(--ink);font-weight:700;box-shadow:0 4px 0 #D9A52A}
 .intro .btn.go:hover{background:#FFDE85}
-.intro .btn small{display:block;font-size:11px;font-weight:400;opacity:.8}
-.textlink{margin-top:12px;background:none;border:0;font-size:14px;font-weight:600;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;min-height:36px}
+.more{margin:12px 0 6px;font:600 11px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+.modes.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));text-align:left}
+.textlink{margin-top:6px;background:none;border:0;font-size:14px;font-weight:600;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;min-height:36px}
 .textlink:hover{color:var(--ink)}
 @media (max-width:420px){.logo span{width:40px;height:45px;font-size:22px}.introCard{padding:18px 14px 14px}.how li{font-size:11.5px;padding:8px 5px}}
 </style>
@@ -262,8 +277,9 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
     </ol>
     <div class="row">
       <button class="btn go" id="introFree">Insel bauen</button>
-      <button class="btn quiet" id="introDaily">Insel des Tages<small id="introDailyInfo">Für alle dieselben Kacheln</small></button>
     </div>
+    <p class="more">Oder eine andere Spielart</p>
+    <div class="modes grid" id="introModes"></div>
     <button class="textlink" id="introSettings">Einstellungen</button>
   </div>
 </div>
