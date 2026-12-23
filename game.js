@@ -720,8 +720,8 @@ function makeEnv(r) {
 }
 let envMain = null;
 const sea = (() => {
-  const rand = rng(31), n = 90, im = new THREE.InstancedMesh(jitter(new THREE.SphereGeometry(1, 10, 8), 0.1, 13), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 }), n);
-  for (let i = 0; i < n; i++) { const a = rand() * TAU, d = 5 + rand() * 55, s = 3 + rand() * 6; im.setMatrixAt(i, m4(Math.cos(a) * d, -7 - rand() * 4, Math.sin(a) * d, s, s * (0.28 + rand() * 0.14), s * (0.7 + rand() * 0.4), rand() * TAU)); }
+  const rand = rng(31), n = 70, im = new THREE.InstancedMesh(jitter(new THREE.SphereGeometry(1, 12, 9), 0.1, 13), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, emissive: '#ffffff', emissiveIntensity: 0.3 }), n);
+  for (let i = 0; i < n; i++) { const a = rand() * TAU, d = 9 + rand() * 60, s = 4 + rand() * 7; im.setMatrixAt(i, m4(Math.cos(a) * d, -18 - rand() * 7, Math.sin(a) * d, s, s * (0.28 + rand() * 0.14), s * (0.7 + rand() * 0.4), rand() * TAU)); }
   im.frustumCulled = false; scene.add(im); return im;
 })();
 const motes = (() => {
@@ -754,7 +754,7 @@ function updateAtmosphere() {
   waterMat.envMapIntensity = 0.2 + 0.8 * day; winMat.envMapIntensity = 0.5 * day;
   glow.p.material.opacity = nightK * 0.9;
   motes.material.opacity = 0.5 * day; motes.position.set(isle.c.x, Math.sin(T * 0.3) * 0.12, isle.c.z); motes.rotation.y = T * 0.02; const k = isle.ext / 4; motes.scale.set(k, 1, k);
-  sea.position.set(isle.c.x, 0, isle.c.z); sea.rotation.y = T * 0.004;
+  sea.position.set(isle.c.x, 0, isle.c.z); sea.rotation.y = T * 0.004; sea.material.emissiveIntensity = 0.04 + 0.3 * day;
 }
 
 /* Vorschau der nächsten Kachel in der Ablage */
@@ -901,7 +901,7 @@ function measure() {
   let ext = 2; for (const p of pts) ext = Math.max(ext, Math.hypot(p[0] - x, p[1] - z) + 1);
   isle.c.set(x, -0.3, z); isle.ext = ext;
   const vf = camera.fov * Math.PI / 360;
-  isle.need = ext / (Math.tan(vf) * Math.min(1, camera.aspect)) * 1.22;
+  isle.need = ext / (Math.tan(vf) * Math.min(1, camera.aspect)) * 0.92;
   const s = ext + 1.5;
   Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s }); sun.shadow.camera.updateProjectionMatrix();
 }
@@ -909,8 +909,9 @@ function measure() {
 /* Markierungen der freien Felder und ihre Punktzahlen */
 const markGeo = new THREE.CylinderGeometry(R * 0.9, R * 0.9, 0.03, 6);
 const mm = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
-const MARK = { n: mm('#ffffff', 0.36), b: mm('#FFD978', 0.62), s: mm('#14323B', 0.6), o: mm('#ffffff', 0.13) };
+const MARK = { n: mm('#ffffff', 0.5), b: mm('#FFD978', 0.62), s: mm('#14323B', 0.6), o: mm('#ffffff', 0.13) };
 const marks = [], labels = [];
+const markEdges = new THREE.EdgesGeometry(markGeo, 40), markLine = new THREE.LineBasicMaterial({ color: '#14323B', transparent: true, opacity: 0.55, depthWrite: false });
 function refreshFrontier() {
   frontier = new Map();
   const rad = cfg().radius, full = mode === 'zen' && tiles.length >= ZEN_MAX;
@@ -932,7 +933,7 @@ function refreshFrontier() {
   let bestG = 0; for (const c of frontier.values()) bestG = Math.max(bestG, c.g);
   const cells = [...frontier.values()], box = $('labels'), ghosts = [];
   if (rad && !over) for (const [q, r] of shapeCells(rad)) { const k = key(q, r); if (!map.has(k) && !frontier.has(k)) ghosts.push([q, r]); }
-  while (marks.length < cells.length + ghosts.length) { const m = new THREE.Mesh(markGeo, MARK.n); m.renderOrder = 2; scene.add(m); marks.push(m); }
+  while (marks.length < cells.length + ghosts.length) { const m = new THREE.Mesh(markGeo, MARK.n); m.renderOrder = 2; m.add(new THREE.LineSegments(markEdges, markLine)); scene.add(m); marks.push(m); }
   while (labels.length < cells.length) { const el = document.createElement('div'); el.className = 'gain'; box.appendChild(el); labels.push({ el, x: 0, z: 0 }); }
   marks.forEach((m, i) => {
     const c = cells[i], gh = c ? null : ghosts[i - cells.length];
@@ -968,6 +969,7 @@ function newGame(m) {
   LIGHTS.forEach(l => { l.userData.free = true; });
   animated.blades.length = 0; animated.boats.length = 0; anims = []; setGlow(0);
   tiles = []; map = new Map(); queue = []; quests = []; questsDone = 0;
+  for (const e of [...($('labels').getElementsByClassName('pop') || [])]) e.remove();
   mode = MODES[m] ? m : 'free'; zenDay = 0; zenType = 'wald';
   const base = mode === 'daily' ? parseInt(today().replace(/-/g, ''), 10) : Math.floor(Math.random() * 2 ** 31);
   tileSt.s = Math.imul(base, 2654435761) | 0; questSt.s = Math.imul(base ^ 0x9E3779B9, 40503) | 0;
@@ -1328,7 +1330,9 @@ function resize() {
 /* Die Ablage verdeckt den unteren Rand: das Bild so verschieben, dass die Insel in der freien Fläche sitzt */
 function layoutView() {
   const w = canvas.clientWidth, h = canvas.clientHeight, th = +document.querySelector('.tray').offsetHeight || 150;
-  if (w > 0 && h > 0) camera.setViewOffset(w, h, 0, Math.round((th + 14 - 70) / 2), w, h);
+  if (!(w > 0 && h > 0)) return;
+  if (demo) camera.setViewOffset(w, h, w >= 900 ? -Math.round(w * 0.2) : 0, 0, w, h);
+  else camera.setViewOffset(w, h, 0, Math.round((th + 14 - 70) / 2), w, h);
 }
 addEventListener('resize', resize);
 function applySettings() {
