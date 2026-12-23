@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Diorama</title>
 <meta name="claude:search" content="Diorama ist ein ruhiges Legespiel in 3D. Man legt sechseckige Landschaftskacheln (Wald, Feld, Wasser, Wiese, Dorf, Berg) an eine schwebende Insel, sammelt Punkte für passende Nachbarn und erfüllt Aufträge, die neue Kacheln bringen. Es gibt eine freie Insel und eine Insel des Tages, ein Intro mit sich selbst aufbauender Insel und Einstellungen für Ton, Grafik und Hilfen. Die Insel ist eine detailreiche Miniaturwelt zum Drehen und Zoomen, der Tag vergeht mit dem Kachelstapel. Hex-Puzzle, Tile-Laying, Casual Game für Laptop, Tablet und Handy.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -253,6 +253,12 @@ body:has(#fail:not([hidden])) #loader{display:none}
 .settings.journal .jrList{overflow:visible;flex:none}
 @media (orientation:landscape) and (max-height:520px){.card{flex-direction:row}.card img{max-height:calc(100% - 20px);max-width:62%}.cardRow{flex-direction:column}}
 .done #doneName{margin:0 0 2px;font:600 11px/1.2 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--paper-soft)}
+.now #curReact{margin:3px 0 0;font-size:11.500px;line-height:1.3;color:var(--paper-soft)}
+.jrRecipe{display:flex;align-items:center;gap:5px;margin:0 0 4px!important;font:600 11.500px/1.2 var(--font-body)!important;font-style:normal!important;letter-spacing:.02em;color:#6F7C78!important}
+.jrRecipe i{width:10px;height:11px;clip-path:var(--hex);flex:none}
+.jrStamp{color:#fff!important}
+.jrList .locked .jrStamp{filter:saturate(.35) brightness(1.15);background-color:#D5CDB6}
+.jrList .locked .jrCard h3{font-size:15px}
 #update{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--paper);border-radius:999px;padding:6px 8px 6px 16px;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 4px 0 #0C2229,0 10px 24px rgba(20,50,59,.3)}
 #update button{border:0;border-radius:999px;min-height:36px;padding:6px 14px;font:inherit;cursor:pointer;background:var(--sun);color:var(--ink)}
 #update #updateLater{background:transparent;color:var(--paper);padding:6px 10px}
@@ -392,9 +398,11 @@ button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
 .btn.quiet:hover{background:#fff}
 </style>
 <div class="menu" id="menu" hidden>
-  <div class="modes" id="modeList"></div>
+  <button id="menuAgain"><span>Neue Insel</span><small id="menuAgainInfo"></small></button>
+  <button id="menuModes"><span>Spielart wählen</span><small>Insel des Tages, Jahreszeiten, Zen und mehr</small></button>
   <button id="openJournal"><span id="journeyLbl">Reisetagebuch</span><small>Deine Reise, Stationen und Entdeckungen</small></button>
   <button id="openPhoto"><span>Fotomodus</span><small>Die Insel ohne Anzeigen, als Postkarte zum Teilen</small></button>
+  <button id="openShare"><span>Diorama teilen</span><small>Bild, Link und QR-Code</small></button>
   <button id="openSettings"><span>Einstellungen</span><small>Musik, Geräusche, Grafik und Hilfen</small></button>
   <div class="codeBox">
     <p id="codeNote">Code dieser Insel: <b id="codeNow"></b> <button type="button" id="codeCopy">Teilen</button></p>
@@ -406,18 +414,25 @@ button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
 <div class="settings journal" id="journal" role="dialog" aria-labelledby="jrTitle" hidden>
   <header class="jrHead">
     <p class="jrKicker">Reisetagebuch</p>
-    <h2 id="jrTitle"><output id="jrPoints">0</output> <span>Punkte unterwegs</span></h2>
+    <h2 id="jrTitle"><output id="jrPoints">0</output> <span>von 17 Entdeckungen</span></h2>
     <p id="jrCount"></p>
     <div class="jrRoute" aria-hidden="true"><i id="jrFill"></i></div>
-    <p id="jrNext"></p>
   </header>
   <div class="jrScroll">
+    <section class="jrMap" aria-label="Reisekarte">
+      <div class="jrPan" id="jrPan"><div class="jrPanIn"><img id="jrPanImg" alt="Die Stationen der Reise als schwebender Pfad aus Kacheln"><div id="jrSpots"></div></div></div>
+      <div class="jrDetail" id="jrDetail">
+        <button type="button" class="jrArrow" id="jrPrev" aria-label="Vorige Station">‹</button>
+        <img id="jrStopImg" alt="" hidden>
+        <div class="jrStop"><p id="jrStopNo"></p><p class="jrRecipe" id="jrRecipe"></p><h3 id="jrStopName"></h3><p id="jrStopText"></p></div>
+        <button type="button" class="jrArrow" id="jrNextStop" aria-label="Nächste Station">›</button>
+      </div>
+    </section>
     <section class="jrGallery" aria-label="Meine Inseln">
       <h3>Meine Inseln</h3>
       <p id="jrIslesEmpty">Jede vollendete Insel wird hier als Bild aufbewahrt.</p>
       <div class="jrIsles" id="jrIsles"></div>
     </section>
-    <ol class="jrList" id="jrList"></ol>
   </div>
   <div class="foot"><button class="btn" id="jrClose">Schließen</button></div>
 </div>
@@ -427,6 +442,22 @@ button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
   <div class="cardRow"><button class="btn" id="cardShare">Teilen oder sichern</button><button class="btn quiet" id="cardClose">Schließen</button></div>
   <p id="cardNote" aria-live="polite"></p>
 </div>
+<div class="settings modesBox" id="modesBox" role="dialog" aria-labelledby="mbTitle" hidden>
+  <h2 id="mbTitle">Spielart wählen</h2>
+  <div class="modes" id="modeCards"></div>
+  <div class="foot"><button class="btn quiet" id="mbClose">Zurück</button></div>
+</div>
+<div class="share" id="shareBox" role="dialog" aria-labelledby="shareTitle" hidden>
+  <div class="shareCard">
+    <img id="shareImg" alt="Vorschau: Diorama mit schwebender Insel">
+    <div class="shareBody">
+      <div class="shareQr" id="shareQr"></div>
+      <div class="shareText"><h2 id="shareTitle">Diorama teilen</h2><p>Scannen, verschicken oder den Link kopieren. Gespielt wird direkt im Browser.</p><p id="shareUrl"></p></div>
+    </div>
+    <div class="shareRow"><button class="btn" id="shareGo">Teilen</button><button class="btn quiet" id="shareCopy">Link kopieren</button><button class="btn quiet" id="shareClose">Schließen</button></div>
+    <p id="shareMsg" aria-live="polite"></p>
+  </div>
+</div>
 <div class="find" id="find" role="dialog" aria-labelledby="findTitle" hidden>
   <div class="findCard">
     <div class="findRays" aria-hidden="true"></div>
@@ -434,7 +465,7 @@ button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
     <div class="findPics" id="findPics"></div>
     <h2 id="findTitle"></h2>
     <p id="findText"></p>
-    <p class="findNote">Ab jetzt auf deinen Inseln zu finden.</p>
+    <p class="findNote">Im Reisetagebuch festgehalten.</p>
     <button class="btn go" id="findNext">Weiter</button>
   </div>
 </div>
@@ -505,6 +536,7 @@ button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
       <small>Jetzt legen</small>
       <h2 id="curName">Wald</h2>
       <p id="curRule">+10 je Wald nebenan</p>
+      <p id="curReact"></p>
     </div>
     <div class="after" id="after">
       <button class="swap" id="swap">Tauschen<span id="swapChip"><span class="chip"><i style="background:#D9B24A"></i>Feld</span></span></button>
@@ -635,8 +667,8 @@ body{position:fixed;inset:0;width:100%;height:auto}
     <div class="row">
       <button class="btn go" id="introFree">Insel bauen</button>
     </div>
-    <div class="modes grid" id="introModes" aria-label="Andere Spielarten"></div>
-    <div class="introLinks"><button class="textlink" id="introJournal">Reisetagebuch</button><button class="textlink" id="introSettings">Einstellungen</button></div>
+    <div class="row second"><button class="btn quiet" id="introModesBtn">Spielart wählen</button></div>
+    <div class="introLinks"><button class="textlink" id="introJournal">Reisetagebuch</button><button class="textlink" id="introShare">Teilen</button><button class="textlink" id="introSettings">Einstellungen</button></div>
   </div>
 </div>
 <style>
@@ -716,11 +748,74 @@ body{position:fixed;inset:0;width:100%;height:auto}
   .modes.grid .mIcon{width:20px;height:23px}
 }
 </style>
+<style>
+/* Doppeltipp soll nichts vergrößern */
+*{touch-action:manipulation}
+*{touch-action:pan-x pan-y}
+/* Intro: zweite Zeile, Spielarten-Schirm */
+.intro .row.second{margin-top:8px}
+.intro .row.second .btn{width:100%;background:transparent;color:#F3EFE2;border-color:rgba(243,239,226,.28);font-size:15px;padding:11px 20px}
+.intro .row.second .btn:hover{background:rgba(243,239,226,.08)}
+.introLinks{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);gap:4px 14px;flex-wrap:nowrap}
+.introLinks .textlink{font-size:13px;white-space:nowrap}
+.modesBox .modes{gap:6px}
+.modesBox .modeBtn{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:13px;row-gap:1px;border:1px solid var(--line);border-radius:14px;padding:11px 13px;background:transparent;color:#F3EFE2}
+.modesBox .modeBtn:hover{background:rgba(243,239,226,.08);border-color:rgba(243,239,226,.3)}
+.modesBox .modeBtn .mName,.modesBox .modeBtn small{grid-column:2}
+.modesBox .modeBtn .mName{font-size:16px}
+.modesBox .mIcon{width:30px;height:34px;color:#E9C46A;filter:none}
+.modesBox .foot{justify-content:flex-start;border-top:0;padding-top:4px}
+@media (orientation:landscape) and (max-height:520px){.modesBox{width:min(680px,calc(100% - 24px))}.modesBox .modes{display:grid;grid-template-columns:1fr 1fr}}
+/* Reisekarte */
+.jrMap{background:#14323B}
+.jrPan{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.jrPan::-webkit-scrollbar{display:none}
+.jrPanIn{position:relative;width:max(100%,1050px);aspect-ratio:2000/600;background:radial-gradient(60% 90% at 18% 78%,rgba(255,255,255,.75),transparent 62%),radial-gradient(46% 70% at 52% 96%,rgba(255,255,255,.7),transparent 60%),radial-gradient(52% 80% at 86% 74%,rgba(255,255,255,.72),transparent 62%),linear-gradient(180deg,#8FC6E2,#CFE8F1 62%,#EEF6F4)}
+#jrPanImg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.jrSpot{position:absolute;width:30px;height:34px;margin:-17px 0 0 -15px;padding:0;border:0;background:rgba(20,50,59,.82);color:#F3EFE2;clip-path:var(--hex);font:800 15px/34px var(--font-display);cursor:pointer;transition:transform .18s}
+.jrSpot[aria-current=true]{background:#E9C46A;color:#14323B;transform:scale(1.25);z-index:1}
+.jrSpot.open,.jrSpot.open[aria-current=true]{width:64px;height:60px;margin:-38px 0 0 -32px;background:transparent;clip-path:none;transform:none}
+.jrSpot.open[aria-current=true]::before{content:"";position:absolute;left:50%;top:-16px;width:14px;height:14px;margin-left:-7px;background:#E9C46A;border:2px solid #14323B;border-radius:50% 50% 50% 0;rotate:-45deg;animation:jrPin 1.6s ease-in-out infinite}
+@keyframes jrPin{50%{translate:0 -5px}}
+@media (prefers-reduced-motion:reduce){.jrSpot.open[aria-current=true]::before{animation:none}}
+.jrDetail{display:grid;grid-template-columns:44px auto 1fr 44px;align-items:center;gap:10px;padding:12px 10px 14px;background:#FFFDF6;border-bottom:1px solid rgba(20,50,59,.1);min-height:128px}
+.jrArrow{width:44px;height:44px;border-radius:50%;border:1px solid rgba(20,50,59,.2);background:transparent;color:#14323B;font:400 26px/1 var(--font-display);cursor:pointer}
+.jrArrow:hover{background:#F1EBDA}
+#jrStopImg{width:112px;height:99px;object-fit:contain;border-radius:10px;border:4px solid #fff;background:linear-gradient(#CFE6F1,#EEF6F4);box-shadow:0 2px 0 rgba(20,50,59,.16),0 6px 14px rgba(20,50,59,.14);rotate:-2deg}
+#jrStopImg[hidden]{display:none}
+.jrDetail:not(.open) .jrStop{grid-column:2 / 4}
+.jrStop p{margin:0}
+#jrStopNo{font:700 10.500px/1.2 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:#8A6A1E;margin-bottom:5px}
+.jrStop h3{margin:2px 0 4px;font:800 21px/1.15 var(--font-display);color:#14323B}
+.jrDetail:not(.open) h3{color:#8A8370}
+#jrStopText{font-size:14px;line-height:1.45;color:#3E5A61;font-style:italic}
+.jrDetail:not(.open) #jrStopText{font-style:normal;color:#6F7C78}
+@media (max-width:460px){.jrDetail{grid-template-columns:38px 1fr 38px;row-gap:8px}.jrArrow{width:38px;height:38px}#jrStopImg{grid-column:2;justify-self:center;grid-row:1}.jrStop,.jrDetail:not(.open) .jrStop{grid-column:1 / -1;grid-row:2;padding:0 6px}.jrDetail:not(.open) .jrStop{grid-row:1;grid-column:2}#jrPrev{grid-row:1;grid-column:1}#jrNextStop{grid-row:1;grid-column:3}.jrPanIn{width:max(100%,860px)}}
+/* Teilen */
+.share{position:absolute;inset:0;z-index:32;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(12,34,41,.66)}
+.share[hidden]{display:none}
+.shareCard{width:min(460px,100%);max-height:100%;overflow:auto;background:rgba(16,40,48,.96);border:1px solid rgba(243,239,226,.12);border-radius:22px;padding:12px 12px 14px;color:#F3EFE2;box-shadow:0 24px 60px rgba(8,24,30,.5)}
+.share.show .shareCard{animation:findIn .6s cubic-bezier(.2,.9,.25,1.1) both}
+#shareImg{display:block;width:100%;aspect-ratio:1200/630;object-fit:cover;border-radius:14px;background:#24596A}
+.shareBody{display:flex;align-items:center;gap:14px;padding:14px 6px 6px}
+.shareQr{flex:none;width:104px}
+.shareQr svg{display:block;width:100%;height:auto;border-radius:8px}
+.shareText h2{margin:0 0 4px;font:700 22px/1.15 var(--font-display)}
+.shareText p{margin:0;font-size:13.500px;line-height:1.45;color:#A9BDBB}
+.shareText #shareUrl{margin-top:6px;font:600 13px/1.3 ui-monospace,Menlo,monospace;color:#E9C46A;word-break:break-all}
+.shareRow{display:flex;flex-wrap:wrap;gap:8px;padding:8px 6px 0}
+.shareRow .btn{flex:1 1 auto;background:#E9C46A;border-color:#E9C46A;color:#14323B;font-weight:700}
+.shareRow .btn.quiet{background:transparent;color:#F3EFE2;border-color:rgba(243,239,226,.3);font-weight:600}
+.shareRow .btn.quiet:hover{background:rgba(243,239,226,.08)}
+#shareMsg{margin:8px 6px 0;min-height:1.2em;font-size:13px;color:#C9D8D6}
+#shareMsg:empty{display:none}
+@media (orientation:landscape) and (max-height:520px){.shareCard{width:min(640px,100%);display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:center}#shareImg{grid-row:1 / span 2}.shareRow,#shareMsg{grid-column:2}.jrDetail{min-height:0;padding:8px}.jrPanIn{width:max(100%,820px)}}
+</style>
 <p class="sr" id="say" aria-live="polite" aria-atomic="true"></p>
 
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="game.js?v=5a361dd2"></script>
+<script src="game.js?v=1b1c7ed4"></script>
 </body>
 </html>
