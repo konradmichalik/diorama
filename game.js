@@ -632,6 +632,56 @@ function addSway(material, code, id) {
 M.sway = M.plain.clone();
 addSway(M.sway, '  float swA = (position.y + 0.09) * 0.2;', 'blade');
 addSway(M.needle, '  float swA = instanceMatrix[3].y * 0.04 / max(length(instanceMatrix[0].xyz), 0.001);', 'tree');
+/* ---------- Jahreszeiten im Material: Schnee liegt auf allem, was nach oben zeigt, Laub färbt sich Baum für Baum, im Frühling blühen die Kronen.
+   Der Wechsel läuft als Welle vom Inselmittelpunkt nach außen. Alles rechnet die Grafikkarte, es kostet keine zusätzlichen Zeichenaufrufe. ---------- */
+const SEA = { old: { value: new THREE.Vector4() }, now: { value: new THREE.Vector4() }, front: { value: new THREE.Vector3(0, 0, 1e4) } }; // x Schnee, y Herbst, z Frühling, w Sommer
+function addSeason(material, kind) {
+  const prev = material.onBeforeCompile, prevKey = material.customProgramCacheKey ? material.customProgramCacheKey() : '';
+  material.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    sh.uniforms.uSeaOld = SEA.old; sh.uniforms.uSeaNow = SEA.now; sh.uniforms.uSeaF = SEA.front; sh.uniforms.uSeaK = { value: kind };
+    sh.vertexShader = 'varying vec3 vSeaP;\nvarying float vSeaS;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', `
+  vec4 seaP = vec4(transformed, 1.0); float seaS = 0.5;
+#ifdef USE_INSTANCING
+  seaP = instanceMatrix * seaP;
+  vec4 seaO = modelMatrix * vec4(instanceMatrix[3].xyz, 1.0);
+  seaS = fract(sin(dot(floor(seaO.xz * 2.6), vec2(12.9898, 78.233))) * 43758.5453);
+#endif
+  vSeaP = (modelMatrix * seaP).xyz; vSeaS = seaS;
+#include <worldpos_vertex>`);
+    sh.fragmentShader = 'uniform vec4 uSeaOld;\nuniform vec4 uSeaNow;\nuniform vec3 uSeaF;\nuniform float uSeaK;\nvarying vec3 vSeaP;\nvarying float vSeaS;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  {
+    float seaD = distance(vSeaP.xz, uSeaF.xy) + sin(vSeaP.x * 5.0 + vSeaP.z * 3.7) * 0.14;
+    vec4 sea = mix(uSeaOld, uSeaNow, 1.0 - smoothstep(uSeaF.z - 1.2, uSeaF.z, seaD));
+    vec3 c0 = diffuseColor.rgb; float lum = dot(c0, vec3(0.3, 0.59, 0.11));
+    float up = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+    float dots = step(0.5, fract(sin(dot(floor(vSeaP * 34.0), vec3(12.9, 78.2, 37.7))) * 43758.5));
+    if (uSeaK < 0.5) { /* Häuser, Holz, Fels: nur Schnee */ }
+    else if (uSeaK < 1.5) { // Laubkronen
+      vec3 au = vSeaS < 0.38 ? vec3(0.95, 0.7, 0.16) : vSeaS < 0.74 ? vec3(0.88, 0.43, 0.12) : vec3(0.7, 0.2, 0.13);
+      c0 = mix(c0, au * (0.5 + lum * 1.1), sea.y * 0.94);
+      vec3 bl = vSeaS < 0.4 ? vec3(1.0, 0.7, 0.82) : vSeaS < 0.62 ? vec3(1.0, 0.97, 0.95) : c0 * vec3(0.9, 1.14, 0.84);
+      c0 = mix(c0, mix(c0 * vec3(0.92, 1.12, 0.86), bl, vSeaS < 0.62 ? 0.35 + 0.6 * dots : 1.0), sea.z);
+      c0 = mix(c0, c0 * vec3(0.9, 0.98, 0.8), sea.w);
+    } else if (uSeaK < 2.5) { // Nadelbäume bleiben grün
+      c0 = mix(c0, c0 * vec3(1.02, 0.93, 0.78), sea.y); c0 = mix(c0, c0 * vec3(0.95, 1.1, 0.92), sea.z);
+    } else if (uSeaK < 3.5) { // Grasnarbe
+      c0 = mix(c0, vec3(0.78, 0.63, 0.25) * (0.55 + lum * 0.95), sea.y * 0.62); c0 = mix(c0, c0 * vec3(0.9, 1.12, 0.88), sea.z); c0 = mix(c0, c0 * vec3(1.14, 1.04, 0.72), sea.w);
+    } else if (uSeaK < 4.5) { // Halme, Blumen, Korn: verschwinden im Winter fast unter dem Schnee
+      c0 = mix(c0, c0 * vec3(1.28, 0.98, 0.58), sea.y); c0 = mix(c0, c0 * vec3(0.95, 1.1, 0.95), sea.z); c0 = mix(c0, c0 * vec3(1.12, 1.04, 0.8), sea.w);
+      c0 = mix(c0, vec3(0.93, 0.96, 1.0), sea.x * 0.82);
+    }
+    float lo = uSeaK > 4.5 ? 0.02 : uSeaK > 1.5 && uSeaK < 2.5 ? 0.2 : uSeaK > 0.5 && uSeaK < 1.5 ? 0.12 : 0.32;
+    float snow = uSeaK > 3.5 && uSeaK < 4.5 ? 0.0 : smoothstep(lo, lo + (uSeaK > 1.5 && uSeaK < 2.5 ? 0.6 : 0.4), up) * sea.x * (uSeaK > 1.5 && uSeaK < 2.5 ? 0.82 : 1.0);
+    diffuseColor.rgb = mix(c0, vec3(0.95, 0.975, 1.0), snow);
+  }`);
+  };
+  material.customProgramCacheKey = () => 'sea-' + kind + '-' + prevKey;
+}
+{
+  const kinds = { blob: 1, needle: 2, cap: 3, sway: 4, peak: 5, rockFacet: 5, stone: 5 }, skip = { cloud: 1, waterBody: 1, sail: 1, lily: 1, ao: 1, soil: 1, under: 1, rockUnder: 1 };
+  for (const k in M) if (M[k].isMeshStandardMaterial && !skip[k]) addSeason(M[k], kinds[k] || 0);
+}
 /* weiche Kontaktschatten unter Bäumen und Häusern */
 function radialCanvas(n, stops) {
   const cv = document.createElement('canvas'); cv.width = cv.height = n;
@@ -1099,7 +1149,7 @@ function updateAtmosphere() {
   const day = 1 - nightK;
   waterMat.envMapIntensity = 0.2 + 0.8 * day; winMat.envMapIntensity = 0.5 * day;
   glow.p.material.opacity = nightK * 0.9;
-  motes.material.opacity = Math.max(0.5 * day, 0.95 * lookNow.snow); motes.material.size = 0.03 + 0.045 * lookNow.snow; motes.position.set(isle.c.x, Math.sin(T * 0.3) * 0.12, isle.c.z); motes.rotation.y = T * 0.02; const k = isle.ext / 4; motes.scale.set(k, 1, k);
+  motes.material.opacity = Math.max(0.5 * day, 0.95 * lookNow.snow, 0.9 * lookNow.leaves); motes.material.size = 0.03 + 0.045 * lookNow.snow + 0.04 * lookNow.leaves; motes.material.color.setRGB(1 - 0.1 * lookNow.leaves, 0.965 - 0.42 * lookNow.leaves, 0.86 - 0.68 * lookNow.leaves); // im Herbst treibt Laub, im Winter Schnee motes.position.set(isle.c.x, Math.sin(T * 0.3) * 0.12, isle.c.z); motes.rotation.y = T * 0.02; const k = isle.ext / 4; motes.scale.set(k, 1, k);
   skyU.cloudCol.value.setRGB(0.2 + 0.78 * day, 0.24 + 0.74 * day, 0.36 + 0.62 * day); skyU.uT.value = T; skyU.uClouds.value = !sea.visible ? 0 : quality.level >= 2 ? 2 : 1;
 }
 
@@ -1318,10 +1368,10 @@ const neighbours = (q, r) => DIRS.map(([a, b]) => map.get(key(q + a, r + b))).fi
 /* Jahreszeiten: alle SLEN Kacheln die nächste; jede verdoppelt eine Landschaft, der Winter friert das Wasser ein */
 const SLEN = 7;
 const SEASONS = [
-  { key: 'spring', name: 'Frühling', type: 'wiese', glyph: '✿', note: 'Wiesen zählen doppelt', look: { cap: [0.9, 1.12, 0.95], leaf: [1.2, 1.05, 1.12], sway: [0.95, 1.1, 0.95] } },
-  { key: 'summer', name: 'Sommer', type: 'feld', glyph: '☀\uFE0E', note: 'Felder zählen doppelt', look: { cap: [1.16, 1.04, 0.7], leaf: [0.93, 1, 0.85], sway: [1.12, 1.03, 0.8] } },
-  { key: 'autumn', name: 'Herbst', type: 'wald', glyph: '❦', note: 'Wälder zählen doppelt', look: { cap: [1.5, 0.95, 0.48], leaf: [1.7, 0.9, 0.45], needle: [1.15, 0.97, 0.75], sway: [1.45, 0.96, 0.55] } },
-  { key: 'winter', name: 'Winter', type: 'berg', glyph: '❄\uFE0E', note: 'Berge zählen doppelt, gefrorenes Wasser bringt jeder Kachel +5', look: { cap: [1.25, 1.3, 1.4], capE: 0.4, leaf: [1.05, 1.1, 1.2], leafE: 0.3, needle: [1, 1.05, 1.12], needleE: 0.14, sway: [1.1, 1.15, 1.25], swayE: 0.55, roofE: 0.32, peakE: 0.22, water: [0.72, 0.86, 0.92], rough: 0.45, snow: 1 } }
+  { key: 'spring', name: 'Frühling', type: 'wiese', glyph: '✿', note: 'Wiesen zählen doppelt', sea: [0, 0, 1, 0], look: {} },
+  { key: 'summer', name: 'Sommer', type: 'feld', glyph: '☀\uFE0E', note: 'Felder zählen doppelt', sea: [0, 0, 0, 1], look: {} },
+  { key: 'autumn', name: 'Herbst', type: 'wald', glyph: '❦', note: 'Wälder zählen doppelt', sea: [0, 1, 0, 0], look: { leaves: 1 } },
+  { key: 'winter', name: 'Winter', type: 'berg', glyph: '❄\uFE0E', note: 'Berge zählen doppelt, gefrorenes Wasser bringt jeder Kachel +5', sea: [1, 0, 0, 0], look: { water: [0.72, 0.86, 0.92], rough: 0.45, snow: 1 } }
 ];
 const seasonAt = n => mode === 'seasons' ? SEASONS[Math.floor(Math.max(0, n) / SLEN) % 4] : null;
 function gain(q, r, type) {
@@ -1329,22 +1379,27 @@ function gain(q, r, type) {
   if (S) { if (type === S.type) g *= 2; if (S.key === 'winter' && type !== 'wasser') g += 5 * neighbours(q, r).filter(n => n.type === 'wasser').length; }
   return g;
 }
-/* Das Aussehen der Jahreszeit: gemeinsame Materialien werden sanft umgefärbt, im Winter legt sich Schnee darüber */
-const LOOK0 = { cap: [1, 1, 1], capE: 0, leaf: [1, 1, 1], leafE: 0, needle: [1, 1, 1], needleE: 0, sway: [1, 1, 1], swayE: 0, roofE: 0, peakE: 0, water: [0.247, 0.627, 0.808], rough: 0.08, snow: 0 };
-const lookNow = JSON.parse(JSON.stringify(LOOK0)); let lookTo = LOOK0, lookBusy = false, shownSeason = null, toastAt = -1;
-function setSeason(S) { lookTo = Object.assign({}, LOOK0, S ? S.look : null); lookBusy = true; }
+/* Das Aussehen der Jahreszeit: Schnee, Laub und Blüten malt das Material (siehe addSeason), der Wechsel läuft als Welle über die Insel; Wasser und Flocken blenden weich über */
+const LOOK0 = { water: [0.247, 0.627, 0.808], rough: 0.24, snow: 0, leaves: 0 };
+/* Wasser: etwas rauer und mit flacheren Wellen, sonst zerfällt der Glanz von Mond und Sonne aus der Nähe in ein Raster heller Punkte */
+waterMat.roughness = LOOK0.rough; waterMat.normalScale.set(0.3, 0.3); waterTex.repeat.set(1.15, 1.15);
+const lookNow = JSON.parse(JSON.stringify(LOOK0)); let lookTo = LOOK0, lookBusy = false, shownSeason = null, toastAt = -1, seaRun = false;
+function setSeason(S, instant) {
+  lookTo = Object.assign({}, LOOK0, S ? S.look : null); lookBusy = true;
+  SEA.old.value.copy(SEA.now.value); SEA.now.value.fromArray(S ? S.sea : [0, 0, 0, 0]);
+  if (instant || RM) { SEA.front.value.z = 1e4; seaRun = false; } else { SEA.front.value.set(isle.c.x, isle.c.z, 0); seaRun = true; }
+  if (typeof renderer !== 'undefined') renderer.shadowMap.needsUpdate = true;
+}
 function stepLook(dt) {
+  if (seaRun) { const F = SEA.front.value; F.z += dt * Math.max(2.6, isle.ext * 0.75); if (F.z > isle.ext + 5) { F.z = 1e4; seaRun = false; } } // die Welle des Wechsels
   if (!lookBusy) return;
-  const k = Math.min(1, dt * 1.6); let far = 0;
+  const k = Math.min(1, dt * 1.1); let far = 0;
   for (const key in LOOK0) {
     const a = lookNow[key], b = lookTo[key];
     if (Array.isArray(a)) for (let i = 0; i < 3; i++) { a[i] += (b[i] - a[i]) * k; far = Math.max(far, Math.abs(b[i] - a[i])); }
     else { lookNow[key] = a + (b - a) * k; far = Math.max(far, Math.abs(b - lookNow[key])); }
   }
-  const L = lookNow, e = (m, v) => m.emissive.setRGB(v * 0.92, v * 0.96, v * 1.05);
-  M.cap.color.setRGB(...L.cap); e(M.cap, L.capE); M.blob.color.setRGB(...L.leaf); e(M.blob, L.leafE); M.needle.color.setRGB(...L.needle); e(M.needle, L.needleE);
-  M.sway.color.setRGB(...L.sway); e(M.sway, L.swayE); for (const r of [M.roofA, M.roofB, M.roofC, M.slate]) e(r, L.roofE); e(M.peak, L.peakE);
-  waterMat.color.setRGB(...L.water); waterMat.roughness = L.rough;
+  waterMat.color.setRGB(...lookNow.water); waterMat.roughness = lookNow.rough;
   if (far < 0.004) lookBusy = false;
 }
 function baseGain(q, r, type) {
@@ -1705,6 +1760,10 @@ $('introJournal').addEventListener('click', openJournal);
 $('openJournal').addEventListener('click', openJournal);
 $('trip').addEventListener('click', openJournal);
 /* ---------- Spielart wählen: ein eigener Schirm, vom Intro und aus dem Menü ---------- */
+/* Bilder fürs Tagebuch, für Aufträge und die Einladung zeigen die Landschaft immer ohne Jahreszeit, sonst bliebe etwa ein Winterbild im Zwischenspeicher */
+function seaPlain() { const o = SEA.old.value.clone(), n = SEA.now.value.clone(), f = SEA.front.value.clone(); SEA.old.value.set(0, 0, 0, 0); SEA.now.value.set(0, 0, 0, 0); SEA.front.value.z = 1e4; return () => { SEA.old.value.copy(o); SEA.now.value.copy(n); SEA.front.value.copy(f); }; }
+const plainly = f => (...a) => { const back = seaPlain(); try { return f(...a); } finally { back(); } };
+thumb = plainly(thumb); renderJourney = plainly(renderJourney); renderInvite = plainly(renderInvite);
 function openModes() {
   modeButtons($('modeCards'), (m, l) => { if (demo) { $('modesBox').hidden = true; endIntro(m); } else if (startMode(m, l)) $('modesBox').hidden = true; });
   menu.hidden = true; $('settings').hidden = true; $('modesBox').hidden = false; $('mbClose').focus();
@@ -2059,7 +2118,7 @@ function menuInfo() {
   $('menuAgainInfo').textContent = cfg().name;
   $('journeyLbl').textContent = journeyLabel();
   $('codeNow').textContent = islandCode(); $('codeNote').hidden = mode === 'zen' || demo; $('codeMsg').textContent = '';
-  $('statsText').textContent = `${stats.games} Inseln gebaut · ${stats.quests} Aufträge erfüllt` + (stats.streak ? ` · Tagesserie ${stats.streak}` : '');
+  $('statsText').textContent = `${stats.games} ${stats.games === 1 ? 'Insel' : 'Inseln'} gebaut · ${stats.quests} ${stats.quests === 1 ? 'Auftrag' : 'Aufträge'} erfüllt` + (stats.streak ? ` · Tagesserie ${stats.streak}` : '');
 }
 const shareLink = () => VERSION === 'dev' ? islandCode() : location.origin + location.pathname + '?insel=' + islandCode();
 $('codeCopy').addEventListener('click', () => { const msg = $('codeMsg'); try { navigator.clipboard.writeText(shareLink()).then(() => { msg.textContent = VERSION === 'dev' ? 'Code kopiert.' : 'Link kopiert.'; }, () => { msg.textContent = 'Kopieren nicht möglich.'; }); } catch (e) { msg.textContent = 'Kopieren nicht möglich.'; } });
@@ -2076,7 +2135,7 @@ function startMode(m, lbl) {
   if (placed > 0 && !over && !(armed.id === m && performance.now() - armed.t < 3000)) { armed = { id: m, t: performance.now() }; lbl.textContent = 'Laufende Insel verwerfen?'; setTimeout(() => { lbl.textContent = MODES[m].name; }, 3000); return false; }
   armed = { id: '', t: 0 }; menu.hidden = true; newGame(m); startMusic(); return true;
 }
-$('otherMode').addEventListener('click', () => { menu.hidden = false; menuInfo(); });
+$('otherMode').addEventListener('click', () => openModes());
 $('share').addEventListener('click', ev => {
   const b = ev.currentTarget, text = `Diorama · ${cfg().name}${mode === 'daily' ? ' ' + today() : ''}: ${score} Punkte, ${placed} Kacheln, ${questsDone} Aufträge` + (mode === 'zen' ? '' : `. Spiel dieselbe Insel: ${shareLink()}`);
   try { navigator.clipboard.writeText(text).then(() => { b.textContent = 'Kopiert'; }, () => { b.textContent = 'Kopieren nicht möglich'; }); } catch (e) { b.textContent = 'Kopieren nicht möglich'; }
@@ -2163,7 +2222,7 @@ function dbgReport() {
   const st = dbgStats(), L = [];
   L.push('Diorama Leistungsprotokoll, Laufzeit ' + dbgTime());
   L.push('Grafikkarte: ' + (dbg.gpu || 'unbekannt'));
-  L.push('Bildschirm: ' + screen.width + '×' + screen.height + ', Seite ' + Math.round(document.body.getBoundingClientRect().height) + ' hoch' + (navigator.standalone ? ', Home-Screen-App' : '') + (document.body.classList.contains('tall') ? ', Höhe korrigiert' : ''));
+  L.push('Bildschirm: ' + screen.width + '×' + screen.height + ', Seite ' + Math.round(document.body.getBoundingClientRect().height) + ' hoch' + (navigator.standalone ? ', Home-Screen-App' : '') + ', Fenster ' + innerHeight + ', Wurzel ' + document.documentElement.clientHeight);
   L.push('Fenster: ' + innerWidth + '×' + innerHeight + ', Gerätefaktor ' + devicePixelRatio + ', Zeichenfläche ' + canvas.width + '×' + canvas.height + (small ? ', kleine/Touch-Geräteklasse' : ''));
   L.push('Einstellungen: Stufe ' + tierLabel() + ', 30er-Grenze ' + (settings.cap30 ? 'an' : 'aus') + ', Unschärfe ' + (settings.tilt ? 'an' : 'aus') + ', Drehung ' + (settings.spin ? 'an' : 'aus'));
   L.push('Letzte ' + dbg.n + ' Bilder: ' + Math.round(st.fps) + ' Bilder/s, Bildzeit Median ' + st.med.toFixed(1) + ' ms, 95 % ' + st.p95.toFixed(1) + ' ms, schwächstes 1 % ' + Math.round(st.low) + ' Bilder/s, Rechenzeit ' + st.js.toFixed(1) + ' ms');
@@ -2246,21 +2305,12 @@ function layoutView() {
   else if (flat && r && r.left > w * 0.4) camera.setViewOffset(w, h, Math.round((w - r.left - 200) / 2), -8, w, h); // Querformat: die Ablage steht rechts, die Insel rückt nach links
   else camera.setViewOffset(w, h, 0, Math.round((th + 14 - 70) / 2), w, h);
 }
-/* Home-Screen-App auf iPhone und iPad: fehlt unten ein Streifen von der Höhe der Statusleiste, die Seite auf die echte Bildschirmhöhe ziehen */
-function fitScreen() {
-  const alone = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
-  if (!alone || !window.screen) return;
-  const land = innerWidth > innerHeight, sw = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), sh = land ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
-  const full = Math.abs(innerWidth - sw) < 2, gap = sh - document.body.getBoundingClientRect().height; // nur im Vollbild, nicht in geteilter Ansicht
-  if (full && (gap > 1 || document.body.classList.contains('tall'))) { document.body.style.setProperty('--app-h', sh + 'px'); document.body.classList.add('tall'); }
-  else if (!full) document.body.classList.remove('tall');
-}
-fitScreen(); try { resize(); } catch (e) {}
-addEventListener('resize', () => { fitScreen(); setTimeout(() => { fitScreen(); resize(); }, 350); });
+/* Home-Screen-App auf iPhone und iPad: die Wurzel bekommt volle Bildschirmhöhe (siehe Stilregel html.alone), danach neu vermessen */
+if (navigator.standalone === true) { document.documentElement.classList.add('alone'); for (const ms of [0, 300, 1200]) setTimeout(() => { try { resize(); } catch (e) {} }, ms); }
 addEventListener('resize', resize);
 /* iPhone und iPad vergrößern die Seite bei Spreizgeste und Doppelklick: hier unerwünscht, gezoomt wird die Insel */
 for (const type of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(type, ev => ev.preventDefault(), { passive: false });
-addEventListener('orientationchange', () => setTimeout(() => { fitScreen(); resize(); }, 250));
+addEventListener('orientationchange', () => setTimeout(resize, 250));
 if (window.visualViewport) visualViewport.addEventListener('resize', resize);
 let appliedQuality = null;
 function applySettings() {
@@ -2506,7 +2556,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '10ba1e9d';
+const VERSION = '4e5e34ee';
 const snap = () => ({ tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s, zenType, zenDay, bag, lastTypes, runBase, shared });
 let newBuild = '';
 function checkUpdate(manual) {

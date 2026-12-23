@@ -620,9 +620,10 @@ button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
 /* Web-App auf dem Home-Bildschirm: die Seite füllt den ganzen Bildschirm, sonst bleibt unten ein Streifen */
 html{height:100%;background:#14323B}
 body{position:fixed;inset:0;width:100%;height:auto}
-/* Als Home-Screen-App meldet iPadOS die feste Fläche um die Statusleiste zu kurz: dort die volle Bildschirmhöhe nehmen */
-@media (display-mode:standalone){body{bottom:auto;height:100vh}}
-body.tall{bottom:auto;height:var(--app-h)}
+/* Home-Screen-App auf iPhone und iPad (WebKit-Fehler 301108): mit viewport-fit=cover und durchscheinender Statusleiste ist die Seitenfläche um die Statusleiste zu kurz,
+   solange das Dokument nicht höher ist als sie. Ein Wurzelelement in voller Bildschirmhöhe (100lvh) lässt iOS die Fläche auf den ganzen Bildschirm wachsen; die fest verankerte Seite folgt dann von selbst. */
+@media (display-mode:standalone){html{height:100lvh;min-height:100lvh;overflow:hidden}}
+html.alone{height:100vh;height:100lvh;min-height:100lvh;overflow:hidden}
 .hud{left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}
 .quests{left:max(14px,env(safe-area-inset-left))}
 .tray{bottom:max(14px,env(safe-area-inset-bottom))}
@@ -686,7 +687,10 @@ body.tall{bottom:auto;height:var(--app-h)}
 /* ---------- Ruhige Oberfläche: dunkles Glas über der Landschaft, eine Akzentfarbe, feine Linien ---------- */
 .menu,.settings:not(.journal),.introCard{--ink:#F3EFE2;--ink-soft:#A9BDBB;--line:rgba(243,239,226,.14);--paper:#14323B;background:rgba(16,40,48,.78);-webkit-backdrop-filter:blur(16px) saturate(1.15);backdrop-filter:blur(16px) saturate(1.15);border:1px solid rgba(243,239,226,.12);color:#F3EFE2;box-shadow:0 24px 60px rgba(8,24,30,.45)}
 /* Unschärfe hinter Glas kostet über einem bewegten 3D-Bild viel: auf Telefonen und Tablets stattdessen dichteres Glas */
-@media (pointer:coarse),(max-width:820px){.menu,.settings:not(.journal),.introCard{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(16,40,48,.93)}}
+@media (pointer:coarse),(max-width:820px){.menu,.settings:not(.journal),.introCard{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(16,40,48,.93)}.menu,.settings:not(.journal){background:#12303A}}
+/* Dialoge liegen über allem und dunkeln Anzeigen, Aufträge und Ablage dahinter ab, statt sie durchscheinen zu lassen */
+.settings.settings.settings{z-index:24;box-shadow:0 0 0 200vmax rgba(10,28,34,.6),0 24px 60px rgba(8,24,30,.45)}
+.menu.menu.menu{z-index:22;box-shadow:0 0 0 200vmax rgba(10,28,34,.42),0 18px 44px rgba(8,24,30,.4)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.menu,.settings:not(.journal),.introCard{background:rgba(16,40,48,.94)}}
 .intro{background:linear-gradient(180deg,rgba(12,34,41,.1),rgba(12,34,41,.45))}
 @media (min-width:900px){.intro{background:linear-gradient(90deg,rgba(12,34,41,.55),rgba(12,34,41,.1) 55%,transparent)}}
@@ -835,6 +839,6 @@ body.tall{bottom:auto;height:var(--app-h)}
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="game.js?v=10ba1e9d"></script>
+<script src="game.js?v=4e5e34ee"></script>
 </body>
 </html>
