@@ -1234,8 +1234,91 @@ const REACTIONS = [
   { type: 'wasser', near: 'dorf', v: 1, name: 'Ententeich', text: 'Am Dorf wird das Wasser zum Teich. Kaum liegt es still, schnattert es schon am Ufer.' },
   { type: 'wasser', near: 'wald', v: 2, name: 'Insel im See', text: 'Am Wald liegt ein Fleck Land im Wasser, gerade groß genug für eine Tanne.' }
 ];
+/* ---------- Besondere Entdeckungen: sie hängen an Jahreszeit oder Nacht, also an Umständen, die nicht jede Partie bietet ---------- */
+function figure(cx, cz, x, y, z, hex, rand) { L.blob.push({ m: m4(cx + x, y + 0.045, cz + z, 0.026, 0.045, 0.023), c: shade(hex, rand, 0.1) }); L.blob.push({ m: m4(cx + x, y + 0.108, cz + z, 0.019, 0.02, 0.019), c: col('#F1C9A5') }); }
+function lantern(cx, cz, x, y, z, hex) { L.blob.push({ m: m4(cx + x, y, cz + z, 0.026, 0.032, 0.026), c: col(hex) }); W.main && addGlow(new THREE.Vector3(cx + x, y, cz + z)); }
+rare('wasser', 'eis', (g, P, cx, cz, rand) => { // Eisfischer
+  shore(cx, cz, rand, 4, 2, 0);
+  const a0 = rand() * TAU;
+  for (let i = 0; i < 3; i++) {
+    const [x, z] = turn(0.34, 0, a0 + i * 2.1);
+    add(new THREE.CylinderGeometry(0.055, 0.055, 0.004, 14), tint('#1F4E6B'), x, -0.107, z, g, false);
+    const [fx, fz] = turn(0.47, 0, a0 + i * 2.1 + 0.25); figure(cx, cz, fx, -0.11, fz, ['#C8402F', '#2F6B9A', '#E9C46A'][i], rand);
+    part('wood', P, fx, -0.1, fz + 0.03, 0.05, 0.02, 0.04);
+    const R = P.clone().multiply(m4((x + fx) / 2, -0.03, (z + fz) / 2, 1, 1, 1, -(a0 + i * 2.1 + 0.25) + Math.PI / 2, 0, 0.9)); part('timber', R, 0, 0, 0, 0.006, 0.16, 0.006);
+  }
+  const [hx, hz] = turn(0.12, 0, a0 + 4.6), H = P.clone().multiply(m4(hx, -0.11, hz, 1.6, 1.6, 1.6, a0));
+  part('wood', H, 0, 0.06, 0, 0.14, 0.12, 0.12); part('plain', H, 0, 0.135, 0, 0.17, 0.03, 0.15, 0, 0, 0, col('#B9503B')); part('timber', H, 0, 0.04, 0.062, 0.04, 0.08, 0.006);
+  part('wood', H, 0.14, 0.012, 0.02, 0.1, 0.012, 0.04, 0.4); lantern(cx, cz, hx, 0.02, hz + 0.1, '#F2A23C');
+});
+rare('feld', 'ernte', (g, P, cx, cz, rand) => { // Erntefest auf dem Stoppelfeld
+  const a = Math.floor(rand() * 3) * Math.PI / 3;
+  for (let zi = -0.8; zi <= 0.81; zi += 0.13) { const half = (Math.abs(zi) <= 0.5 ? 0.86 : 0.86 * (1 - Math.abs(zi)) / 0.5) * 0.93; if (half < 0.08) continue; const [rx, rz] = turn(0, zi, a); L.ridge.push({ m: m4(cx + rx, 0.008, cz + rz, half * 2, 1, 1.1, a), c: shade('#C9A24A', rand, 0.16) }); }
+  for (let i = 0; i < 5; i++) { const an = a + 0.5 + i * 1.26, b = add(new THREE.CylinderGeometry(0.065, 0.065, 0.095, 16), M.hay, Math.cos(an) * 0.6, 0.068, Math.sin(an) * 0.6, g); b.rotation.set(0, an, Math.PI / 2); }
+  const T = P.clone().multiply(m4(0, 0, 0, 1, 1, 1, a + 0.4));
+  part('woodLight', T, 0, 0.07, 0, 0.42, 0.014, 0.1); for (const sx of [-0.18, 0.18]) part('timber', T, sx, 0.035, 0, 0.014, 0.07, 0.08);
+  for (const sz of [-0.1, 0.1]) { part('wood', T, 0, 0.04, sz, 0.4, 0.012, 0.04); for (let k = 0; k < 3; k++) { const v = at(T, -0.13 + k * 0.13, 0, sz); figure(cx, cz, v.x - cx, 0.045, v.z - cz, ['#C8402F', '#2F6B9A', '#4E8F45', '#E9C46A', '#8E5BA6', '#D9772E'][k + (sz > 0 ? 3 : 0)], rand); } }
+  for (let k = 0; k < 5; k++) { const v = at(T, -0.16 + k * 0.08, 0.085, 0); L.blob.push({ m: m4(v.x, v.y, v.z, 0.014, 0.012, 0.014), c: col(k % 2 ? '#E0802E' : '#D8362C') }); }
+  for (let k = 0; k < 9; k++) { const [x, z] = randHex(rand, 0.75); if (Math.hypot(x, z) < 0.32) continue; const r = 0.03 + rand() * 0.016; L.blob.push({ m: m4(cx + x, r * 0.7, cz + z, r, r * 0.75, r), c: shade('#E0802E', rand, 0.18) }); }
+  const p1 = at(T, -0.34, 0, -0.26), p2 = at(T, 0.34, 0, -0.26);
+  for (const p of [p1, p2]) part('timber', P, p.x - cx, 0.15, p.z - cz, 0.012, 0.3, 0.012);
+  ['#D8362C', '#F2C94C', '#3F8FC8', '#F4F1E8', '#D8362C', '#F2C94C', '#3F8FC8'].forEach((hex, k) => { const t = (k + 0.5) / 7, sag = Math.sin(t * Math.PI) * 0.04; part('plain', P, p1.x - cx + (p2.x - p1.x) * t, 0.275 - sag, p1.z - cz + (p2.z - p1.z) * t, 0.03, 0.035, 0.004, -(a + 0.4), 0, 0, col(hex)); });
+});
+rare('wiese', 'bluete', (g, P, cx, cz, rand) => { // Kirschblüte
+  tufts(cx, cz, rand, 60, '#74B352');
+  const a0 = rand() * TAU;
+  for (let i = 0; i < 5; i++) {
+    const [x, z] = turn(i === 4 ? 0.05 : 0.5, 0, a0 + i * 1.57), s = 1.15 + rand() * 0.35; leafTree(cx + x, cz + z, s, rand);
+    for (let k = 0; k < 9; k++) { const b = rand() * TAU, r = (0.05 + rand() * 0.11) * s; L.blob.push({ m: m4(cx + x + Math.cos(b) * r, (0.27 + rand() * 0.2) * s, cz + z + Math.sin(b) * r, 0.05 * s, 0.045 * s, 0.05 * s, rand() * 3), c: shade(rand() < 0.7 ? '#F6B6CC' : '#FFF1F5', rand, 0.1) }); }
+    for (let k = 0; k < 14; k++) { const b = rand() * TAU, r = rand() * 0.24; L.flower.push({ m: m4(cx + x + Math.cos(b) * r, 0.012, cz + z + Math.sin(b) * r, 0.7, 0.5, 0.7), c: col(rand() < 0.7 ? '#F6B6CC' : '#FFFFFF') }); }
+  }
+  const [bx, bz] = turn(0.28, 0, a0 + 0.8); part('wood', P, bx, 0.045, bz, 0.2, 0.014, 0.06, a0); for (const s of [-0.07, 0.07]) { const [ox, oz] = turn(s, 0, -a0); part('timber', P, bx + ox, 0.02, bz + oz, 0.014, 0.04, 0.05, a0); }
+  scatter(cx, cz, rand, 1, 2, 0.28);
+});
+rare('wasser', 'bad', (g, P, cx, cz, rand) => { // Badestelle
+  shore(cx, cz, rand, 6, 2, 2);
+  const a0 = rand() * TAU, [sx, sz] = turn(0.5, 0, a0);
+  add(new THREE.CylinderGeometry(0.34, 0.37, 0.1, 18), M.path, sx, -0.07, sz, g);
+  const [ux, uz] = turn(0.56, 0.1, a0); add(new THREE.CylinderGeometry(0.006, 0.006, 0.2, 6), M.timber, ux, 0.08, uz, g);
+  const um = add(new THREE.ConeGeometry(0.13, 0.06, 10), tint('#D8362C'), ux, 0.2, uz, g); um.rotation.y = rand();
+  add(new THREE.ConeGeometry(0.07, 0.034, 10), tint('#F4F1E8'), ux, 0.216, uz, g);
+  for (const [tx, tz, hex] of [[0.44, -0.12, '#3F8FC8'], [0.62, -0.1, '#F2C94C']]) { const [x, z] = turn(tx, tz, a0); part('plain', P, x, -0.016, z, 0.06, 0.006, 0.12, -a0 + 0.3, 0, 0, col(hex)); }
+  const J = P.clone().multiply(m4(0, 0, 0, 1, 1, 1, -a0)); part('wood', J, 0.12, -0.07, 0, 0.36, 0.014, 0.09); for (const s of [0, 0.16, -0.04]) part('timber', J, 0.12 + s, -0.12, 0.04, 0.014, 0.1, 0.014);
+  const [rx, rz] = turn(-0.34, 0.1, a0); part('woodLight', P, rx, -0.095, rz, 0.2, 0.02, 0.2, a0); part('timber', P, rx, -0.02, rz, 0.008, 0.14, 0.008); part('plain', P, rx + 0.03, 0.03, rz, 0.06, 0.035, 0.004, 0, 0, 0, col('#D8362C'));
+  for (let i = 0; i < 4; i++) { const [x, z] = turn(-0.05 + rand() * 0.2, -0.3 + i * 0.2, a0); L.blob.push({ m: m4(cx + x, -0.1, cz + z, 0.016, 0.016, 0.016), c: col('#F1C9A5') }); }
+  const [fx, fz] = turn(0.4, 0.05, a0); figure(cx, cz, fx, -0.02, fz, '#2F9A7A', rand);
+});
+rare('dorf', 'laternen', (g, P, cx, cz, rand) => { // Laternenfest
+  VARIANTS.dorf[2][1](g, P, cx, cz, rand);
+  const tones = ['#F2A23C', '#E7503C', '#F6D365'], a0 = rand() * TAU, posts = [0, 1, 2, 3].map(i => turn(0.3, 0, a0 + i * TAU / 4));
+  for (const [x, z] of posts) part('timber', P, x, 0.13, z, 0.012, 0.26, 0.012);
+  posts.forEach(([x, z], i) => { const [x2, z2] = posts[(i + 1) % 4]; for (let k = 1; k <= 3; k++) { const t = k / 4; lantern(cx, cz, x + (x2 - x) * t, 0.24 - Math.sin(t * Math.PI) * 0.04, z + (z2 - z) * t, tones[(i + k) % 3]); } });
+});
+rare('wald', 'gluehen', (g, P, cx, cz, rand) => { // Glühwürmchenhain
+  VARIANTS.wald[1][1](g, P, cx, cz, rand);
+  for (let i = 0; i < 12; i++) { const [x, z] = randHex(rand, 0.8); W.main && addGlow(new THREE.Vector3(cx + x, 0.08 + rand() * 0.45, cz + z)); }
+  for (let i = 0; i < 9; i++) { const [x, z] = randHex(rand, 0.8); L.blob.push({ m: m4(cx + x, 0.03, cz + z, 0.018, 0.012, 0.018), c: col('#8FF0DA') }); L.blob.push({ m: m4(cx + x, 0.014, cz + z, 0.006, 0.014, 0.006), c: col('#E8F6F2') }); }
+});
+rare('berg', 'warte', (g, P, cx, cz, rand) => { // Sternwarte
+  const a = mountain(g, cx, cz, rand, [[-0.26, -0.34, 0.46, 1.15], [0.38, -0.38, 0.3, 0.6], [-0.58, 0.16, 0.2, 0.3]], 8, 4, [0.14, 0.36, 0.3]);
+  const [lx, lz] = turn(0.14, 0.36, a);
+  add(new THREE.CylinderGeometry(0.2, 0.22, 0.03, 16), M.plinth, lx, 0.015, lz, g);
+  add(new THREE.CylinderGeometry(0.12, 0.13, 0.15, 16), M.wall, lx, 0.1, lz, g);
+  add(new THREE.SphereGeometry(0.125, 16, 10, 0, TAU, 0, Math.PI / 2), tint('#E6ECEE'), lx, 0.175, lz, g);
+  const S = P.clone().multiply(m4(lx, 0.175, lz, 1, 1, 1, rand() * TAU)); part('timber', S, 0, 0.07, 0.06, 0.035, 0.14, 0.1, 0, -0.6, 0); part('wood', S, 0, 0.12, 0.12, 0.022, 0.022, 0.14, 0, -0.6, 0);
+  part('win', P, lx, 0.09, lz + 0.128, 0.04, 0.05, 0.008); W.main && addGlow(new THREE.Vector3(cx + lx, 0.1, cz + lz + 0.14));
+});
+RARES.push(
+  { special: true, type: 'wald', key: 'gluehen', name: 'Glühwürmchenhain', when: n => n.night && n.cnt.wald >= 2, how: 'Wald neben zwei Wäldern, bei Nacht', hint: 'Tief im Wald beginnt es zu leuchten, sobald die Sonne weg ist.', text: 'Nachts steigen zwischen den Stämmen kleine Lichter auf, und die Pilze leuchten zurück.' },
+  { special: true, type: 'wiese', key: 'bluete', name: 'Kirschblüte', when: n => n.season === 'spring' && n.has.wald, how: 'Wiese neben Wald, im Frühling', hint: 'Am Waldrand blüht es nur wenige Wochen im Jahr.', text: 'Für ein paar Wochen stehen die Bäume in Rosa, und der Boden darunter gleich mit.' },
+  { special: true, type: 'feld', key: 'ernte', name: 'Erntefest', when: n => n.season === 'autumn' && n.has.dorf, how: 'Feld neben Dorf, im Herbst', hint: 'Im Herbst wird am Dorfrand nicht mehr gesät, sondern gefeiert.', text: 'Das Korn ist drin, die Kürbisse liegen bereit, und auf dem Stoppelfeld steht eine lange Tafel.' },
+  { special: true, type: 'dorf', key: 'laternen', name: 'Laternenfest', when: n => n.night && n.has.dorf, how: 'Dorf neben Dorf, bei Nacht', hint: 'Wenn es dunkel wird, hängen Nachbardörfer Lichter zwischen die Häuser.', text: 'Zwischen den Häusern hängen bunte Laternen. Die Kinder dürfen heute länger aufbleiben.' },
+  { special: true, type: 'berg', key: 'warte', name: 'Sternwarte', when: n => n.night && n.has.wald, how: 'Berg neben Wald, bei Nacht', hint: 'Wer nachts über die Baumwipfel schaut, will den Himmel sehen.', text: 'Über dem Wald steht eine Kuppel mit einem Spalt. Wer hineinschaut, sieht weiter als bis zum Inselrand.' },
+  { special: true, type: 'wasser', key: 'eis', name: 'Eisfischer', when: n => n.season === 'winter' && n.has.dorf, how: 'Wasser neben Dorf, im Winter', hint: 'Wenn das Wasser trägt, holt das Dorf sein Abendessen von unten.', text: 'Drei Löcher im Eis, drei Hocker, eine Hütte zum Aufwärmen. Geredet wird wenig.' },
+  { special: true, type: 'wasser', key: 'bad', name: 'Badestelle', when: n => n.season === 'summer' && n.has.wiese, how: 'Wasser neben Wiese, im Sommer', hint: 'An heißen Tagen zieht es alle von der Wiese ins Wasser.', text: 'Ein Steg, ein Floß, ein Sonnenschirm. Wer zuerst am Floß ist, hat gewonnen.' }
+);
 for (const R of RARES) { R.v = RV[R.key]; R.rare = true; REACTIONS.push(R); }
-{ const order = ['wald', 'wiese', 'feld', 'dorf', 'berg', 'wasser']; REACTIONS.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type) || (a.rare ? 1 : 0) - (b.rare ? 1 : 0)); } // je Landschaft erst die einfachen, dann die seltenen
+{ const order = ['wald', 'wiese', 'feld', 'dorf', 'berg', 'wasser']; REACTIONS.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type) || (a.special ? 2 : a.rare ? 1 : 0) - (b.special ? 2 : b.rare ? 1 : 0)); } // je Landschaft erst die einfachen, dann die seltenen, zuletzt die besonderen
 const RBY = {}; for (const R of REACTIONS) { R.id = R.type + R.v; RBY[R.id] = R; }
 for (const type in VARIANTS) BUILD[type] = (g, P, cx, cz, rand, opt) => {
   if (opt && opt[0] === '#') return (VARIANTS[type][+opt.slice(1)] || VARIANTS[type][0])[1](g, P, cx, cz, rand);
@@ -1492,9 +1575,10 @@ function questHit(qu, type, g, nb, distinct, size) {
 const REACT = {}; for (const R of REACTIONS) (REACT[R.type] = REACT[R.type] || []).push(R);
 function variantFor(q, r, type, opt, seed) {
   if (opt) return 0;
-  const ns = neighbours(q, r), near = new Set(ns.map(n => n.type)), info = { has: {}, cnt: { wald: 0, wiese: 0, feld: 0, dorf: 0, berg: 0, wasser: 0 }, kinds: near.size };
+  const ns = neighbours(q, r), near = new Set(ns.map(n => n.type)), S = seasonAt(placed), info = { has: {}, cnt: { wald: 0, wiese: 0, feld: 0, dorf: 0, berg: 0, wasser: 0 }, kinds: near.size, season: S ? S.key : '', night: nightK > 0.55 };
   for (const n of ns) { info.has[n.type] = true; info.cnt[n.type]++; }
-  for (const R of REACT[type]) if (R.rare && R.when(info)) return R.v; // Seltenes geht vor
+  for (const R of REACT[type]) if (R.special && R.when(info)) return R.v; // Besonderes geht vor Seltenem, Seltenes vor Einfachem
+  for (const R of REACT[type]) if (R.rare && !R.special && R.when(info)) return R.v;
   for (const R of REACT[type]) if (!R.rare && near.has(R.near)) return R.v;
   return type === 'feld' && (seed & 1) ? 1 : 0;
 }
@@ -1526,7 +1610,7 @@ function discover(id, delay) {
   if (!stats.found) stats.found = {};
   if (stats.found[id]) return;
   stats.found[id] = 1; saveStats(); gameFinds.push(id);
-  celebrate(RBY[id].name, 'Neu im Reisetagebuch', delay, (RBY[id].rare ? 'Seltene Entdeckung · ' : 'Entdeckung · ') + recipe(RBY[id]), '✦');
+  celebrate(RBY[id].name, 'Neu im Reisetagebuch', delay, (RBY[id].special ? 'Besondere Entdeckung · ' : RBY[id].rare ? 'Seltene Entdeckung · ' : 'Entdeckung · ') + recipe(RBY[id]), '✦');
 }
 function addTile(q, r, item, animate) {
   const t = { q, r, type: item.type, opt: item.opt, seed: item.seed, v: item.v !== undefined && !item.opt ? item.v | 0 : variantFor(q, r, item.type, item.opt, item.seed) };
@@ -1726,11 +1810,11 @@ function place(q, r) {
   if (!laid.opt) discover(laid.type + laid.v, 1500);
   let turned = 0;
   for (const [da, db] of DIRS) {
-    const n = map.get(key(q + da, r + db)); if (!n || n.opt) continue;
+    const n = map.get(key(q + da, r + db)); if (!n || n.opt || (RBY[n.type + n.v] && RBY[n.type + n.v].special)) continue; // Besonderes bleibt, was es ist, auch wenn Jahreszeit oder Nacht vorüber sind
     const nv = variantFor(n.q, n.r, n.type, n.opt, n.seed); if (nv === n.v) continue;
     lastMove.transforms.push([n, n.v]); transformTile(n, nv, 0.45 + turned * 0.16);
     const [nx, nz] = pos(n.q, n.r), R = RBY[n.type + nv];
-    const bonus = R && R.rare ? 15 : 5;
+    const bonus = R && R.special ? 25 : R && R.rare ? 15 : 5;
     if (mode !== 'zen') score += bonus;
     if (R) { popup(nx, 0.75, nz, mode === 'zen' ? R.name : R.name + ' +' + bonus, true, 600 + turned * 160); discover(R.id, 1700 + turned * 900); }
     turned++;
@@ -1821,7 +1905,7 @@ const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F'
 const findImg = (t, i) => thumb('var', t + '#' + i);
 const isFound = R => !!(stats.found && stats.found[R.id]);
 const foundCount = () => REACTIONS.filter(isFound).length;
-const recipe = R => R.rare ? (isFound(R) ? R.how : 'Seltene Entdeckung') : `${TYPES[R.type].name} neben ${TYPES[R.near].name}`;
+const recipe = R => R.rare ? (isFound(R) ? R.how : R.special ? 'Besondere Entdeckung' : 'Seltene Entdeckung') : `${TYPES[R.type].name} neben ${TYPES[R.near].name}`;
 function renderTrip(from, animate) {
   const n = foundCount(), news = gameFinds.map(id => RBY[id]).filter(Boolean), fill = $('tripFill'), end = n / REACTIONS.length * 100, begin = (n - news.length) / REACTIONS.length * 100;
   $('tripText').textContent = `Entdeckungen: ${n} von ${REACTIONS.length}` + (news.length ? ` · neu: ${news.map(R => R.name).join(', ')}` : n < REACTIONS.length ? ' · leg Landschaften nebeneinander und sieh, was daraus wird' : ' · alles entdeckt');
@@ -1859,7 +1943,7 @@ function renderJourney() {
     clearWorld(thumbWorld);
     /* Ein Archipel statt einer Reihe: je Landschaft ein Inselchen aus drei Stationen, in einem Bogen aufgefädelt und unterschiedlich hoch schwebend */
     const groups = []; REACTIONS.forEach((R, i) => { const g = groups[groups.length - 1]; if (g && g.type === R.type) g.ids.push(i); else groups.push({ type: R.type, ids: [i] }); });
-    const local = [pos(0, 0), pos(1, 0), pos(0, 1), pos(1, -1), pos(-1, 1)], cells = [], step = 5.5;
+    const local = [pos(0, 0), pos(1, 0), pos(0, 1), pos(1, -1), pos(-1, 1), pos(-1, 0), pos(0, -1)], cells = [], step = 5.9;
     const isle = k => [k ? k * step : 1.6, Math.sin(k * 1.25 + 0.6) * 1.9, Math.cos(k * 1.9) * 0.45]; // x, z, Höhe
     groups.forEach((g, gi) => { const [ix, iz, iy] = isle(gi + 1), n = g.ids.length, mx = local.slice(0, n).reduce((a, c) => a + c[0], 0) / n, mz = local.slice(0, n).reduce((a, c) => a + c[1], 0) / n; g.ids.forEach((id, k) => { const [rx, rz] = turn(local[k][0] - mx, local[k][1] - mz, gi * Math.PI / 3); cells[id] = [ix + rx, iz + rz, iy]; }); });
     const h0 = isle(0), all = cells.concat([h0]), x0 = Math.min(...all.map(c => c[0])), x1 = Math.max(...all.map(c => c[0])), mx = (x0 + x1) / 2;
@@ -1877,7 +1961,7 @@ function renderJourney() {
     flush(thumbWorld);
     pv.w.root.visible = false; thumbWorld.root.visible = true;
     pv.r.setPixelRatio(1); pv.r.setSize(W, H, false); pv.cam.aspect = W / H; pv.cam.updateProjectionMatrix();
-    const dist = ((x1 - x0) / 2 + 2.5) / (Math.tan(pv.cam.fov * Math.PI / 360) * W / H);
+    const dist = ((x1 - x0) / 2 + 4) / (Math.tan(pv.cam.fov * Math.PI / 360) * W / H);
     pv.cam.position.set(0.1, 0.56, 0.82).normalize().multiplyScalar(dist); pv.cam.lookAt(0, -0.75, 0); pv.cam.updateMatrixWorld();
     if (envMain) { waterMat.envMap = pv.env; winMat.envMap = pv.env; }
     pv.r.render(pv.s, pv.cam);
@@ -1896,7 +1980,7 @@ function selectStop(i, scroll) {
   tripSel = (i + REACTIONS.length) % REACTIONS.length;
   const R = REACTIONS[tripSel], open = isFound(R), rc = $('jrRecipe');
   [...$('jrSpots').children].forEach((el, k) => el.setAttribute('aria-current', k === tripSel ? 'true' : 'false'));
-  rc.replaceChildren(); if (R.rare) rc.append('✦ ' + (open ? R.how : 'Selten')); else for (const [t, sep] of [[R.type, ' neben '], [R.near, '']]) { const d = document.createElement('i'); d.style.background = TYPES[t].dot; rc.append(d, TYPES[t].name + sep); }
+  rc.replaceChildren(); if (R.rare) rc.append('✦ ' + (open ? R.how : R.special ? 'Besonders' : 'Selten')); else for (const [t, sep] of [[R.type, ' neben '], [R.near, '']]) { const d = document.createElement('i'); d.style.background = TYPES[t].dot; rc.append(d, TYPES[t].name + sep); }
   $('jrStopNo').textContent = `Station ${tripSel + 1} von ${REACTIONS.length}`;
   $('jrStopName').textContent = open ? R.name : 'Noch unentdeckt';
   $('jrStopText').textContent = open ? R.text : R.rare ? R.hint : `Hier ist noch nacktes Land. Leg ${TYPES[R.type].name} und ${TYPES[R.near].name} nebeneinander und sieh, was daraus wird.`;
@@ -1907,7 +1991,7 @@ function selectStop(i, scroll) {
 }
 function openJournal() {
   const n = foundCount(), total = REACTIONS.length;
-  $('jrPoints').textContent = n; $('jrOf').textContent = `von ${total} Entdeckungen · ${REACTIONS.filter(R => R.rare && isFound(R)).length} von ${REACTIONS.filter(R => R.rare).length} seltenen`; $('jrCount').textContent = `${fmt(stats.journey || 0)} Punkte unterwegs · ${stats.games} ${stats.games === 1 ? 'Insel' : 'Inseln'} gebaut`;
+  $('jrPoints').textContent = n; $('jrOf').textContent = `von ${total} Entdeckungen · ${REACTIONS.filter(R => R.rare && isFound(R)).length} von ${REACTIONS.filter(R => R.rare).length} seltenen und besonderen`; $('jrCount').textContent = `${fmt(stats.journey || 0)} Punkte unterwegs · ${stats.games} ${stats.games === 1 ? 'Insel' : 'Inseln'} gebaut`;
   $('jrFill').style.width = n / total * 100 + '%';
   renderGallery();
   menu.hidden = true; $('settings').hidden = true; $('questInfo').hidden = true; $('journal').hidden = false; $('jrClose').focus();
@@ -1916,7 +2000,7 @@ function openJournal() {
   $('jrSpots').replaceChildren(...REACTIONS.map((R, i) => {
     const b = document.createElement('button'), s = m.spots[i] || [(i + 0.5) / total * 100, 50];
     b.type = 'button'; b.className = 'jrSpot' + (isFound(R) ? ' open' : ''); b.style.left = s[0] + '%'; b.style.top = s[1] + '%'; b.style.setProperty('--dot', TYPES[R.type].dot);
-    b.textContent = isFound(R) ? '' : R.rare ? '✦' : '?'; b.setAttribute('aria-label', (isFound(R) ? R.name : 'Unentdeckt') + ', ' + recipe(R)); b.addEventListener('click', () => selectStop(i, true)); return b;
+    b.textContent = isFound(R) ? '' : R.special ? '☾' : R.rare ? '✦' : '?'; b.setAttribute('aria-label', (isFound(R) ? R.name : 'Unentdeckt') + ', ' + recipe(R)); b.addEventListener('click', () => selectStop(i, true)); return b;
   }));
   const first = REACTIONS.findIndex(R => !isFound(R));
   selectStop(n && first > 0 ? first - 1 : 0, false);
@@ -2727,7 +2811,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = 'ac380ed8';
+const VERSION = '552365df';
 const snap = () => ({ tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s, zenType, zenDay, bag, lastTypes, runBase, shared });
 let newBuild = '';
 function checkUpdate(manual) {
