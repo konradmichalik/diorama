@@ -38,11 +38,10 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
 
 <style>
 #stage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
-.blur{position:absolute;left:0;right:0;height:26%;pointer-events:none;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.blur{display:none;position:absolute;left:0;right:0;height:26%;pointer-events:none;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .blur.top{top:0;-webkit-mask-image:linear-gradient(to bottom,#000,transparent);mask-image:linear-gradient(to bottom,#000,transparent)}
 .blur.bottom{bottom:0;-webkit-mask-image:linear-gradient(to top,#000,transparent);mask-image:linear-gradient(to top,#000,transparent)}
-@media (max-width:820px),(pointer:coarse){.blur{display:none}}
-.no-blur .blur{display:none}
+.tilt .blur{display:block}
 .vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(10,20,40,.28) 100%)}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .gain{position:absolute;left:0;top:0;background:var(--paper);color:var(--ink);border-radius:999px;padding:2px 9px;font:700 13px/1.4 var(--font-display);font-variant-numeric:tabular-nums;white-space:nowrap;will-change:transform;box-shadow:0 2px 0 rgba(20,50,59,.35)}
@@ -161,7 +160,7 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
   <div class="opt"><span id="lSound">Geräusche<small>Aufsetzen der Kacheln, Punkte und Aufträge</small></span><button class="sw" id="setSound" role="switch" aria-checked="true" aria-labelledby="lSound"></button></div>
   <div class="opt"><span id="lNum">Punkte auf den Feldern<small>Aus ist kniffliger: du rechnest selbst</small></span><button class="sw" id="setNumbers" role="switch" aria-checked="true" aria-labelledby="lNum"></button></div>
   <div class="opt"><span id="lSpin">Insel dreht sich<small>Langsame Drehung während der Partie</small></span><button class="sw" id="setSpin" role="switch" aria-checked="false" aria-labelledby="lSpin"></button></div>
-  <div class="opt"><span id="lBlur">Miniatur-Unschärfe<small>Weiche Ränder oben und unten</small></span><button class="sw" id="setBlur" role="switch" aria-checked="true" aria-labelledby="lBlur"></button></div>
+  <div class="opt"><span id="lBlur">Miniatur-Unschärfe<small>Weiche Ränder, kostet spürbar Leistung</small></span><button class="sw" id="setBlur" role="switch" aria-checked="false" aria-labelledby="lBlur"></button></div>
   <div class="opt"><span>Grafik<small>Sparsam hilft, wenn es ruckelt</small></span>
     <div class="seg" role="group" aria-label="Grafikqualität"><button id="q-auto" aria-pressed="true">Auto</button><button id="q-high" aria-pressed="false">Hoch</button><button id="q-low" aria-pressed="false">Sparsam</button></div>
   </div>
@@ -289,6 +288,6 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="game.js"></script>
+<script src="game.js?v=4ee31b2a"></script>
 </body>
 </html>

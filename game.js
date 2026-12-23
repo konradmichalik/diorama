@@ -720,7 +720,7 @@ function makeEnv(r) {
 }
 let envMain = null;
 const sea = (() => {
-  const rand = rng(31), n = 80, im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 18, 12), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, emissive: '#ffffff', emissiveIntensity: 0.3 }), n);
+  const rand = rng(31), n = 80, im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 18, 12), new THREE.MeshBasicMaterial({ color: '#ffffff' }), n);
   for (let i = 0; i < n; i++) { const a = rand() * TAU, d = 10 + rand() * 85, s = 6 + rand() * 8; im.setMatrixAt(i, m4(Math.cos(a) * d, -36 - rand() * 9, Math.sin(a) * d, s, s * (0.28 + rand() * 0.14), s * (0.7 + rand() * 0.4), rand() * TAU)); }
   im.frustumCulled = false; scene.add(im); return im;
 })();
@@ -754,7 +754,7 @@ function updateAtmosphere() {
   waterMat.envMapIntensity = 0.2 + 0.8 * day; winMat.envMapIntensity = 0.5 * day;
   glow.p.material.opacity = nightK * 0.9;
   motes.material.opacity = 0.5 * day; motes.position.set(isle.c.x, Math.sin(T * 0.3) * 0.12, isle.c.z); motes.rotation.y = T * 0.02; const k = isle.ext / 4; motes.scale.set(k, 1, k);
-  sea.position.set(isle.c.x, 0, isle.c.z); sea.rotation.y = T * 0.004; sea.material.emissiveIntensity = 0.04 + 0.3 * day;
+  sea.position.set(isle.c.x, 0, isle.c.z); sea.rotation.y = T * 0.004; sea.material.color.setRGB(0.25 + 0.71 * day, 0.28 + 0.68 * day, 0.4 + 0.56 * day);
 }
 
 /* Vorschau der nächsten Kachel in der Ablage */
@@ -815,7 +815,7 @@ let mode = 'free', quests = [], questsDone = 0;
 const tileSt = { s: 1 }, questSt = { s: 2 };
 let demo = false, demoTimer = 0, dialP = 0, zenType = 'wald', zenDay = 0;
 /* Einstellungen liegen wie die Rekorde nur in diesem Browser */
-const settings = { sound: true, music: true, numbers: true, spin: false, blur: true, quality: 'auto' };
+const settings = { sound: true, music: true, numbers: true, spin: false, tilt: false, quality: 'auto' };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('diorama-settings') || '{}')); } catch (e) {}
 let anims = [], uDay = 0.06, dayMax = 0.06, autoDist = true, lastMove = null, fc = 0;
 /* Rekorde und Serie liegen nur in diesem Browser */
@@ -1292,7 +1292,7 @@ const openSettings = () => { menu.hidden = true; $('settings').hidden = false; }
 $('introSettings').addEventListener('click', openSettings);
 $('openSettings').addEventListener('click', openSettings);
 $('settingsClose').addEventListener('click', () => { $('settings').hidden = true; });
-for (const [id, k] of [['setSound', 'sound'], ['setMusic', 'music'], ['setNumbers', 'numbers'], ['setSpin', 'spin'], ['setBlur', 'blur']]) $(id).addEventListener('click', () => { settings[k] = !settings[k]; applySettings(); if (k === 'music' && settings.music) startMusic(); if (k === 'numbers' && tiles.length) refreshFrontier(); sfxUi('tick'); });
+for (const [id, k] of [['setSound', 'sound'], ['setMusic', 'music'], ['setNumbers', 'numbers'], ['setSpin', 'spin'], ['setBlur', 'tilt']]) $(id).addEventListener('click', () => { settings[k] = !settings[k]; applySettings(); if (k === 'music' && settings.music) startMusic(); if (k === 'numbers' && tiles.length) refreshFrontier(); sfxUi('tick'); });
 for (const q of ['auto', 'high', 'low']) $('q-' + q).addEventListener('click', () => { settings.quality = q; applySettings(); });
 let resetArmed = 0;
 $('resetStats').addEventListener('click', ev => {
@@ -1308,16 +1308,18 @@ addEventListener('keydown', ev => { if (ev.key === 'Escape') { menu.hidden = tru
 const quality = { ratio: small ? 1.5 : 2, level: small ? 1 : 2, acc: 0, n: 0 };
 function setShadow(size) { sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
 setShadow(small ? 2048 : 4096);
+function setLevel(l) { quality.level = l; quality.ratio = [1, 1.5, 2][l]; setShadow([1024, 2048, small ? 2048 : 4096][l]); renderer.shadowMap.needsUpdate = true; resize(); }
+/* Stuft nur herunter, wenn es wirklich hilft: bringt eine Stufe keinen Gewinn, bremst etwas anderes (etwa ein 30-Bilder-Limit des Browsers) und die Stufe wird zurückgenommen */
 function watchQuality(dt) {
-  if (settings.quality !== 'auto') return;
+  if (settings.quality !== 'auto' || quality.locked) return;
   quality.acc += dt; quality.n++;
-  if (quality.n < 90) return;
+  if (quality.n < 120) return;
   const avg = quality.acc / quality.n; quality.acc = 0; quality.n = 0;
-  if (avg > 0.024 && quality.level > 0) {
-    quality.level--;
-    if (quality.level === 1) { quality.ratio = 1.5; setShadow(2048); } else { quality.ratio = 1; setShadow(1024); }
-    resize();
+  if (quality.trial) {
+    if (avg > quality.trial.avg * 0.85) { setLevel(quality.trial.level); quality.locked = true; }
+    quality.trial = null; return;
   }
+  if (avg > 0.024 && quality.level > 0) { quality.trial = { level: quality.level, avg }; setLevel(quality.level - 1); }
 }
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -1337,14 +1339,11 @@ function layoutView() {
 addEventListener('resize', resize);
 function applySettings() {
   if (settings.music) { if (!demo && ac) startMusic(); } else stopMusic();
-  document.body.classList.toggle('no-numbers', !settings.numbers); document.body.classList.toggle('no-blur', !settings.blur);
+  document.body.classList.toggle('no-numbers', !settings.numbers); document.body.classList.toggle('tilt', !!settings.tilt);
   if (!demo && !over) controls.autoRotate = settings.spin && !RM;
-  if (settings.quality === 'high') { quality.level = 2; quality.ratio = 2; setShadow(small ? 2048 : 4096); }
-  else if (settings.quality === 'low') { quality.level = 0; quality.ratio = 1; setShadow(1024); }
-  else { quality.level = small ? 1 : 2; quality.ratio = small ? 1.5 : 2; setShadow(small ? 2048 : 4096); }
-  renderer.shadowMap.needsUpdate = true;
-  resize();
-  for (const [id, k] of [['setSound', 'sound'], ['setMusic', 'music'], ['setNumbers', 'numbers'], ['setSpin', 'spin'], ['setBlur', 'blur']]) $(id).setAttribute('aria-checked', String(!!settings[k]));
+  quality.locked = false; quality.trial = null; quality.acc = 0; quality.n = 0;
+  setLevel(settings.quality === 'high' ? 2 : settings.quality === 'low' ? 0 : small ? 1 : 2);
+  for (const [id, k] of [['setSound', 'sound'], ['setMusic', 'music'], ['setNumbers', 'numbers'], ['setSpin', 'spin'], ['setBlur', 'tilt']]) $(id).setAttribute('aria-checked', String(!!settings[k]));
   for (const q of ['auto', 'high', 'low']) $('q-' + q).setAttribute('aria-pressed', String(settings.quality === q));
   try { localStorage.setItem('diorama-settings', JSON.stringify(settings)); } catch (e) {}
 }
@@ -1379,7 +1378,7 @@ function frame() {
   const target = over ? 1 : mode === 'zen' ? ZEN_U[zenDay] : dayMax, dayMoving = Math.abs(target - uDay) > 0.002;
   uDay += (target - uDay) * (RM ? 1 : Math.min(1, dt * 0.7));
   /* Schatten nur neu berechnen, wenn sich etwas Sichtbares ändert, sonst in jedem dritten Bild */
-  if (anims.length || dayMoving || fc++ % 3 === 0) renderer.shadowMap.needsUpdate = true;
+  if (anims.length || dayMoving || fc++ % 6 === 0) renderer.shadowMap.needsUpdate = true;
   applyDay(uDay);
   sun.position.x += isle.c.x; sun.position.z += isle.c.z; sun.target.position.set(isle.c.x, 0, isle.c.z); sun.target.updateMatrixWorld();
   windU.value = T; updateAtmosphere();
