@@ -968,7 +968,7 @@ const skyU = { top: { value: new THREE.Color() }, bottom: { value: new THREE.Col
 const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 24, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
   vertexShader: 'varying vec3 vDir;\nvoid main() {\n  vDir = position;\n  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n}',
-  fragmentShader: "uniform vec3 top;\nuniform vec3 bottom;\nuniform vec3 sunDir;\nuniform vec3 sunCol;\nuniform vec3 cloudCol;\nuniform vec3 camP;\nuniform float uT;\nuniform float uClouds;\nvarying vec3 vDir;\nfloat hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat noise(vec2 p) {\n  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);\n  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);\n}\nfloat fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + vec2(17.0, 9.0); a *= 0.5; } return v; }\nvoid main() {\n  vec3 d = normalize(vDir);\n  vec3 sd = normalize(sunDir);\n  float s = max(dot(d, sd), 0.0);\n  vec3 haze = mix(bottom, vec3(1.0), 0.18) + sunCol * 0.05;\n  vec3 deep = bottom * vec3(0.44, 0.67, 1.0);\n  vec3 c = d.y >= 0.0 ? mix(haze, top, smoothstep(0.0, 0.8, d.y)) : mix(haze, deep, smoothstep(0.0, -0.28, d.y));\n  c += sunCol * (pow(s, 700.0) * 2.2 + pow(s, 14.0) * 0.2 + pow(s, 3.0) * 0.06);\n  if (uClouds > 0.5 && d.y < -0.015) {\n    float t = (camP.y + 30.0) / -d.y;\n    vec2 p = (camP.xz + d.xz * t) * 0.085;\n    vec2 drift = vec2(uT * 0.004, uT * 0.0022);\n    float big = fbm(p + drift);\n    float fine = fbm(p * 3.1 - drift * 2.0);\n    float body = big + fine * 0.3 - 0.04;\n    float cover = smoothstep(0.53, 0.72, body);\n    float light = smoothstep(0.56, 0.84, body + (fbm(p + drift + sd.xz * 0.12) - big) * -1.6);\n    vec3 cl = mix(cloudCol * vec3(0.7, 0.79, 0.92), cloudCol, light) + sunCol * 0.1 * light * max(dot(d.xz / max(length(d.xz), 0.001), sd.xz / max(length(sd.xz), 0.001)), 0.0);\n    float far = smoothstep(-0.015, -0.3, d.y);\n    c = mix(c, cl, cover * far * 0.8);\n    c = mix(c, haze, (1.0 - far) * 0.4);\n  }\n  gl_FragColor = vec4(c, 1.0);\n  #include <tonemapping_fragment>\n  #include <encodings_fragment>\n}"
+  fragmentShader: "uniform vec3 top;\nuniform vec3 bottom;\nuniform vec3 sunDir;\nuniform vec3 sunCol;\nuniform vec3 cloudCol;\nuniform vec3 camP;\nuniform float uT;\nuniform float uClouds;\nvarying vec3 vDir;\nfloat hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nvec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }\nfloat noise(vec2 p) {\n  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);\n  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);\n}\n// Haufenwolken aus runden Ballen: jede Zelle tr\u00e4gt einen Ballen, die Vereinigung ergibt den gebauschten Umriss\nfloat puffs(vec2 p) {\n  vec2 i = floor(p), f = fract(p); float m = 0.0;\n  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {\n    vec2 g = vec2(float(x), float(y)), o = hash2(i + g);\n    m = max(m, 1.0 - length(g + o - f) / (0.5 + 0.4 * o.x));\n  }\n  return m;\n}\nvec4 layer(vec3 d, float depth, float scale, vec2 drift, float fine) {\n  float t = (camP.y + depth) / -d.y;\n  vec2 p = (camP.xz + d.xz * t) * scale + drift;\n  float open = smoothstep(0.38, 0.66, noise(p * 0.3 + 3.1));\n  float v = puffs(p) * 0.72 - open * 0.75;\n  if (fine > 0.5) v += puffs(p * 2.3 + 7.3) * 0.34; else v += 0.12;\n  float cover = smoothstep(0.3, 0.42, v);\n  vec3 col = mix(cloudCol * vec3(0.74, 0.83, 0.96), cloudCol, smoothstep(0.36, 0.78, v));\n  return vec4(col, cover);\n}\nvoid main() {\n  vec3 d = normalize(vDir);\n  vec3 sd = normalize(sunDir);\n  float s = max(dot(d, sd), 0.0);\n  vec3 haze = mix(bottom, vec3(1.0), 0.18) + sunCol * 0.05;\n  vec3 deep = bottom * vec3(0.4, 0.64, 1.0);\n  vec3 c = d.y >= 0.0 ? mix(haze, top, smoothstep(0.0, 0.8, d.y)) : mix(haze, deep, smoothstep(0.0, -0.3, d.y));\n  c += sunCol * (pow(s, 700.0) * 2.2 + pow(s, 14.0) * 0.2 + pow(s, 3.0) * 0.06);\n  if (uClouds > 0.5 && d.y < -0.02) {\n    float far = smoothstep(-0.02, -0.3, d.y);\n    vec4 a = layer(d, 70.0, 0.05, vec2(uT * 0.0035, uT * 0.002), 0.0);\n    c = mix(c, mix(a.rgb, deep, 0.5), a.a * far * 0.6);\n    vec4 b = layer(d, 30.0, 0.075, vec2(uT * 0.008, uT * 0.0045) + 11.0, 1.0);\n    c = mix(c, b.rgb + sunCol * 0.06, b.a * far * 0.94);\n    c = mix(c, haze, (1.0 - far) * 0.45);\n  }\n  gl_FragColor = vec4(c, 1.0);\n  #include <tonemapping_fragment>\n  #include <encodings_fragment>\n}\n"
 }));
 sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
 const fillLight = new THREE.DirectionalLight('#A9C8FF', 0.16); scene.add(fillLight);
@@ -1560,7 +1560,79 @@ $('resetStats').addEventListener('click', ev => {
   try { localStorage.removeItem('diorama-best'); } catch (e) {}
   resetArmed = 0; b.textContent = 'Gelöscht';
 });
-addEventListener('keydown', ev => { if (ev.key === 'Escape') { menu.hidden = true; $('settings').hidden = true; } });
+addEventListener('keydown', ev => { if (ev.key === 'Escape') { menu.hidden = true; $('settings').hidden = true; } if (ev.shiftKey && (ev.key === 'D' || ev.key === 'd') && !(ev.target && ev.target.tagName === 'TEXTAREA')) { settings.fps = !settings.fps; applySettings(); } });
+
+/* ---------- Debug-Panel: misst jedes Bild, zeigt den Verlauf und führt ein Protokoll zum Kopieren ---------- */
+const DN = 180;
+const dbg = { ft: new Float32Array(DN), js: new Float32Array(DN), i: 0, n: 0, win: [], winJs: 0, winT: 0, log: [], events: [], long: 0, start: performance.now(), tick: 0, calls: 0, tris: 0, gpu: '' };
+try { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); dbg.gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || ''); } catch (e) {}
+const dbgTime = () => { const s = Math.round((performance.now() - dbg.start) / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function dbgEvent(text) { dbg.events.push(dbgTime() + '  ' + text); if (dbg.events.length > 40) dbg.events.shift(); }
+const pct = (sorted, p) => sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] : 0;
+const tierLabel = () => (TIERS[quality.level] ? TIERS[quality.level].name : '?') + (settings.quality === 'auto' ? ' (Auto)' : '');
+function dbgFrame(ms, jsMs) {
+  dbg.ft[dbg.i] = ms; dbg.js[dbg.i] = jsMs; dbg.i = (dbg.i + 1) % DN; dbg.n = Math.min(DN, dbg.n + 1);
+  if (ms > 50) dbg.long++;
+  dbg.win.push(ms); dbg.winJs += jsMs; dbg.winT += ms;
+  if (dbg.winT >= 5000) {
+    const w = dbg.win.sort((a, b) => a - b);
+    dbg.log.push({ t: dbgTime(), fps: Math.round(1000 * w.length / dbg.winT), p95: Math.round(pct(w, 0.95)), max: Math.round(w[w.length - 1]), js: +(dbg.winJs / w.length).toFixed(1), tier: tierLabel(), tiles: tiles.length, calls: dbg.calls, tris: dbg.tris, focus: document.hasFocus() });
+    if (dbg.log.length > 120) dbg.log.shift();
+    dbg.win = []; dbg.winJs = 0; dbg.winT = 0;
+  }
+  if (settings.fps && dbg.tick++ % 12 === 0) dbgDraw();
+}
+function dbgStats() {
+  const a = Array.from(dbg.ft.subarray(0, dbg.n)).sort((x, y) => x - y), sum = a.reduce((x, y) => x + y, 0);
+  let js = 0; for (let k = 0; k < dbg.n; k++) js += dbg.js[k];
+  return { fps: a.length ? 1000 * a.length / sum : 0, med: pct(a, 0.5), p95: pct(a, 0.95), low: a.length ? 1000 / pct(a, 0.99) : 0, js: dbg.n ? js / dbg.n : 0 };
+}
+function dbgDraw() {
+  const st = dbgStats(), t = TIERS[quality.level], f = v => v.toFixed(1).replace('.', ',');
+  $('dbgFps').textContent = Math.round(st.fps);
+  $('dbgText').textContent = [
+    'Bildzeit    ' + f(st.med) + ' ms (95 %: ' + f(st.p95) + ')',
+    'Tiefpunkt   ' + Math.round(st.low) + ' Bilder/s (1 %)',
+    'Rechenzeit  ' + f(st.js) + ' ms je Bild',
+    'Ruckler     ' + dbg.long + ' über 50 ms',
+    'Aufrufe     ' + dbg.calls + ' · ' + Math.round(dbg.tris / 1000) + ' Tsd. Dreiecke',
+    'Stufe       ' + tierLabel() + (settings.cap30 ? ' · 30er-Grenze' : ''),
+    'Auflösung   ' + canvas.width + '×' + canvas.height + ' · ×' + renderer.getPixelRatio().toFixed(2).replace('.', ','),
+    'Schatten    ' + (t && t.shadow ? sun.shadow.mapSize.x + (t.live ? ', laufend' : ', fest') : 'aus') + (settings.tilt ? ' · Unschärfe an' : ''),
+    'Kacheln     ' + tiles.length + (document.hasFocus() ? '' : ' · ohne Fokus, halbe Rate')
+  ].join('\n');
+  const cv = $('dbgGraph'), c = cv.getContext && cv.getContext('2d'); if (!c) return;
+  const w = cv.width, h = cv.height, top = 50, bw = w / DN;
+  c.clearRect(0, 0, w, h);
+  for (let k = 0; k < dbg.n; k++) {
+    const idx = (dbg.i - dbg.n + k + DN) % DN, ms = dbg.ft[idx], y = Math.min(h, ms / top * h), x = (DN - dbg.n + k) * bw;
+    c.fillStyle = ms > 34 ? '#F2765A' : ms > 20 ? '#F2C94C' : '#7FD08A'; c.fillRect(x, h - y, Math.max(1, bw - 0.5), y);
+    c.fillStyle = 'rgba(255,255,255,0.55)'; c.fillRect(x, h - Math.min(h, dbg.js[idx] / top * h), Math.max(1, bw - 0.5), 1.5);
+  }
+  c.fillStyle = 'rgba(255,255,255,0.35)';
+  for (const ms of [16.7, 33.3]) c.fillRect(0, h - ms / top * h, w, 1);
+}
+function dbgReport() {
+  const st = dbgStats(), L = [];
+  L.push('Diorama Leistungsprotokoll, Laufzeit ' + dbgTime());
+  L.push('Grafikkarte: ' + (dbg.gpu || 'unbekannt'));
+  L.push('Fenster: ' + innerWidth + '×' + innerHeight + ', Gerätefaktor ' + devicePixelRatio + ', Zeichenfläche ' + canvas.width + '×' + canvas.height + (small ? ', kleine/Touch-Geräteklasse' : ''));
+  L.push('Einstellungen: Stufe ' + tierLabel() + ', 30er-Grenze ' + (settings.cap30 ? 'an' : 'aus') + ', Unschärfe ' + (settings.tilt ? 'an' : 'aus') + ', Drehung ' + (settings.spin ? 'an' : 'aus'));
+  L.push('Letzte ' + dbg.n + ' Bilder: ' + Math.round(st.fps) + ' Bilder/s, Bildzeit Median ' + st.med.toFixed(1) + ' ms, 95 % ' + st.p95.toFixed(1) + ' ms, schwächstes 1 % ' + Math.round(st.low) + ' Bilder/s, Rechenzeit ' + st.js.toFixed(1) + ' ms');
+  L.push('Ruckler über 50 ms seit Start: ' + dbg.long + ' · Zeichenaufrufe ' + dbg.calls + ', Dreiecke ' + dbg.tris);
+  L.push('', 'Verlauf in 5-Sekunden-Schritten', 'Zeit | Bilder/s | 95 % ms | max ms | Rechenzeit ms | Stufe | Kacheln | Aufrufe | Dreiecke | Fokus');
+  for (const e of dbg.log) L.push([e.t, e.fps, e.p95, e.max, e.js, e.tier, e.tiles, e.calls, e.tris, e.focus ? 'ja' : 'nein'].join(' | '));
+  L.push('', 'Ereignisse'); for (const e of dbg.events) L.push(e);
+  L.push('', navigator.userAgent);
+  return L.join('\n');
+}
+$('dbgCopy').addEventListener('click', () => {
+  const out = $('dbgOut'), text = dbgReport(), btn = $('dbgCopy');
+  out.value = text; out.hidden = false; out.focus && out.focus(); out.select && out.select();
+  const done = ok => { btn.textContent = ok ? 'Kopiert' : 'Markiert, bitte kopieren'; setTimeout(() => { btn.textContent = 'Protokoll kopieren'; }, 2500); };
+  try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch (e) { done(false); }
+});
+$('dbgClose').addEventListener('click', () => { settings.fps = false; applySettings(); });
 
 /* ---------- Grafikstufen ---------- */
 const TIERS = [
@@ -1569,12 +1641,12 @@ const TIERS = [
   { key: 'mid', name: 'Mittel', ratio: 1.5, shadow: 2048, soft: true, live: false, extras: true, info: 'Weiche, feste Schatten und schärferes Bild. Wolken werfen keine Schatten.' },
   { key: 'high', name: 'Hoch', ratio: 2, shadow: 4096, soft: true, live: true, extras: true, info: 'Volle Auflösung, feine Schatten, Wolkenschatten wandern flüssig mit.' }
 ];
-const quality = { ratio: 1, level: -1, acc: 0, n: 0, live: false, locked: false, trial: null };
+const quality = { ratio: 1, level: -1, buf: [], skip: 0, live: false, locked: false, trial: null };
 function setShadow(size) { sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
 function setLevel(l) {
   const t = TIERS[l], type = t.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
   let recompile = false;
-  quality.level = l; quality.ratio = t.ratio; quality.live = t.live;
+  quality.level = l; quality.ratio = t.ratio; quality.live = t.live; quality.skip = 60; quality.buf.length = 0;
   if (sun.castShadow !== t.shadow > 0) { sun.castShadow = t.shadow > 0; recompile = true; }
   if (renderer.shadowMap.type !== type) { renderer.shadowMap.type = type; recompile = true; }
   if (t.shadow) setShadow(small ? Math.min(2048, t.shadow) : t.shadow);
@@ -1584,6 +1656,7 @@ function setLevel(l) {
   if (recompile) scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
   renderer.shadowMap.needsUpdate = true;
   resize(); showTier();
+  dbgEvent('Stufe ' + tierLabel() + (quality.trial ? ', Probelauf' : ''));
 }
 function showTier() {
   const t = TIERS[quality.level]; if (!t) return;
@@ -1591,20 +1664,20 @@ function showTier() {
 }
 /* Auto stuft nur herunter, wenn es wirklich hilft: bringt eine Stufe keinen Gewinn, bremst etwas anderes und sie wird zurückgenommen. Die gefundene Stufe wird gemerkt. */
 function watchQuality(dt) {
-  fpsAcc += dt; fpsN++;
-  if (fpsN >= 30) { if (settings.fps) $('fps').textContent = Math.round(fpsN / fpsAcc) + ' Bilder/s · ' + TIERS[quality.level].name; fpsAcc = 0; fpsN = 0; }
   if (settings.quality !== 'auto' || quality.locked || demo) return;
-  if (!document.hasFocus() || document.hidden) { quality.acc = 0; quality.n = 0; return; } // gedrosselte Fenster sagen nichts über das Gerät
-  quality.acc += dt; quality.n++;
-  if (quality.n < 120) return;
-  const avg = quality.acc / quality.n, limit = settings.cap30 ? 0.04 : 0.024; quality.acc = 0; quality.n = 0;
+  if (!document.hasFocus() || document.hidden) { quality.buf.length = 0; return; } // gedrosselte Fenster sagen nichts über das Gerät
+  if (quality.skip > 0) { quality.skip--; return; } // nach einem Stufenwechsel übersetzt die Grafikkarte neu: diese Hänger nicht mitmessen
+  quality.buf.push(dt);
+  if (quality.buf.length < 120) return;
+  /* Der Median zählt: einzelne Hänger behebt keine niedrigere Stufe */
+  const avg = quality.buf.sort((a, b) => a - b)[60], limit = settings.cap30 ? 0.04 : 0.021; quality.buf.length = 0;
   if (quality.trial) {
     if (avg > quality.trial.avg * 0.85) { setLevel(quality.trial.level); quality.locked = true; }
     quality.trial = null; rememberAuto(); return;
   }
   if (avg > limit && quality.level > 0) { quality.trial = { level: quality.level, avg }; setLevel(quality.level - 1); }
 }
-let fpsAcc = 0, fpsN = 0, lastDraw = 0;
+let lastDraw = 0;
 function rememberAuto() { settings.autoLevel = quality.level; try { localStorage.setItem('diorama-settings', JSON.stringify(settings)); } catch (e) {} }
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -1616,20 +1689,24 @@ function resize() {
 }
 /* Die Ablage verdeckt den unteren Rand: das Bild so verschieben, dass die Insel in der freien Fläche sitzt */
 function layoutView() {
-  const w = canvas.clientWidth, h = canvas.clientHeight, th = +document.querySelector('.tray').offsetHeight || 150;
+  const w = canvas.clientWidth, h = canvas.clientHeight, tr = document.querySelector('.tray'), th = +tr.offsetHeight || 150;
   if (!(w > 0 && h > 0)) return;
-  if (demo) camera.setViewOffset(w, h, w >= 900 ? -Math.round(w * 0.2) : 0, 0, w, h);
+  const flat = w > h && h <= 520, r = tr.getBoundingClientRect ? tr.getBoundingClientRect() : null;
+  if (demo) camera.setViewOffset(w, h, w >= 900 || flat ? -Math.round(w * (flat ? 0.24 : 0.2)) : 0, 0, w, h);
+  else if (flat && r && r.left > w * 0.4) camera.setViewOffset(w, h, Math.round((w - r.left - 200) / 2), -8, w, h); // Querformat: die Ablage steht rechts, die Insel rückt nach links
   else camera.setViewOffset(w, h, 0, Math.round((th + 14 - 70) / 2), w, h);
 }
 addEventListener('resize', resize);
+addEventListener('orientationchange', () => setTimeout(resize, 250));
+if (window.visualViewport) visualViewport.addEventListener('resize', resize);
 function applySettings() {
   if (settings.music) { if (!demo && ac) startMusic(); } else stopMusic();
   document.body.classList.toggle('no-numbers', !settings.numbers); document.body.classList.toggle('tilt', !!settings.tilt);
   if (!demo && !over) controls.autoRotate = settings.spin && !RM;
-  quality.locked = false; quality.trial = null; quality.acc = 0; quality.n = 0;
+  quality.locked = false; quality.trial = null;
   const fixed = TIERS.findIndex(t => t.key === settings.quality), remembered = settings.autoLevel >= 0 && settings.autoLevel <= 3 ? Math.min(small ? 2 : 3, settings.autoLevel + 1) : (small ? 2 : 3); // jede Sitzung probiert eine Stufe höher
   setLevel(fixed >= 0 ? fixed : remembered);
-  $('fps').hidden = !settings.fps;
+  $('dbg').hidden = !settings.fps; if (!settings.fps) $('dbgOut').hidden = true;
   for (const [id, k] of [['setSound', 'sound'], ['setMusic', 'music'], ['setNumbers', 'numbers'], ['setSpin', 'spin'], ['setBlur', 'tilt'], ['setCap', 'cap30'], ['setFps', 'fps']]) $(id).setAttribute('aria-checked', String(!!settings[k]));
   for (const q of ['auto', 'high', 'mid', 'low', 'min']) $('q-' + q).setAttribute('aria-pressed', String(settings.quality === q));
   try { localStorage.setItem('diorama-settings', JSON.stringify(settings)); } catch (e) {}
@@ -1646,8 +1723,8 @@ function bounce(p) {
 const clock = new THREE.Clock(), tmp = new THREE.Vector3();
 let T = 0, lastSel = null, fc2 = 0;
 function frame() {
-  const raw = clock.getDelta(), dt = Math.min(0.05, raw), now = performance.now() / 1000;
-  if (raw < 0.2) watchQuality(raw);
+  const f0 = performance.now(), raw = clock.getDelta(), dt = Math.min(0.05, raw), now = f0 / 1000;
+  if (raw < 1) watchQuality(raw); // auch sehr langsame Geräte zählen, nur Pausen des Fensters nicht
   T += RM ? 0 : dt;
 
   /* fallende Kacheln */
@@ -1701,7 +1778,8 @@ function frame() {
   flies.base.forEach((b, i) => fp.setXYZ(i, b[0] + Math.sin(T * 0.6 + b[3]) * 0.2, b[1] + Math.sin(T * 0.9 + b[3] * 2) * 0.12, b[2] + Math.cos(T * 0.5 + b[3]) * 0.2));
   fp.needsUpdate = true;
   /* ohne Fokus (etwa in einem Fenster neben dem Chat) reicht jedes zweite Bild */
-  if ((document.hasFocus() || (fc2++ & 1)) && (!settings.cap30 || now - lastDraw > 0.031)) { renderer.render(scene, camera); lastDraw = now; }
+  if ((document.hasFocus() || (fc2++ & 1)) && (!settings.cap30 || now - lastDraw > 0.031)) { renderer.render(scene, camera); lastDraw = now; dbg.calls = renderer.info.render.calls; dbg.tris = renderer.info.render.triangles; }
+  if (raw < 0.5) dbgFrame(raw * 1000, performance.now() - f0);
   requestAnimationFrame(frame);
 }
 

@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Diorama</title>
 <meta name="claude:search" content="Diorama ist ein ruhiges Legespiel in 3D. Man legt sechseckige Landschaftskacheln (Wald, Feld, Wasser, Wiese, Dorf, Berg) an eine schwebende Insel, sammelt Punkte für passende Nachbarn und erfüllt Aufträge, die neue Kacheln bringen. Es gibt eine freie Insel und eine Insel des Tages, ein Intro mit sich selbst aufbauender Insel und Einstellungen für Ton, Grafik und Hilfen. Die Insel ist eine detailreiche Miniaturwelt zum Drehen und Zoomen, der Tag vergeht mit dem Kachelstapel. Hex-Puzzle, Tile-Laying, Casual Game für Laptop, Tablet und Handy.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -58,7 +58,12 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
 <div class="blur bottom"></div>
 <div class="vignette"></div>
 <div id="labels" aria-hidden="true"></div>
-<div id="fps" aria-hidden="true" hidden></div>
+<div id="dbg" hidden>
+  <div class="dbgHead"><b id="dbgFps">–</b><span>Bilder/s</span><button id="dbgCopy" type="button">Protokoll kopieren</button><button id="dbgClose" type="button" aria-label="Debug-Panel schließen">×</button></div>
+  <canvas id="dbgGraph" width="360" height="72" aria-hidden="true"></canvas>
+  <pre id="dbgText"></pre>
+  <textarea id="dbgOut" readonly hidden aria-label="Leistungsprotokoll"></textarea>
+</div>
 <p id="fail" hidden>Dieses Spiel braucht WebGL. In diesem Browser oder dieser Umgebung ist es nicht verfügbar.</p>
 
 <style>
@@ -145,7 +150,18 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
 .opt.col>small{font-size:12px;line-height:1.4;color:var(--ink-soft)}
 .seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
 .opt.col .seg button{flex:1;padding:8px 4px}
-#fps{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:999px;padding:4px 12px;font:600 12px/1.4 var(--font-body);font-variant-numeric:tabular-nums;pointer-events:none;z-index:3}
+#dbg{position:absolute;left:12px;bottom:12px;width:300px;background:rgba(18,32,40,.9);color:#EAF2F0;border-radius:12px;padding:10px 12px;z-index:6;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.dbgHead{display:flex;align-items:baseline;gap:6px;margin-bottom:6px}
+.dbgHead b{font-size:22px;line-height:1;font-variant-numeric:tabular-nums}
+.dbgHead span{opacity:.7;flex:1}
+#dbg button{white-space:nowrap;font:inherit;color:inherit;background:rgba(255,255,255,.12);border:0;border-radius:6px;padding:3px 8px;cursor:pointer}
+#dbg button:hover{background:rgba(255,255,255,.22)}
+#dbg button:focus-visible{outline:2px solid #F2C94C;outline-offset:1px}
+#dbgGraph{display:block;width:100%;height:36px;background:rgba(255,255,255,.06);border-radius:4px}
+#dbgText{margin:6px 0 0;font:inherit;white-space:pre;overflow:hidden;font-variant-numeric:tabular-nums}
+#dbgOut{display:block;width:100%;height:120px;margin-top:8px;font:11px/1.4 ui-monospace,Menlo,monospace;background:#0E1A20;color:#EAF2F0;border:1px solid rgba(255,255,255,.2);border-radius:6px;resize:vertical}
+#dbgOut[hidden]{display:none}
+@media (max-width:820px){#dbg{bottom:auto;top:150px;width:262px;font-size:10.5px}}
 .seg button{border:0;background:transparent;padding:8px 12px;font-size:13px;font-weight:600;min-height:36px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .settings .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;padding-top:12px;border-top:1px solid var(--line)}
@@ -171,7 +187,7 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
     <small id="tierInfo" aria-live="polite">Auto wählt die höchste Stufe, die flüssig läuft.</small>
   </div>
   <div class="opt"><span id="lCap">Auf 30 Bilder begrenzen<small>Gleichmäßiger und sparsamer, wenn 60 nicht gehalten werden</small></span><button class="sw" id="setCap" role="switch" aria-checked="false" aria-labelledby="lCap"></button></div>
-  <div class="opt"><span id="lFps">Bildrate anzeigen<small>Zum Vergleichen der Stufen</small></span><button class="sw" id="setFps" role="switch" aria-checked="false" aria-labelledby="lFps"></button></div>
+  <div class="opt"><span id="lFps">Debug-Panel<small>Bildrate, Bildzeiten, Zeichenaufrufe und ein Protokoll zum Kopieren (Umschalt + D)</small></span><button class="sw" id="setFps" role="switch" aria-checked="false" aria-labelledby="lFps"></button></div>
   <div class="foot"><button class="btn quiet" id="resetStats">Rekorde löschen</button><button class="btn" id="settingsClose">Fertig</button></div>
 </div>
 
@@ -273,6 +289,54 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
 .textlink{margin-top:6px;background:none;border:0;font-size:14px;font-weight:600;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;min-height:36px}
 .textlink:hover{color:var(--ink)}
 @media (max-width:420px){.logo span{width:40px;height:45px;font-size:22px}.introCard{padding:18px 14px 14px}.how li{font-size:11.5px;padding:8px 5px}}
+/* ---------- Telefon: Ränder für Kerbe und Home-Leiste, Hoch- und Querformat ---------- */
+html,body{height:100dvh}
+.hud{left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}
+.quests{left:max(14px,env(safe-area-inset-left))}
+.tray{bottom:max(14px,env(safe-area-inset-bottom))}
+.menu,.settings{max-height:calc(100% - 24px);overflow:auto}
+@media (orientation:portrait) and (max-width:520px){
+  .tray{padding:8px 12px 10px}
+  .now p{font-size:13px}
+  .hint{font-size:12px;margin-top:7px;padding-top:6px}
+  .zt{min-height:38px;font-size:13px}
+  .after{font-size:11px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  .tray{left:auto;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));transform:none;width:min(300px,40%);padding:8px 12px 10px;border-radius:18px;max-height:calc(100% - 82px);overflow:auto}
+  .play{flex-wrap:wrap;gap:8px}
+  .sockel,#cur{width:72px;height:64px}
+  .now h2{font-size:19px}
+  .now p{font-size:12.5px}
+  .after{flex-direction:row;align-items:center;justify-content:space-between;flex-basis:100%}
+  .swap{min-height:40px}
+  .hint{display:none}
+  .zenBar{margin-top:8px}
+  .zt{min-height:36px;font-size:13px;padding:4px 6px}
+  .marke{width:64px;height:72px}
+  .marke output{font-size:22px}
+  .bogen{width:104px}
+  .stein{width:46px;height:52px}
+  .quests{top:max(92px,calc(env(safe-area-inset-top) + 80px));max-width:190px;gap:5px}
+  .quest{font-size:12px;padding:5px 9px 6px}
+  .menu{top:66px;max-height:calc(100% - 76px)}
+  .settings{max-height:calc(100% - 16px)}
+  .intro{padding:8px;justify-content:flex-start;padding-left:max(12px,env(safe-area-inset-left));background:linear-gradient(90deg,rgba(20,50,59,.5),rgba(20,50,59,.12) 60%,transparent)}
+  .introCard{width:min(430px,56%);padding:12px 14px 10px;border-radius:20px}
+  .introCard .how{display:none}
+  .introCard p{font-size:14px;margin-top:6px}
+  #introModes small{display:none}
+  #introModes button{min-height:40px;padding:8px 10px}
+  .intro .row{margin-top:8px}
+  .intro .btn{padding:9px 22px}
+  .logo span{width:34px;height:38px;font-size:19px}
+  .done{padding:2px 0}
+  .done h2{font-size:20px}
+  .done p{font-size:13px}
+  .done .row{margin-top:10px}
+  .done button{padding:8px 14px;min-height:40px}
+  #dbg{top:auto;bottom:10px;left:max(12px,env(safe-area-inset-left));width:252px;font-size:10px}
+}
 </style>
 <div class="intro" id="intro" hidden>
   <div class="introCard" role="dialog" aria-label="Willkommen bei Diorama">
@@ -296,6 +360,6 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="game.js?v=be717c82"></script>
+<script src="game.js?v=b7a12246"></script>
 </body>
 </html>
