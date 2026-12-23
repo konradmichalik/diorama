@@ -8,6 +8,14 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Diorama">
+<meta property="og:description" content="Bau Kachel für Kachel eine schwebende Insel. Ein ruhiges Legespiel in 3D, direkt im Browser.">
+<meta property="og:url" content="https://konradmichalik.github.io/diorama/">
+<meta property="og:image" content="https://konradmichalik.github.io/diorama/docs/images/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#14323B">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -402,9 +410,9 @@ button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
   <button id="menuModes"><span>Spielart wählen</span><small>Insel des Tages, Jahreszeiten, Zen und mehr</small></button>
   <button id="openJournal"><span id="journeyLbl">Reisetagebuch</span><small>Deine Reise, Stationen und Entdeckungen</small></button>
   <button id="openPhoto"><span>Fotomodus</span><small>Die Insel ohne Anzeigen, als Postkarte zum Teilen</small></button>
-  <button id="openShare"><span>Diorama teilen</span><small>Bild, Link und QR-Code</small></button>
+  <button id="openShare"><span>Diorama weiterempfehlen</span><small>Einladung mit Bild, Link und QR-Code</small></button>
   <button id="openSettings"><span>Einstellungen</span><small>Musik, Geräusche, Grafik und Hilfen</small></button>
-  <div class="codeBox">
+  <div class="codeBox" hidden>
     <p id="codeNote">Code dieser Insel: <b id="codeNow"></b> <button type="button" id="codeCopy">Teilen</button></p>
     <form id="codeForm"><input id="codeIn" aria-label="Insel-Code eingeben" placeholder="Insel-Code eingeben" autocapitalize="off" autocomplete="off" spellcheck="false"><button type="submit">Spielen</button></form>
     <p id="codeMsg" aria-live="polite"></p>
@@ -449,10 +457,10 @@ button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
 </div>
 <div class="share" id="shareBox" role="dialog" aria-labelledby="shareTitle" hidden>
   <div class="shareCard">
-    <img id="shareImg" alt="Vorschau: Diorama mit schwebender Insel">
+    <img id="shareImg" alt="Einladungsbild: Diorama, eine schwebende Insel aus Kacheln">
     <div class="shareBody">
       <div class="shareQr" id="shareQr"></div>
-      <div class="shareText"><h2 id="shareTitle">Diorama teilen</h2><p>Scannen, verschicken oder den Link kopieren. Gespielt wird direkt im Browser.</p><p id="shareUrl"></p></div>
+      <div class="shareText"><h2 id="shareTitle">Zu Diorama einladen</h2><p>Schick das Spiel weiter: per Nachricht, Link oder QR-Code. Gespielt wird direkt im Browser.</p><p id="shareUrl"></p></div>
     </div>
     <div class="shareRow"><button class="btn" id="shareGo">Teilen</button><button class="btn quiet" id="shareCopy">Link kopieren</button><button class="btn quiet" id="shareClose">Schließen</button></div>
     <p id="shareMsg" aria-live="polite"></p>
@@ -671,7 +679,7 @@ body.tall{bottom:auto;height:var(--app-h)}
       <button class="btn go" id="introFree">Insel bauen</button>
     </div>
     <div class="row second"><button class="btn quiet" id="introModesBtn">Spielart wählen</button></div>
-    <div class="introLinks"><button class="textlink" id="introJournal">Reisetagebuch</button><button class="textlink" id="introShare">Teilen</button><button class="textlink" id="introSettings">Einstellungen</button></div>
+    <div class="introLinks"><button class="textlink" id="introJournal">Reisetagebuch</button><button class="textlink" id="introShare">Einladen</button><button class="textlink" id="introSettings">Einstellungen</button></div>
   </div>
 </div>
 <style>
@@ -703,6 +711,7 @@ body.tall{bottom:auto;height:var(--app-h)}
 .menu .modes{gap:2px;padding-bottom:6px;margin-bottom:2px;border-bottom:1px solid var(--line)}
 .menu small,.menu p,.codeBox p{color:#A9BDBB}
 .codeBox{border-top-color:var(--line)}
+.codeBox[hidden]{display:none}
 .codeBox b{color:#F3EFE2}
 .menu .codeBox button{background:rgba(243,239,226,.1);color:#F3EFE2;border:0}
 #codeIn{background:rgba(8,24,30,.45);border-color:var(--line);color:#F3EFE2}
@@ -826,6 +835,6 @@ body.tall{bottom:auto;height:var(--app-h)}
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="game.js?v=27ce9e3f"></script>
+<script src="game.js?v=10ba1e9d"></script>
 </body>
 </html>
