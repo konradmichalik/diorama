@@ -720,8 +720,8 @@ function makeEnv(r) {
 }
 let envMain = null;
 const sea = (() => {
-  const rand = rng(31), n = 70, im = new THREE.InstancedMesh(jitter(new THREE.SphereGeometry(1, 12, 9), 0.1, 13), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, emissive: '#ffffff', emissiveIntensity: 0.3 }), n);
-  for (let i = 0; i < n; i++) { const a = rand() * TAU, d = 9 + rand() * 60, s = 4 + rand() * 7; im.setMatrixAt(i, m4(Math.cos(a) * d, -18 - rand() * 7, Math.sin(a) * d, s, s * (0.28 + rand() * 0.14), s * (0.7 + rand() * 0.4), rand() * TAU)); }
+  const rand = rng(31), n = 80, im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 18, 12), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, emissive: '#ffffff', emissiveIntensity: 0.3 }), n);
+  for (let i = 0; i < n; i++) { const a = rand() * TAU, d = 10 + rand() * 85, s = 6 + rand() * 8; im.setMatrixAt(i, m4(Math.cos(a) * d, -36 - rand() * 9, Math.sin(a) * d, s, s * (0.28 + rand() * 0.14), s * (0.7 + rand() * 0.4), rand() * TAU)); }
   im.frustumCulled = false; scene.add(im); return im;
 })();
 const motes = (() => {
