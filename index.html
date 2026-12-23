@@ -612,6 +612,9 @@ button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
 /* Web-App auf dem Home-Bildschirm: die Seite füllt den ganzen Bildschirm, sonst bleibt unten ein Streifen */
 html{height:100%;background:#14323B}
 body{position:fixed;inset:0;width:100%;height:auto}
+/* Als Home-Screen-App meldet iPadOS die feste Fläche um die Statusleiste zu kurz: dort die volle Bildschirmhöhe nehmen */
+@media (display-mode:standalone){body{bottom:auto;height:100vh}}
+body.tall{bottom:auto;height:var(--app-h)}
 .hud{left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}
 .quests{left:max(14px,env(safe-area-inset-left))}
 .tray{bottom:max(14px,env(safe-area-inset-bottom))}
@@ -816,6 +819,6 @@ body{position:fixed;inset:0;width:100%;height:auto}
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="game.js?v=1b1c7ed4"></script>
+<script src="game.js?v=e3751498"></script>
 </body>
 </html>

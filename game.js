@@ -2101,6 +2101,7 @@ function dbgReport() {
   const st = dbgStats(), L = [];
   L.push('Diorama Leistungsprotokoll, Laufzeit ' + dbgTime());
   L.push('Grafikkarte: ' + (dbg.gpu || 'unbekannt'));
+  L.push('Bildschirm: ' + screen.width + '×' + screen.height + ', Seite ' + Math.round(document.body.getBoundingClientRect().height) + ' hoch' + (navigator.standalone ? ', Home-Screen-App' : '') + (document.body.classList.contains('tall') ? ', Höhe korrigiert' : ''));
   L.push('Fenster: ' + innerWidth + '×' + innerHeight + ', Gerätefaktor ' + devicePixelRatio + ', Zeichenfläche ' + canvas.width + '×' + canvas.height + (small ? ', kleine/Touch-Geräteklasse' : ''));
   L.push('Einstellungen: Stufe ' + tierLabel() + ', 30er-Grenze ' + (settings.cap30 ? 'an' : 'aus') + ', Unschärfe ' + (settings.tilt ? 'an' : 'aus') + ', Drehung ' + (settings.spin ? 'an' : 'aus'));
   L.push('Letzte ' + dbg.n + ' Bilder: ' + Math.round(st.fps) + ' Bilder/s, Bildzeit Median ' + st.med.toFixed(1) + ' ms, 95 % ' + st.p95.toFixed(1) + ' ms, schwächstes 1 % ' + Math.round(st.low) + ' Bilder/s, Rechenzeit ' + st.js.toFixed(1) + ' ms');
@@ -2183,10 +2184,21 @@ function layoutView() {
   else if (flat && r && r.left > w * 0.4) camera.setViewOffset(w, h, Math.round((w - r.left - 200) / 2), -8, w, h); // Querformat: die Ablage steht rechts, die Insel rückt nach links
   else camera.setViewOffset(w, h, 0, Math.round((th + 14 - 70) / 2), w, h);
 }
+/* Home-Screen-App auf iPhone und iPad: fehlt unten ein Streifen von der Höhe der Statusleiste, die Seite auf die echte Bildschirmhöhe ziehen */
+function fitScreen() {
+  const alone = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (!alone || !window.screen) return;
+  const land = innerWidth > innerHeight, sw = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), sh = land ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+  const full = Math.abs(innerWidth - sw) < 2, gap = sh - document.body.getBoundingClientRect().height; // nur im Vollbild, nicht in geteilter Ansicht
+  if (full && (gap > 1 || document.body.classList.contains('tall'))) { document.body.style.setProperty('--app-h', sh + 'px'); document.body.classList.add('tall'); }
+  else if (!full) document.body.classList.remove('tall');
+}
+fitScreen(); try { resize(); } catch (e) {}
+addEventListener('resize', () => { fitScreen(); setTimeout(() => { fitScreen(); resize(); }, 350); });
 addEventListener('resize', resize);
 /* iPhone und iPad vergrößern die Seite bei Spreizgeste und Doppelklick: hier unerwünscht, gezoomt wird die Insel */
 for (const type of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(type, ev => ev.preventDefault(), { passive: false });
-addEventListener('orientationchange', () => setTimeout(resize, 250));
+addEventListener('orientationchange', () => setTimeout(() => { fitScreen(); resize(); }, 250));
 if (window.visualViewport) visualViewport.addEventListener('resize', resize);
 let appliedQuality = null;
 function applySettings() {
@@ -2433,7 +2445,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '1b1c7ed4';
+const VERSION = 'e3751498';
 const snap = () => ({ tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s, zenType, zenDay, bag, lastTypes, runBase, shared });
 let newBuild = '';
 function checkUpdate(manual) {
