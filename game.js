@@ -803,7 +803,7 @@ let mode = 'free', quests = [], questsDone = 0;
 const tileSt = { s: 1 }, questSt = { s: 2 };
 let demo = false, demoTimer = 0, dialP = 0;
 /* Einstellungen liegen wie die Rekorde nur in diesem Browser */
-const settings = { sound: true, numbers: true, spin: false, blur: true, quality: 'auto' };
+const settings = { sound: true, music: true, numbers: true, spin: false, blur: true, quality: 'auto' };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('diorama-settings') || '{}')); } catch (e) {}
 let anims = [], uDay = 0.06, dayMax = 0.06, autoDist = true, lastMove = null, fc = 0;
 /* Rekorde und Serie liegen nur in diesem Browser */
@@ -981,7 +981,7 @@ function place(q, r) {
     popup(x, py, z, 'Auftrag erfüllt · +2 Kacheln', true, 700 + i * 250); py += 0.45; extra += ` Auftrag erfüllt: ${qu.text}, 2 Bonuskacheln.`;
     quests[i] = null; quests[i] = genQuest();
   });
-  sfxPlace(g, bonusHit);
+  sfxPlace(item.type, g, bonusHit);
   fill(); hover = null; kb = -1;
   $('hint').hidden = true;
   if (remaining <= 0) finish();
@@ -1005,13 +1005,13 @@ function undo() {
   score = m.score; remaining = m.remaining; placed = m.placed; over = false; controls.autoRotate = settings.spin && !RM; dialP = 0;
   quests = m.quests; questsDone = m.questsDone; questSt.s = m.qs;
   queue.unshift(m.item); lastMove = null; hover = null; kb = -1;
-  refreshFrontier(); hud(); showPreview(queue[0]);
+  refreshFrontier(); hud(); showPreview(queue[0]); sfxUi('undo');
   $('say').textContent = 'Letzte Kachel zurückgenommen.';
 }
 function swap() {
   if (over || queue.length < 2) return;
   [queue[0], queue[1]] = [queue[1], queue[0]]; hover = null; kb = -1;
-  refreshFrontier(); hud(); showPreview(queue[0]);
+  refreshFrontier(); hud(); showPreview(queue[0]); sfxUi('swap');
   $('say').textContent = `${TYPES[queue[0].type].name} gewählt.`;
 }
 function finish() {
@@ -1080,30 +1080,106 @@ function demoStep() {
 function endIntro(m) {
   demo = false; clearInterval(demoTimer);
   $('intro').hidden = true; $('settings').hidden = true; document.body.classList.remove('intro-on');
-  newGame(m);
+  newGame(m); startMusic();
 }
 
-/* ---------- Ton ---------- */
-let ac = null, mute = false;
+/* ---------- Ton: alles wird im Browser erzeugt, es gibt keine Audiodateien ---------- */
+let ac = null, sfxBus = null, musBus = null, pluckBus = null, noiseBuf = null, musicOn = false, musicTimer = 0, nextBar = 0, barNo = 0;
 const SCALE = [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880];
+const MUSVOL = 0.42, BAR = 6;
 function audio() {
-  if (mute) return null;
-  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { ac = null; }
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return ac; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const master = ac.createGain(); master.gain.value = 0.9; master.connect(ac.destination);
+    sfxBus = ac.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(master);
+    musBus = ac.createGain(); musBus.gain.value = 0; musBus.connect(master);
+    const echo = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain();
+    echo.delayTime.value = 0.44; fb.gain.value = 0.34; wet.gain.value = 0.5;
+    echo.connect(fb); fb.connect(echo); echo.connect(wet); wet.connect(musBus);
+    pluckBus = ac.createGain(); pluckBus.connect(musBus); pluckBus.connect(echo);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
+  } catch (e) { ac = null; }
   return ac;
 }
-function tone(f, at, dur, vol, type) {
-  const o = ac.createOscillator(), g = ac.createGain();
-  o.type = type || 'triangle'; o.frequency.value = f;
-  g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(vol, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-  o.connect(g).connect(ac.destination); o.start(at); o.stop(at + dur + 0.05);
+function envelope(g, at, attack, peak, decay) {
+  g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(peak, at + attack); g.gain.exponentialRampToValueAtTime(0.0001, at + attack + decay);
 }
-function sfxPlace(g, bonus) {
-  if (demo || !audio()) return;
-  const t = ac.currentTime + (RM ? 0 : 0.36), i = Math.min(SCALE.length - 1, Math.round(g / 10) + 1);
-  tone(70, t, 0.18, 0.2, 'sine'); tone(SCALE[i] / 2, t, 0.45, 0.12, 'sine'); tone(SCALE[i], t + 0.02, 0.6, 0.09);
-  if (bonus) [4, 6, 8].forEach((n, k) => tone(SCALE[n], t + 0.3 + k * 0.11, 0.7, 0.08));
+function osc(type, f, at, dur, peak, dest, glideTo, attack) {
+  const o = ac.createOscillator(), g = ac.createGain(), a = attack || 0.006;
+  o.type = type; o.frequency.setValueAtTime(f, at); if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, at + dur);
+  envelope(g, at, a, peak, dur); o.connect(g); g.connect(dest); o.start(at); o.stop(at + a + dur + 0.05);
 }
-function sfxEnd() { if (!audio()) return; const t = ac.currentTime + 0.6; [0, 2, 4, 7].forEach((n, k) => tone(SCALE[n], t + k * 0.16, 1.6, 0.07)); }
+function noise(at, dur, peak, dest, type, f0, f1, q) {
+  const src = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = noiseBuf; src.loop = true; fl.type = type; fl.frequency.setValueAtTime(f0, at); if (f1) fl.frequency.exponentialRampToValueAtTime(f1, at + dur); fl.Q.value = q || 0.8;
+  envelope(g, at, 0.01, peak, dur); src.connect(fl); fl.connect(g); g.connect(dest); src.start(at); src.stop(at + dur + 0.1);
+}
+/* jede Landschaft klingt beim Aufsetzen anders */
+const TEXTURE = {
+  wald(t) { for (let k = 0; k < 3; k++) noise(t + k * 0.07, 0.07, 0.07, sfxBus, 'highpass', 3200); },
+  feld(t) { noise(t, 0.28, 0.06, sfxBus, 'bandpass', 2600, 1400, 1.2); },
+  wasser(t) { osc('sine', 300, t, 0.13, 0.2, sfxBus, 720); osc('sine', 520, t + 0.1, 0.1, 0.09, sfxBus, 940); noise(t, 0.16, 0.05, sfxBus, 'bandpass', 1300, 700, 1.5); },
+  wiese(t) { for (const dt of [0, 0.09, 0.21]) osc('sine', 2300, t + dt, 0.06, 0.045, sfxBus, 3100); },
+  dorf(t) { osc('sine', 1318.5, t, 1.0, 0.09, sfxBus); osc('sine', 1975.5, t, 0.55, 0.04, sfxBus); osc('sine', 2637, t, 0.3, 0.02, sfxBus); },
+  berg(t) { noise(t, 0.5, 0.3, sfxBus, 'lowpass', 320, 90); osc('sine', 72, t, 0.4, 0.28, sfxBus, 40); }
+};
+function sfxPlace(type, g, bonus) {
+  if (demo || !settings.sound || !audio()) return;
+  const t0 = ac.currentTime + 0.02, land = t0 + (RM ? 0 : 0.36);
+  if (!RM) noise(t0, 0.3, 0.05, sfxBus, 'bandpass', 1900, 520, 0.7);
+  osc('sine', 125, land, 0.24, 0.5, sfxBus, 46, 0.004);
+  noise(land, 0.09, 0.18, sfxBus, 'lowpass', 950, 220);
+  TEXTURE[type](land + 0.05);
+  if (g > 0) { const k = Math.min(SCALE.length - 1, Math.round(g / 10) + 1); osc('triangle', SCALE[k], land + 0.13, 0.7, 0.15, sfxBus); osc('sine', SCALE[k] * 2, land + 0.13, 0.4, 0.045, sfxBus); }
+  if (bonus) [4, 6, 8, 9].forEach((n, k) => osc('triangle', SCALE[n], land + 0.42 + k * 0.1, 0.8, 0.12, sfxBus));
+}
+function sfxUi(kind) {
+  if (demo || !settings.sound || !audio()) return;
+  const t = ac.currentTime + 0.01;
+  if (kind === 'swap') { osc('triangle', 660, t, 0.08, 0.09, sfxBus); osc('triangle', 880, t + 0.06, 0.1, 0.08, sfxBus); }
+  else if (kind === 'undo') osc('sine', 520, t, 0.2, 0.13, sfxBus, 250);
+  else osc('triangle', 900, t, 0.05, 0.05, sfxBus);
+}
+function sfxEnd() { if (!settings.sound || !audio()) return; const t = ac.currentTime + 0.6; [0, 2, 4, 7].forEach((n, k) => osc('triangle', SCALE[n], t + k * 0.16, 1.8, 0.1, sfxBus)); }
+
+/* Hintergrundmusik: weiche Akkordflächen und einzelne gezupfte Töne mit Echo, nachts ruhiger und dunkler */
+const CHORDS = [[130.81, 196, 246.94, 329.63], [110, 164.81, 196, 261.63], [87.31, 130.81, 164.81, 220], [98, 146.83, 196, 246.94]];
+const PLUCK = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
+function playBar(t, n) {
+  const chord = CHORDS[n % CHORDS.length], lp = ac.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = 950 - 400 * nightK; lp.connect(musBus);
+  chord.forEach((f, k) => {
+    for (const det of [-5, 6]) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = k === 0 ? 'sine' : 'triangle'; o.frequency.value = f; o.detune.value = det;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t + 2.2); g.gain.linearRampToValueAtTime(0.035, t + BAR - 0.5); g.gain.linearRampToValueAtTime(0.0001, t + BAR + 1.8);
+      o.connect(g); g.connect(lp); o.start(t); o.stop(t + BAR + 2);
+    }
+  });
+  const count = nightK > 0.5 ? 2 : 4;
+  for (let k = 0; k < count; k++) {
+    if (Math.random() > 0.78) continue;
+    const when = t + (k + Math.random() * 0.6) * BAR / count, f = PLUCK[Math.floor(Math.random() * PLUCK.length)] * (nightK > 0.5 ? 0.5 : 1);
+    osc('sine', f, when, 1.7, 0.085, pluckBus); osc('triangle', f * 2, when, 0.45, 0.018, pluckBus);
+  }
+}
+function scheduleMusic() {
+  if (!musicOn || !ac || ac.state !== 'running') return;
+  if (nextBar < ac.currentTime) nextBar = ac.currentTime + 0.1;
+  while (nextBar < ac.currentTime + 1.5) { playBar(nextBar, barNo++); nextBar += BAR; }
+}
+function startMusic() {
+  if (musicOn || !settings.music || !audio()) return;
+  musicOn = true; musBus.gain.setTargetAtTime(MUSVOL, ac.currentTime, 1.5);
+  musicTimer = setInterval(scheduleMusic, 400); scheduleMusic();
+}
+function stopMusic() {
+  musicOn = false; clearInterval(musicTimer);
+  if (ac) musBus.gain.setTargetAtTime(0, ac.currentTime, 0.4);
+}
+document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else if (settings.music || settings.sound) ac.resume(); });
 
 /* ---------- Eingabe ---------- */
 const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3(), ndc = new THREE.Vector2();
@@ -1119,7 +1195,7 @@ function cellAt(ev) {
   return frontier.get(key(q, r)) || null;
 }
 let down = null;
-canvas.addEventListener('pointerdown', ev => { down = { x: ev.clientX, y: ev.clientY, t: performance.now() }; });
+canvas.addEventListener('pointerdown', ev => { down = { x: ev.clientX, y: ev.clientY, t: performance.now() }; if (!demo) startMusic(); });
 canvas.addEventListener('pointermove', ev => { if (ev.pointerType !== 'mouse' || ev.buttons) return; kb = -1; hover = cellAt(ev); canvas.style.cursor = hover ? 'pointer' : 'grab'; });
 canvas.addEventListener('pointerleave', () => { hover = null; });
 canvas.addEventListener('pointerup', ev => {
@@ -1168,7 +1244,7 @@ const openSettings = () => { menu.hidden = true; $('settings').hidden = false; }
 $('introSettings').addEventListener('click', openSettings);
 $('openSettings').addEventListener('click', openSettings);
 $('settingsClose').addEventListener('click', () => { $('settings').hidden = true; });
-for (const [id, k] of [['setSound', 'sound'], ['setNumbers', 'numbers'], ['setSpin', 'spin'], ['setBlur', 'blur']]) $(id).addEventListener('click', () => { settings[k] = !settings[k]; applySettings(); if (k === 'numbers' && tiles.length) refreshFrontier(); });
+for (const [id, k] of [['setSound', 'sound'], ['setMusic', 'music'], ['setNumbers', 'numbers'], ['setSpin', 'spin'], ['setBlur', 'blur']]) $(id).addEventListener('click', () => { settings[k] = !settings[k]; applySettings(); if (k === 'music' && settings.music) startMusic(); if (k === 'numbers' && tiles.length) refreshFrontier(); sfxUi('tick'); });
 for (const q of ['auto', 'high', 'low']) $('q-' + q).addEventListener('click', () => { settings.quality = q; applySettings(); });
 let resetArmed = 0;
 $('resetStats').addEventListener('click', ev => {
@@ -1210,7 +1286,7 @@ function layoutView() {
 }
 addEventListener('resize', resize);
 function applySettings() {
-  mute = !settings.sound;
+  if (settings.music) { if (!demo && ac) startMusic(); } else stopMusic();
   document.body.classList.toggle('no-numbers', !settings.numbers); document.body.classList.toggle('no-blur', !settings.blur);
   if (!demo && !over) controls.autoRotate = settings.spin && !RM;
   if (settings.quality === 'high') { quality.level = 2; quality.ratio = 2; setShadow(small ? 2048 : 4096); }
@@ -1218,7 +1294,7 @@ function applySettings() {
   else { quality.level = small ? 1 : 2; quality.ratio = small ? 1.5 : 2; setShadow(small ? 2048 : 4096); }
   renderer.shadowMap.needsUpdate = true;
   resize();
-  for (const [id, k] of [['setSound', 'sound'], ['setNumbers', 'numbers'], ['setSpin', 'spin'], ['setBlur', 'blur']]) $(id).setAttribute('aria-checked', String(!!settings[k]));
+  for (const [id, k] of [['setSound', 'sound'], ['setMusic', 'music'], ['setNumbers', 'numbers'], ['setSpin', 'spin'], ['setBlur', 'blur']]) $(id).setAttribute('aria-checked', String(!!settings[k]));
   for (const q of ['auto', 'high', 'low']) $('q-' + q).setAttribute('aria-pressed', String(settings.quality === q));
   try { localStorage.setItem('diorama-settings', JSON.stringify(settings)); } catch (e) {}
 }

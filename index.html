@@ -147,12 +147,13 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--sun);outline-o
 <div class="menu" id="menu" hidden>
   <button id="fresh"><span id="freshLbl">Neue freie Insel</span><small>Zufällige Kacheln, eigener Bestwert</small></button>
   <button id="daily"><span id="dailyLbl">Insel des Tages</span><small id="dailyInfo"></small></button>
-  <button id="openSettings"><span>Einstellungen</span><small>Ton, Grafik und Hilfen</small></button>
+  <button id="openSettings"><span>Einstellungen</span><small>Musik, Geräusche, Grafik und Hilfen</small></button>
   <p id="statsText"></p>
 </div>
 <div class="settings" id="settings" role="dialog" aria-label="Einstellungen" hidden>
   <h2>Einstellungen</h2>
-  <div class="opt"><span id="lSound">Ton<small>Töne beim Legen und bei Aufträgen</small></span><button class="sw" id="setSound" role="switch" aria-checked="true" aria-labelledby="lSound"></button></div>
+  <div class="opt"><span id="lMusic">Musik<small>Ruhige Hintergrundmusik, nachts leiser gestimmt</small></span><button class="sw" id="setMusic" role="switch" aria-checked="true" aria-labelledby="lMusic"></button></div>
+  <div class="opt"><span id="lSound">Geräusche<small>Aufsetzen der Kacheln, Punkte und Aufträge</small></span><button class="sw" id="setSound" role="switch" aria-checked="true" aria-labelledby="lSound"></button></div>
   <div class="opt"><span id="lNum">Punkte auf den Feldern<small>Aus ist kniffliger: du rechnest selbst</small></span><button class="sw" id="setNumbers" role="switch" aria-checked="true" aria-labelledby="lNum"></button></div>
   <div class="opt"><span id="lSpin">Insel dreht sich<small>Langsame Drehung während der Partie</small></span><button class="sw" id="setSpin" role="switch" aria-checked="false" aria-labelledby="lSpin"></button></div>
   <div class="opt"><span id="lBlur">Miniatur-Unschärfe<small>Weiche Ränder oben und unten</small></span><button class="sw" id="setBlur" role="switch" aria-checked="true" aria-labelledby="lBlur"></button></div>

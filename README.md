@@ -38,7 +38,7 @@ three.js r147 and the fonts load from a CDN, so an internet connection is needed
 - `index.html`: page shell, HUD and styles
 - `game.js`: scene, procedural tile models, rules, input and render loop
 
-All models and textures are generated in code. Small parts are drawn as instanced meshes that grow with the island. Touch and small devices get lighter geometry and fewer details, and the renderer lowers its resolution if frames get slow.
+All models and textures are generated in code. Music and sound effects are synthesised with the Web Audio API; there are no audio files. Small parts are drawn as instanced meshes that grow with the island. Touch and small devices get lighter geometry and fewer details, and the renderer lowers its resolution if frames get slow.
 
 ## Known gaps
 
