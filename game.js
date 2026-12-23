@@ -659,10 +659,11 @@ function addSeason(material, kind) {
     if (uSeaK < 0.5) { /* Häuser, Holz, Fels: nur Schnee */ }
     else if (uSeaK < 1.5) { // Laubkronen
       vec3 au = vSeaS < 0.38 ? vec3(0.95, 0.7, 0.16) : vSeaS < 0.74 ? vec3(0.88, 0.43, 0.12) : vec3(0.7, 0.2, 0.13);
-      c0 = mix(c0, au * (0.5 + lum * 1.1), sea.y * 0.94);
+      float leafy = clamp((c0.g - max(c0.r, c0.b)) * 9.0, 0.0, 1.0); // nur Grünes ist Laub: Schafe, Früchte und Laternen aus demselben Material bleiben, wie sie sind
+      c0 = mix(c0, au * (0.5 + lum * 1.1), sea.y * 0.94 * leafy);
       vec3 bl = vSeaS < 0.4 ? vec3(1.0, 0.7, 0.82) : vSeaS < 0.62 ? vec3(1.0, 0.97, 0.95) : c0 * vec3(0.9, 1.14, 0.84);
-      c0 = mix(c0, mix(c0 * vec3(0.92, 1.12, 0.86), bl, vSeaS < 0.62 ? 0.35 + 0.6 * dots : 1.0), sea.z);
-      c0 = mix(c0, c0 * vec3(0.9, 0.98, 0.8), sea.w);
+      c0 = mix(c0, mix(c0 * vec3(0.92, 1.12, 0.86), bl, vSeaS < 0.62 ? 0.35 + 0.6 * dots : 1.0), sea.z * leafy);
+      c0 = mix(c0, c0 * vec3(0.9, 0.98, 0.8), sea.w * leafy);
     } else if (uSeaK < 2.5) { // Nadelbäume bleiben grün
       c0 = mix(c0, c0 * vec3(1.02, 0.93, 0.78), sea.y); c0 = mix(c0, c0 * vec3(0.95, 1.1, 0.92), sea.z);
     } else if (uSeaK < 3.5) { // Grasnarbe
@@ -1317,9 +1318,118 @@ RARES.push(
   { special: true, type: 'wasser', key: 'eis', name: 'Eisfischer', when: n => n.season === 'winter' && n.has.dorf, how: 'Wasser neben Dorf, im Winter', hint: 'Wenn das Wasser trägt, holt das Dorf sein Abendessen von unten.', text: 'Drei Löcher im Eis, drei Hocker, eine Hütte zum Aufwärmen. Geredet wird wenig.' },
   { special: true, type: 'wasser', key: 'bad', name: 'Badestelle', when: n => n.season === 'summer' && n.has.wiese, how: 'Wasser neben Wiese, im Sommer', hint: 'An heißen Tagen zieht es alle von der Wiese ins Wasser.', text: 'Ein Steg, ein Floß, ein Sonnenschirm. Wer zuerst am Floß ist, hat gewonnen.' }
 );
+/* ---------- Wüste: die siebte Landschaft, freigeschaltet über das Reisetagebuch. Sie liebt Wasser und Dörfer und lässt Feld und Wald daneben verdorren. ---------- */
+const DESERT_AT = 20;
+M.sand = tmat('#E6C88E', rep(TX.speckle, 2, 2), 0.012); M.redrock = tmat('#C8754E', rep(TX.speckle, 2, 2), 0.03, { flatShading: true });
+addSeason(M.sand, 0); addSeason(M.redrock, 5);
+function dune(g, x, z, r, h, rot) { const d = add(new THREE.SphereGeometry(1, 16, 8, 0, TAU, 0, Math.PI / 2), M.sand, x, -0.005, z, g); d.scale.set(r, h, r * 0.62); d.rotation.y = rot; return d; }
+function cactus(g, x, z, s, rand, bloom) {
+  const m = tint('#4E8C58'); add(new THREE.CylinderGeometry(0.028 * s, 0.032 * s, 0.24 * s, 8), m, x, 0.12 * s, z, g); add(new THREE.SphereGeometry(0.028 * s, 8, 6), m, x, 0.24 * s, z, g);
+  const n = rand() < 0.75 ? 2 : 1, a0 = rand() * TAU;
+  for (let i = 0; i < n; i++) { const a = a0 + i * Math.PI, y = (0.1 + rand() * 0.06) * s, ox = Math.cos(a) * 0.05 * s, oz = Math.sin(a) * 0.05 * s; const arm = add(new THREE.CylinderGeometry(0.016 * s, 0.016 * s, 0.07 * s, 6), m, x + ox * 0.6, y, z + oz * 0.6, g); arm.rotation.z = Math.PI / 2; arm.rotation.y = -a; add(new THREE.CylinderGeometry(0.016 * s, 0.018 * s, 0.09 * s, 6), m, x + ox * 1.15, y + 0.04 * s, z + oz * 1.15, g); }
+  if (bloom) add(new THREE.SphereGeometry(0.014 * s, 6, 5), tint('#F06FA4'), x, 0.265 * s, z, g, false);
+}
+function palm(g, x, z, s, rand) {
+  const lean = (rand() - 0.5) * 0.3, t = add(new THREE.CylinderGeometry(0.014 * s, 0.022 * s, 0.34 * s, 7), M.wood, x, 0.17 * s, z, g); t.rotation.z = lean;
+  const tx = x - Math.sin(lean) * 0.17 * s, ty = 0.34 * s, m = tint('#3F8A4A');
+  for (let i = 0; i < 7; i++) { const a = i * TAU / 7 + rand() * 0.3, f = add(new THREE.ConeGeometry(0.03 * s, 0.2 * s, 4), m, tx + Math.cos(a) * 0.075 * s, ty - 0.012 * s, z + Math.sin(a) * 0.075 * s, g); f.rotation.set(0, -a, -Math.PI / 2 - 0.45); f.scale.z = 0.35; }
+  add(new THREE.SphereGeometry(0.018 * s, 6, 5), tint('#7A5638'), tx, ty - 0.02 * s, z, g, false);
+}
+function camel(cx, cz, x, z, rot, rand) {
+  const tone = shade('#C9995A', rand, 0.1), at2 = (lx, ly, lz) => { const [ox, oz] = turn(lx, lz, rot); return [cx + x + ox, ly, cz + z + oz]; };
+  L.blob.push({ m: m4(...at2(0, 0.085, 0), 0.036, 0.034, 0.064, rot), c: tone }); L.blob.push({ m: m4(...at2(0, 0.125, -0.006), 0.022, 0.024, 0.026, rot), c: tone });
+  L.blob.push({ m: m4(...at2(0, 0.125, 0.06), 0.012, 0.04, 0.014, rot, 0.5), c: tone }); L.blob.push({ m: m4(...at2(0, 0.165, 0.082), 0.014, 0.014, 0.022, rot), c: tone });
+  for (const [lx, lz] of [[-0.02, -0.04], [0.02, -0.04], [-0.02, 0.04], [0.02, 0.04]]) L.blob.push({ m: m4(...at2(lx, 0.03, lz), 0.007, 0.034, 0.007), c: tone });
+  L.blob.push({ m: m4(...at2(0, 0.118, -0.006), 0.03, 0.012, 0.03, rot), c: col('#B8432F') });
+}
+function dry(cx, cz, rand, n) { for (let i = 0; i < n; i++) { const [x, z] = randHex(rand, 0.85); L.tuft.push({ m: m4(cx + x, 0.035, cz + z, 1.2, 0.7 + rand() * 0.5, 1.2, rand() * TAU, (rand() - 0.5) * 0.5, (rand() - 0.5) * 0.5), c: shade('#C2A862', rand, 0.2) }); } }
+VARIANTS.wueste = [
+  [1, (g, P, cx, cz, rand) => { // Dünen
+    const a0 = rand() * TAU;
+    for (let i = 0; i < 3; i++) { const [x, z] = turn(0.36, 0, a0 + i * 2.1 + rand() * 0.4); dune(g, x, z, 0.3 + rand() * 0.12, 0.09 + rand() * 0.06, a0 + 0.4); }
+    const [kx, kz] = turn(0.6, 0, a0 + 1); cactus(g, kx, kz, 1 + rand() * 0.3, rand); if (rand() < 0.6) { const [k2x, k2z] = turn(0.5, 0, a0 + 4.1); cactus(g, k2x, k2z, 0.75, rand); }
+    for (let i = 0; i < 4; i++) { const [x, z] = randHex(rand, 0.8); rockAt(cx + x, 0, cz + z, 0.4 + rand() * 0.5, rand, 0.7); }
+    dry(cx, cz, rand, 14);
+  }],
+  [0, (g, P, cx, cz, rand) => { // Oase
+    const a0 = rand() * TAU;
+    add(new THREE.CylinderGeometry(0.44, 0.46, 0.012, 22), tint('#8DBB62'), 0, 0.006, 0, g, false);
+    add(new THREE.CylinderGeometry(0.27, 0.27, 0.014, 22), waterMat, 0, 0.012, 0, g, false).scale.z = 0.8;
+    for (let i = 0; i < 5; i++) { const [x, z] = turn(0.36 + rand() * 0.06, 0, a0 + i * 1.26); palm(g, x, z, 1 + rand() * 0.45, rand); }
+    for (let k = 0; k < 8; k++) { const b = rand() * TAU; L.reed.push({ m: m4(cx + Math.cos(b) * 0.25, 0.06, cz + Math.sin(b) * 0.2, 1, 0.7, 1), c: shade('#6C9A4A', rand, 0.3) }); }
+    const [tx, tz] = turn(0.66, 0, a0 + 0.6); const tent = add(new THREE.ConeGeometry(0.11, 0.13, 4), M.sail, tx, 0.065, tz, g); tent.rotation.y = a0;
+    const [dx, dz] = turn(0.66, 0, a0 + 3.4); dune(g, dx, dz, 0.26, 0.08, a0);
+    tufts(cx, cz, rand, 40, '#7DB957', [[0, 0, 0.26]]); flowers(cx, cz, rand, 14, ['#FFFFFF', '#F59AC0'], undefined, 0.45);
+  }],
+  [0, (g, P, cx, cz, rand) => { // Karawanserei
+    const a0 = Math.floor(rand() * 6) * Math.PI / 3, Q = P.clone().multiply(m4(0, 0, 0, 1, 1, 1, a0)), wall = col('#E9D3A6'), roof = col('#D9BE8A');
+    add(new THREE.CylinderGeometry(0.62, 0.63, 0.01, 6), M.path, 0, 0.005, 0, g, false);
+    for (const [x, z, w, d] of [[0, -0.36, 0.78, 0.05], [0, 0.36, 0.3, 0.05], [-0.31, 0.36, 0.16, 0.05], [0.31, 0.36, 0.16, 0.05], [-0.39, 0, 0.05, 0.77], [0.39, 0, 0.05, 0.77]]) part('plain', Q, x, 0.075, z, w, 0.15, d, 0, 0, 0, wall);
+    for (const [x, z] of [[-0.39, -0.36], [0.39, -0.36], [-0.39, 0.36], [0.39, 0.36]]) part('plain', Q, x, 0.1, z, 0.1, 0.2, 0.1, 0, 0, 0, roof);
+    part('plain', Q, -0.22, 0.09, -0.24, 0.26, 0.18, 0.18, 0, 0, 0, wall); part('plain', Q, 0.2, 0.07, -0.24, 0.28, 0.14, 0.18, 0, 0, 0, wall);
+    const dome = at(Q, -0.22, 0.18, -0.24); add(new THREE.SphereGeometry(0.085, 12, 8, 0, TAU, 0, Math.PI / 2), tint('#F3EBD8'), dome.x - cx, dome.y, dome.z - cz, g);
+    part('win', Q, -0.22, 0.09, -0.148, 0.04, 0.07, 0.006); part('win', Q, 0.2, 0.07, -0.148, 0.04, 0.06, 0.006); part('timber', Q, 0, 0.06, 0.362, 0.1, 0.12, 0.02);
+    const well = at(Q, 0.12, 0, 0.08); add(new THREE.CylinderGeometry(0.05, 0.055, 0.05, 12), M.plinth, well.x - cx, 0.025, well.z - cz, g); add(new THREE.CylinderGeometry(0.038, 0.038, 0.01, 12), waterMat, well.x - cx, 0.052, well.z - cz, g, false);
+    const c1 = at(Q, -0.14, 0, 0.14); camel(cx, cz, c1.x - cx, c1.z - cz, a0 + 1.2, rand);
+    for (const [x, z] of [[0.6, 0.5], [-0.62, 0.42]]) { const v = at(Q, x, 0, z); palm(g, v.x - cx, v.z - cz, 1.1 + rand() * 0.3, rand); }
+    W.main && addGlow(at(Q, 0, 0.1, 0.4)); W.main && CUR.emitters.push(at(Q, 0.2, 0.2, -0.24));
+    dry(cx, cz, rand, 8);
+  }],
+  [0, (g, P, cx, cz, rand) => { // Tafelberg
+    const a0 = rand() * TAU;
+    const m1 = add(new THREE.CylinderGeometry(0.4, 0.5, 0.42, 7), M.redrock, -0.06, 0.21, -0.1, g); m1.rotation.y = a0;
+    const m1b = add(new THREE.CylinderGeometry(0.5, 0.62, 0.12, 7), M.redrock, -0.06, 0.06, -0.1, g); m1b.rotation.y = a0 + 0.3;
+    const [x2, z2] = turn(0.52, 0.34, a0); const m2 = add(new THREE.CylinderGeometry(0.15, 0.2, 0.3, 6), M.redrock, x2, 0.15, z2, g); m2.rotation.y = a0 + 1;
+    const [x3, z3] = turn(-0.5, 0.46, a0); add(new THREE.CylinderGeometry(0.06, 0.1, 0.4, 5), M.redrock, x3, 0.2, z3, g);
+    for (let i = 0; i < 6; i++) { const [x, z] = randHex(rand, 0.85); rockAt(cx + x, 0, cz + z, 0.4 + rand() * 0.5, rand, 0.62); }
+    const [kx, kz] = turn(0.1, 0.66, a0); cactus(g, kx, kz, 0.9, rand); dry(cx, cz, rand, 10);
+  }],
+  [0, (g, P, cx, cz, rand) => { // Kakteenhain
+    for (let i = 0, n = 0; i < 40 && n < 11; i++) { const [x, z] = randHex(rand, 0.8); cactus(g, x, z, 0.7 + rand() * 0.8, rand, rand() < 0.7); n++; }
+    for (let i = 0; i < 3; i++) { const [x, z] = randHex(rand, 0.8); rockAt(cx + x, 0, cz + z, 0.4 + rand() * 0.4, rand, 0.7); }
+    tufts(cx, cz, rand, 30, '#9DB25E'); flowers(cx, cz, rand, 22, ['#F06FA4', '#FFD84D', '#FFFFFF']); dry(cx, cz, rand, 10);
+  }]
+];
+rare('wueste', 'duenen', (g, P, cx, cz, rand) => { // Dünenmeer
+  const a0 = rand() * TAU;
+  for (let i = 0; i < 6; i++) { const [x, z] = turn(i === 5 ? 0.02 : 0.48, 0, a0 + i * 1.26); dune(g, x, z, 0.36 + rand() * 0.14, 0.14 + rand() * 0.1, a0 + 0.3 + (rand() - 0.5) * 0.3); }
+  for (let zi = -0.7; zi <= 0.71; zi += 0.2) { const half = (Math.abs(zi) <= 0.5 ? 0.8 : 0.8 * (1 - Math.abs(zi)) / 0.5); if (half < 0.1) continue; const [rx, rz] = turn(0, zi, a0 + 0.3); L.ridge.push({ m: m4(cx + rx, 0.004, cz + rz, half * 2, 0.5, 0.5, a0 + 0.3), c: shade('#D9B878', rand, 0.08) }); }
+  const [tx, tz] = turn(0.74, 0, a0 + 0.63); part('timber', P, tx, 0.09, tz, 0.014, 0.18, 0.014, 0, 0, 0.2); part('timber', P, tx + 0.025, 0.15, tz, 0.01, 0.08, 0.01, 0, 0, -0.9);
+});
+rare('wueste', 'tempel', (g, P, cx, cz, rand) => { // Felsentempel
+  const a0 = Math.floor(rand() * 6) * Math.PI / 3, Q = P.clone().multiply(m4(0, 0, 0, 1, 1, 1, a0)), put = (geo, mat2, x, y, z) => { const v = at(Q, x, y, z), o = add(geo, mat2, v.x - cx, v.y, v.z - cz, g); o.rotation.y = a0; return o; };
+  put(new THREE.BoxGeometry(1.05, 0.62, 0.5), M.redrock, 0, 0.31, -0.42); put(new THREE.CylinderGeometry(0.3, 0.42, 0.5, 6), M.redrock, -0.5, 0.25, -0.2); put(new THREE.CylinderGeometry(0.24, 0.36, 0.4, 6), M.redrock, 0.52, 0.2, -0.16);
+  put(new THREE.BoxGeometry(0.56, 0.4, 0.06), M.sand, 0, 0.22, -0.15); put(new THREE.BoxGeometry(0.62, 0.05, 0.1), M.sand, 0, 0.44, -0.13); put(new THREE.BoxGeometry(0.16, 0.24, 0.04), tint('#3A2A22'), 0, 0.14, -0.118);
+  for (const x of [-0.22, -0.1, 0.1, 0.22]) put(new THREE.CylinderGeometry(0.022, 0.026, 0.36, 8), M.sand, x, 0.2, -0.09);
+  for (let k = 0; k < 3; k++) put(new THREE.BoxGeometry(0.6 - k * 0.08, 0.025, 0.08), M.sand, 0, 0.0125 + k * 0.025, 0.04 - k * 0.05);
+  const p = at(Q, 0.5, 0, 0.5); palm(g, p.x - cx, p.z - cz, 1.1, rand); const d = at(Q, -0.4, 0, 0.5); dune(g, d.x - cx, d.z - cz, 0.3, 0.09, a0);
+  for (let i = 0; i < 4; i++) { const [x, z] = randHex(rand, 0.85); if (z < 0) continue; rockAt(cx + x, 0, cz + z, 0.4 + rand() * 0.4, rand, 0.62); }
+});
+rare('wueste', 'karawane', (g, P, cx, cz, rand) => { // Nachtkarawane
+  const a0 = rand() * TAU;
+  for (let i = 0; i < 3; i++) { const [x, z] = turn(0.5, 0, a0 + 1.6 + i * 1.5); dune(g, x, z, 0.3 + rand() * 0.1, 0.1 + rand() * 0.05, a0); }
+  for (let i = 0; i < 3; i++) { const [x, z] = turn(-0.3 + i * 0.28, -0.12 + Math.sin(i) * 0.05, a0); camel(cx, cz, x, z, a0 - Math.PI / 2, rand); const [lx, lz] = turn(-0.3 + i * 0.28, -0.12 + Math.sin(i) * 0.05 - 0.07, a0); lantern(cx, cz, lx, 0.15, lz, '#F2A23C'); }
+  const [fx, fz] = turn(0.5, -0.1, a0); figure(cx, cz, fx, 0, fz, '#2F6B9A', rand);
+  const [tx, tz] = turn(0.1, 0.42, a0); const tent = add(new THREE.ConeGeometry(0.13, 0.15, 4), M.sail, tx, 0.075, tz, g); tent.rotation.y = a0;
+  const [cfx, cfz] = turn(-0.16, 0.4, a0); for (let k = 0; k < 6; k++) rockAt(cx + cfx + Math.cos(k * 1.05) * 0.06, 0, cz + cfz + Math.sin(k * 1.05) * 0.06, 0.24, rand, 0.6); lantern(cx, cz, cfx, 0.03, cfz, '#F2A23C');
+  dry(cx, cz, rand, 8);
+});
+RARES.push(
+  { type: 'wueste', key: 'duenen', name: 'Dünenmeer', when: n => n.cnt.wueste >= 3, how: 'Wüste mit drei Wüsten ringsum', hint: 'Wo nur noch Sand an Sand grenzt, beginnt er zu wandern.', text: 'Ringsum nichts als Sand. Der Wind kämmt ihn jeden Tag neu.' },
+  { type: 'wueste', key: 'tempel', name: 'Felsentempel', when: n => n.has.berg && n.has.dorf, how: 'Wüste neben Berg und Dorf', hint: 'Zwischen Fels und Dorf hat jemand ein Tor in den Stein geschlagen.', text: 'Aus dem roten Fels tritt eine Fassade mit vier Säulen. Was dahinter liegt, weiß im Dorf jeder ein bisschen anders.' },
+  { special: true, type: 'wueste', key: 'karawane', name: 'Nachtkarawane', when: n => n.night && n.has.dorf, how: 'Wüste neben Dorf, bei Nacht', hint: 'Wer durch den Sand zieht, wartet, bis die Sonne weg ist.', text: 'Drei Kamele, drei Laternen, ein Zelt für die Rast. Gereist wird, wenn es kühl ist.' }
+);
+REACTIONS.push(
+  { type: 'wueste', near: 'wasser', v: 1, name: 'Oase', text: 'Wo die Wüste ans Wasser reicht, wachsen Palmen um einen Teich. Jemand hat schon sein Zelt aufgeschlagen.' },
+  { type: 'wueste', near: 'dorf', v: 2, name: 'Karawanserei', text: 'Am Rand des Dorfs steht ein ummauerter Hof mit Brunnen. Wer durch den Sand kommt, rastet hier.' },
+  { type: 'wueste', near: 'berg', v: 3, name: 'Tafelberg', text: 'Am Gebirge bleibt vom Fels ein roter Klotz mit flachem Dach stehen.' },
+  { type: 'wueste', near: 'wiese', v: 4, name: 'Kakteenhain', text: 'Zur Wiese hin reicht das bisschen Wasser für Kakteen. Im Frühjahr tragen sie rosa Blüten.' }
+);
 for (const R of RARES) { R.v = RV[R.key]; R.rare = true; REACTIONS.push(R); }
-{ const order = ['wald', 'wiese', 'feld', 'dorf', 'berg', 'wasser']; REACTIONS.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type) || (a.special ? 2 : a.rare ? 1 : 0) - (b.special ? 2 : b.rare ? 1 : 0)); } // je Landschaft erst die einfachen, dann die seltenen, zuletzt die besonderen
+{ const order = ['wald', 'wiese', 'feld', 'dorf', 'berg', 'wasser', 'wueste']; REACTIONS.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type) || (a.special ? 2 : a.rare ? 1 : 0) - (b.special ? 2 : b.rare ? 1 : 0)); } // je Landschaft erst die einfachen, dann die seltenen, zuletzt die besonderen
 const RBY = {}; for (const R of REACTIONS) { R.id = R.type + R.v; RBY[R.id] = R; }
+/* Die ersten sechs Verwandlungen, eine je Landschaft, gibt es von Anfang an; alles Weitere öffnet die Reise (siehe can) */
+{ const first = new Set(['wald2', 'wiese1', 'feld4', 'dorf3', 'berg1', 'wasser2']); for (const R of REACTIONS) R.lv = first.has(R.id) ? 1 : 2; }
 for (const type in VARIANTS) BUILD[type] = (g, P, cx, cz, rand, opt) => {
   if (opt && opt[0] === '#') return (VARIANTS[type][+opt.slice(1)] || VARIANTS[type][0])[1](g, P, cx, cz, rand);
   if (opt === 'home') return buildHome(g, P, cx, cz, rand);
@@ -1464,8 +1574,14 @@ const TYPES = {
   wasser: { name: 'Wasser', rule: '+10 je Wasser nebenan', w: 18, ms: [4, 8, 12, 16], dot: '#3FA0CE' },
   wiese: { name: 'Wiese', rule: '+5 je Nachbar, egal welcher', w: 16, ms: [5, 10], dot: '#8FC764' },
   dorf: { name: 'Dorf', rule: '+5 je Landschaftsart nebenan', w: 14, ms: [3, 6, 9], dot: '#C2513E' },
-  berg: { name: 'Berg', rule: '+15 je Berg nebenan', w: 10, ms: [3, 6, 9], dot: '#8C948E' }
+  berg: { name: 'Berg', rule: '+15 je Berg nebenan', w: 10, ms: [3, 6, 9], dot: '#8C948E' },
+  wueste: { name: 'Wüste', rule: '+10 je Wasser und Dorf, +5 je Wüste, −5 je Wald und Feld nebenan', w: 8, ms: [3, 6, 9], dot: '#E2B872' }
 };
+CAPCOL.wueste = col('#E3C489');
+/* Die Wüste gibt es erst, wenn das Reisetagebuch weit genug gefüllt ist; die Insel des Tages bleibt für alle gleich und kommt ohne sie aus */
+const desertOpen = () => reached('wueste');
+let desertGame = false;
+const typesNow = () => desertGame ? ORDER : ORDER.filter(t => t !== 'wueste');
 const ORDER = Object.keys(TYPES);
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
 /* Spielarten: gleiche Kacheln und Wertung, andere Rahmenbedingungen */
@@ -1510,7 +1626,8 @@ function next(st) { st.s = st.s + 0x6D2B79F5 | 0; let t = Math.imul(st.s ^ st.s 
 /* Kacheln kommen aus einem gemischten Beutel statt aus reinem Würfeln: in je 12 Kacheln steckt jede Landschaft, und nie liegt dreimal dieselbe hintereinander */
 const BAGMIX = ['wald', 'wald', 'wald', 'feld', 'feld', 'wasser', 'wasser', 'wiese', 'wiese', 'dorf', 'dorf', 'berg'];
 let bag = [], lastTypes = [];
-function freshBag() { const b = BAGMIX.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(next(tileSt) * (i + 1)), t = b[i]; b[i] = b[j]; b[j] = t; } return b; }
+/* In einer Etappe der Reise kommt die Landschaft des Reiseziels deutlich häufiger: auf der Waldinsel vor allem Wald */
+function freshBag() { const b = BAGMIX.slice(); if (desertGame) b.push('wueste'); if (mode === 'camp' && camp) for (let k = 0; k < 5; k++) b.push(camp.type); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(next(tileSt) * (i + 1)), t = b[i]; b[i] = b[j]; b[j] = t; } return b; }
 function drawType() {
   if (!bag.length) bag = freshBag();
   let i = bag.length - 1;
@@ -1530,7 +1647,7 @@ function newItem(type) {
 }
 
 /* ---------- Aufträge: zwei laufen immer, jeder erfüllte bringt 1 Kachel ---------- */
-const QMIN = { wald: 3, feld: 3, wasser: 3, wiese: 3, dorf: 2, berg: 2 };
+const QMIN = { wald: 3, feld: 3, wasser: 3, wiese: 3, dorf: 2, berg: 2, wueste: 2 };
 function largest(type) {
   let m = 0; const seen = new Set();
   for (const t of tiles) if (t.type === type && !seen.has(key(t.q, t.r))) m = Math.max(m, groupSize(t.q, t.r, seen));
@@ -1554,9 +1671,9 @@ function showInfo(title, text, prog, foot, img) {
 }
 function genQuest() {
   for (let tries = 0; tries < 12; tries++) {
-    const r = next(questSt), type = ORDER[Math.floor(next(questSt) * ORDER.length)], N = TYPES[type].name; let q;
+    const r = next(questSt), pool = typesNow(), type = pool[Math.floor(next(questSt) * pool.length)], N = TYPES[type].name; let q;
     if (r < 0.4) { const cur = largest(type), n = Math.max(QMIN[type], cur + 1 + Math.floor(next(questSt) * 2)); q = { kind: 'area', type, n, p: cur, text: `${N}-Gebiet mit ${n}` }; }
-    else if (r < 0.68) { const n = type === 'dorf' || type === 'berg' ? 2 : 3; q = { kind: 'count', type, n, p: 0, text: `${n}× ${N} legen` }; }
+    else if (r < 0.68) { const n = type === 'dorf' || type === 'berg' || type === 'wueste' ? 2 : 3; q = { kind: 'count', type, n, p: 0, text: `${n}× ${N} legen` }; }
     else if (r < 0.86) { const n = [20, 30, 40][Math.floor(next(questSt) * 3)]; q = { kind: 'score', n, p: 0, text: `Ein Zug mit ${n} Punkten` }; }
     else if (r < 0.94) q = { kind: 'fill', n: 4, p: 0, text: 'Kachel mit 4 Nachbarn legen' };
     else q = { kind: 'mix', n: 3, p: 0, text: 'Dorf neben 3 Landschaftsarten' };
@@ -1575,11 +1692,12 @@ function questHit(qu, type, g, nb, distinct, size) {
 const REACT = {}; for (const R of REACTIONS) (REACT[R.type] = REACT[R.type] || []).push(R);
 function variantFor(q, r, type, opt, seed) {
   if (opt) return 0;
-  const ns = neighbours(q, r), near = new Set(ns.map(n => n.type)), S = seasonAt(placed), info = { has: {}, cnt: { wald: 0, wiese: 0, feld: 0, dorf: 0, berg: 0, wasser: 0 }, kinds: near.size, season: S ? S.key : '', night: nightK > 0.55 };
+  const ns = neighbours(q, r), near = new Set(ns.map(n => n.type)), S = seasonAt(placed), info = { has: {}, cnt: { wald: 0, wiese: 0, feld: 0, dorf: 0, berg: 0, wasser: 0, wueste: 0 }, kinds: near.size, season: S ? S.key : '', night: nightK > 0.55 };
   for (const n of ns) { info.has[n.type] = true; info.cnt[n.type]++; }
-  for (const R of REACT[type]) if (R.special && R.when(info)) return R.v; // Besonderes geht vor Seltenem, Seltenes vor Einfachem
-  for (const R of REACT[type]) if (R.rare && !R.special && R.when(info)) return R.v;
-  for (const R of REACT[type]) if (!R.rare && near.has(R.near)) return R.v;
+  const ok = R => demo || can(R); // nur was die Reise schon geöffnet hat, kann entstehen
+  for (const R of REACT[type]) if (ok(R) && R.special && R.when(info)) return R.v; // Besonderes geht vor Seltenem, Seltenes vor Einfachem
+  for (const R of REACT[type]) if (ok(R) && R.rare && !R.special && R.when(info)) return R.v;
+  for (const R of REACT[type]) if (ok(R) && !R.rare && near.has(R.near)) return R.v;
   return type === 'feld' && (seed & 1) ? 1 : 0;
 }
 let gameFinds = [];
@@ -1627,7 +1745,7 @@ const SEASONS = [
   { key: 'autumn', name: 'Herbst', type: 'wald', glyph: '❦', note: 'Wälder zählen doppelt', sea: [0, 1, 0, 0], look: { leaves: 1 } },
   { key: 'winter', name: 'Winter', type: 'berg', glyph: '❄\uFE0E', note: 'Berge zählen doppelt, gefrorenes Wasser bringt jeder Kachel +5', sea: [1, 0, 0, 0], look: { water: [0.72, 0.86, 0.92], rough: 0.45, snow: 1 } }
 ];
-const seasonAt = n => mode === 'seasons' ? SEASONS[Math.floor(Math.max(0, n) / SLEN) % 4] : null;
+const seasonAt = n => mode === 'seasons' ? SEASONS[Math.floor(Math.max(0, n) / SLEN) % 4] : mode === 'camp' && camp && STAGES[camp.type][camp.i].season ? SEASONS.find(S => S.key === STAGES[camp.type][camp.i].season) : null; // eine Etappe der Reise spielt ganz in einer Jahreszeit
 function gain(q, r, type) {
   let g = baseGain(q, r, type); const S = seasonAt(placed);
   if (S) { if (type === S.type) g *= 2; if (S.key === 'winter' && type !== 'wasser') g += 5 * neighbours(q, r).filter(n => n.type === 'wasser').length; }
@@ -1658,11 +1776,12 @@ function stepLook(dt) {
 }
 function baseGain(q, r, type) {
   const ns = neighbours(q, r), cnt = k => ns.filter(n => n.type === k).length;
-  if (type === 'feld') return 10 * cnt('feld') + 5 * cnt('dorf');
+  if (type === 'wueste') return Math.max(0, 10 * (cnt('wasser') + cnt('dorf')) + 5 * cnt('wueste') - 5 * (cnt('wald') + cnt('feld')));
+  if (type === 'feld') return Math.max(0, 10 * cnt('feld') + 5 * cnt('dorf') - 5 * cnt('wueste')); // neben der Wüste verdorrt es
   if (type === 'dorf') return 5 * new Set(ns.map(n => n.type)).size;
   if (type === 'berg') return 15 * cnt('berg');
   if (type === 'wiese') return 5 * ns.length;
-  return 10 * cnt(type);
+  return Math.max(0, 10 * cnt(type) - (type === 'wald' ? 5 * cnt('wueste') : 0));
 }
 function groupSize(q, r, seenAll) {
   const start = map.get(key(q, r)); if (!start) return 0;
@@ -1782,7 +1901,8 @@ function resetWorld() {
   animated.blades.length = 0; animated.boats.length = 0; animated.homes.length = 0; anims = []; setGlow(0);
 }
 function newGame(m, fixedBase) {
-  resetWorld(); bag = []; lastTypes = []; gameFinds = [];
+  if (tut) { tut = 0; showCoach(); }
+  resetWorld(); bag = []; lastTypes = []; gameFinds = []; if (m !== 'camp') camp = null; campTurns = 0; campHit = false; desertGame = m !== 'daily' && desertOpen();
   tiles = []; map = new Map(); queue = []; quests = []; questsDone = 0;
   for (const e of [...($('labels').getElementsByClassName('pop') || [])]) e.remove();
   mode = MODES[m] ? m : 'free'; zenDay = 0; zenType = 'wald';
@@ -1794,6 +1914,7 @@ function newGame(m, fixedBase) {
   const starters = ['feld', 'wald', 'wiese', 'wasser'], a = Math.floor(next(tileSt) * 4), b = (a + 1 + Math.floor(next(tileSt) * 3)) % 4;
   addTile(0, 0, { type: 'dorf', opt: 'home', seed: Math.floor(next(tileSt) * 2 ** 31) });
   addTile(1, -1, newItem(starters[a])); addTile(0, 1, newItem(starters[b]));
+  if (mode === 'camp' && camp) { addTile(-1, 0, newItem(camp.type)); addTile(-1, 1, newItem(camp.type)); if (STAGES[camp.type][camp.i].night) dayMax = uDay = ZEN_U[3]; }
   for (let k = 0; k < cfg().quests; k++) quests.push(genQuest());
   fill(); refreshFrontier(); hud(); showPreview(queue[0]);
   $('hint').textContent = cfg().hint || HINT; $('hint').hidden = false;
@@ -1904,11 +2025,12 @@ let countTimer = 0;
 const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F');
 const findImg = (t, i) => thumb('var', t + '#' + i);
 const isFound = R => !!(stats.found && stats.found[R.id]);
-const foundCount = () => REACTIONS.filter(isFound).length;
+const JR = () => REACTIONS; // das Tagebuch zeigt immer alle Stationen: das sandfarbene Inselchen am Ende deutet die Landschaft an, die erst mit Level 4 kommt
+const foundCount = () => JR().filter(isFound).length;
 const recipe = R => R.rare ? (isFound(R) ? R.how : R.special ? 'Besondere Entdeckung' : 'Seltene Entdeckung') : `${TYPES[R.type].name} neben ${TYPES[R.near].name}`;
 function renderTrip(from, animate) {
-  const n = foundCount(), news = gameFinds.map(id => RBY[id]).filter(Boolean), fill = $('tripFill'), end = n / REACTIONS.length * 100, begin = (n - news.length) / REACTIONS.length * 100;
-  $('tripText').textContent = `Entdeckungen: ${n} von ${REACTIONS.length}` + (news.length ? ` · neu: ${news.map(R => R.name).join(', ')}` : n < REACTIONS.length ? ' · leg Landschaften nebeneinander und sieh, was daraus wird' : ' · alles entdeckt');
+  const n = foundCount(), news = gameFinds.map(id => RBY[id]).filter(Boolean), fill = $('tripFill'), end = n / JR().length * 100, begin = (n - news.length) / JR().length * 100;
+  $('tripText').textContent = `Entdeckungen: ${n} von ${JR().length}` + (news.length ? ` · neu: ${news.map(R => R.name).join(', ')}` : n < JR().length ? ' · leg Landschaften nebeneinander und sieh, was daraus wird' : ' · alles entdeckt');
   $('tripStep').textContent = n;
   fill.style.transition = 'none'; fill.style.width = (animate && !RM ? begin : end) + '%';
   if (animate && !RM) setTimeout(() => { fill.style.transition = 'width 1.4s cubic-bezier(.2,.8,.2,1)'; fill.style.width = end + '%'; }, 1900);
@@ -1935,14 +2057,14 @@ $('findBook').addEventListener('click', () => { $('find').hidden = true; openJou
 /* Die Reisekarte: alle Stationen als schwebender Pfad aus echten Kacheln, in 3D gerendert. Entdecktes steht in voller Pracht da, Unentdecktes ist noch nacktes Land. */
 let tripMap = { key: '', url: '', spots: [] }, tripSel = 0;
 function renderJourney() {
-  const id = REACTIONS.map(R => isFound(R) ? 1 : 0).join('');
+  const id = JR().map(R => isFound(R) ? 1 : 0).join('');
   if (tripMap.key === id && tripMap.url) return tripMap;
   if (!pv || !thumbWorld) return tripMap;
-  const W = 3600, H = 900, cv = pv.r.domElement, keepPR = pv.r.getPixelRatio(), keepSize = pv.r.getSize(new THREE.Vector2()), keepPos = pv.cam.position.clone(), keepAspect = pv.cam.aspect, spots = [];
+  const W = 3600, H = 900, cv = pv.r.domElement, keepPR = pv.r.getPixelRatio(), keepSize = pv.r.getSize(new THREE.Vector2()), keepPos = pv.cam.position.clone(), keepAspect = pv.cam.aspect, spots = []; let isles = [];
   try {
     clearWorld(thumbWorld);
     /* Ein Archipel statt einer Reihe: je Landschaft ein Inselchen aus drei Stationen, in einem Bogen aufgefädelt und unterschiedlich hoch schwebend */
-    const groups = []; REACTIONS.forEach((R, i) => { const g = groups[groups.length - 1]; if (g && g.type === R.type) g.ids.push(i); else groups.push({ type: R.type, ids: [i] }); });
+    const groups = []; JR().forEach((R, i) => { const g = groups[groups.length - 1]; if (g && g.type === R.type) g.ids.push(i); else groups.push({ type: R.type, ids: [i] }); });
     const local = [pos(0, 0), pos(1, 0), pos(0, 1), pos(1, -1), pos(-1, 1), pos(-1, 0), pos(0, -1)], cells = [], step = 5.9;
     const isle = k => [k ? k * step : 1.6, Math.sin(k * 1.25 + 0.6) * 1.9, Math.cos(k * 1.9) * 0.45]; // x, z, Höhe
     groups.forEach((g, gi) => { const [ix, iz, iy] = isle(gi + 1), n = g.ids.length, mx = local.slice(0, n).reduce((a, c) => a + c[0], 0) / n, mz = local.slice(0, n).reduce((a, c) => a + c[1], 0) / n; g.ids.forEach((id, k) => { const [rx, rz] = turn(local[k][0] - mx, local[k][1] - mz, gi * Math.PI / 3); cells[id] = [ix + rx, iz + rz, iy]; }); });
@@ -1953,11 +2075,12 @@ function renderJourney() {
       CUR.g.position.y += y; CUR.wg.position.y += y;
     };
     put(h0[0] - mx, h0[1], h0[2], () => buildTile(thumbWorld, { type: 'dorf', opt: 'home', seed: 99 }, h0[0] - mx, h0[1])); // hier beginnt die Reise
-    REACTIONS.forEach((R, i) => {
+    JR().forEach((R, i) => {
       const x = cells[i][0] - mx, z = cells[i][1], y = cells[i][2];
       put(x, z, y, () => { if (isFound(R)) buildTile(thumbWorld, { type: R.type, opt: '#' + R.v, seed: 4711 + i * 131 }, x, z); else { useWorld(thumbWorld); baseTile(R.type, x, z, rng(977 + i * 53)); } });
       spots.push([x, z, y]);
     });
+    isles = groups.map((g, gi) => { const c = isle(gi + 1); return [g.type, c[0] - mx, c[1], c[2]]; });
     flush(thumbWorld);
     pv.w.root.visible = false; thumbWorld.root.visible = true;
     pv.r.setPixelRatio(1); pv.r.setSize(W, H, false); pv.cam.aspect = W / H; pv.cam.updateProjectionMatrix();
@@ -1966,7 +2089,7 @@ function renderJourney() {
     if (envMain) { waterMat.envMap = pv.env; winMat.envMap = pv.env; }
     pv.r.render(pv.s, pv.cam);
     const url = cv.toDataURL('image/png'), v = new THREE.Vector3();
-    tripMap = { key: id, url: typeof url === 'string' && url.length > 500 ? url : '', spots: spots.map(([x, z, y]) => { v.set(x, y + 0.1, z).project(pv.cam); return [(v.x * 0.5 + 0.5) * 100, (-v.y * 0.5 + 0.5) * 100]; }) };
+    tripMap = { key: id, isles: isles.map(([t, x, z, y]) => { v.set(x, y + 1.7, z - 1.2).project(pv.cam); return [t, (v.x * 0.5 + 0.5) * 100, (-v.y * 0.5 + 0.5) * 100]; }), url: typeof url === 'string' && url.length > 500 ? url : '', spots: spots.map(([x, z, y]) => { v.set(x, y + 0.1, z).project(pv.cam); return [(v.x * 0.5 + 0.5) * 100, (-v.y * 0.5 + 0.5) * 100]; }) };
   } catch (e) {}
   thumbWorld.root.visible = false; pv.w.root.visible = true; clearWorld(thumbWorld);
   // zurück auf die alte Größe, nicht die sichtbare: im Intro ist die Vorschau ausgeblendet und 0 breit
@@ -1977,36 +2100,41 @@ function renderJourney() {
   return tripMap;
 }
 function selectStop(i, scroll) {
-  tripSel = (i + REACTIONS.length) % REACTIONS.length;
-  const R = REACTIONS[tripSel], open = isFound(R), rc = $('jrRecipe');
+  tripSel = (i + JR().length) % JR().length;
+  const R = JR()[tripSel], open = isFound(R), shut = !can(R), rc = $('jrRecipe');
   [...$('jrSpots').children].forEach((el, k) => el.setAttribute('aria-current', k === tripSel ? 'true' : 'false'));
-  rc.replaceChildren(); if (R.rare) rc.append('✦ ' + (open ? R.how : R.special ? 'Besonders' : 'Selten')); else for (const [t, sep] of [[R.type, ' neben '], [R.near, '']]) { const d = document.createElement('i'); d.style.background = TYPES[t].dot; rc.append(d, TYPES[t].name + sep); }
-  $('jrStopNo').textContent = `Station ${tripSel + 1} von ${REACTIONS.length}`;
-  $('jrStopName').textContent = open ? R.name : 'Noch unentdeckt';
-  $('jrStopText').textContent = open ? R.text : R.rare ? R.hint : `Hier ist noch nacktes Land. Leg ${TYPES[R.type].name} und ${TYPES[R.near].name} nebeneinander und sieh, was daraus wird.`;
+  rc.replaceChildren(); if (shut) rc.append(destOf(R.type).name); else if (R.rare) rc.append('✦ ' + (open ? R.how : R.special ? 'Besonders' : 'Selten')); else for (const [t, sep] of [[R.type, ' neben '], [R.near, '']]) { const d = document.createElement('i'); d.style.background = TYPES[t].dot; rc.append(d, TYPES[t].name + sep); }
+  $('jrStopNo').textContent = `Station ${tripSel + 1} von ${JR().length}`;
+  $('jrStopName').textContent = open ? R.name : shut ? (R.type === 'wueste' && !reached('wueste') ? 'Eine siebte Landschaft' : 'Noch verschlossen') : 'Noch unentdeckt';
+  if (destSel !== R.type) renderDest(R.type);
+  $('jrStopText').textContent = open ? R.text : shut ? (!reached(R.type) ? (R.type === 'wueste' ? 'Hier wartet eine neue Landschaft aus Sand und Fels. Sie kommt in deinen Kachelvorrat, sobald du die Wüsteninsel erreichst.' : `Dieser Sammelplatz gehört zur ${destOf(R.type).name}. Du erreichst sie über die Etappen davor.`) : `Dieser Sammelplatz öffnet sich mit Etappe ${R.special ? 2 : 1} der ${destOf(R.type).name}.`) : R.rare ? R.hint : `Hier ist noch nacktes Land. Leg ${TYPES[R.type].name} und ${TYPES[R.near].name} nebeneinander und sieh, was daraus wird.`;
   const img = $('jrStopImg'), src = open ? findImg(R.type, R.v) : ''; img.hidden = !src; if (src) img.src = src;
   $('jrDetail').classList.toggle('open', open);
   const spot = $('jrSpots').children[tripSel], pan = $('jrPan');
   if (scroll && spot && pan.scrollTo) pan.scrollTo({ left: spot.offsetLeft - pan.clientWidth / 2, behavior: RM ? 'auto' : 'smooth' });
 }
 function openJournal() {
-  const n = foundCount(), total = REACTIONS.length;
-  $('jrPoints').textContent = n; $('jrOf').textContent = `von ${total} Entdeckungen · ${REACTIONS.filter(R => R.rare && isFound(R)).length} von ${REACTIONS.filter(R => R.rare).length} seltenen und besonderen`; $('jrCount').textContent = `${fmt(stats.journey || 0)} Punkte unterwegs · ${stats.games} ${stats.games === 1 ? 'Insel' : 'Inseln'} gebaut`;
+  const n = foundCount(), total = JR().length;
+  $('jrPoints').textContent = n; $('jrOf').textContent = `von ${total} Entdeckungen`; { const done = DEST.reduce((a, d) => a + [0, 1, 2].filter(k => campDone(d.type, k)).length, 0), seen = DEST.filter(d => reached(d.type)).length; $('jrCount').textContent = `Reise: ${seen} von ${DEST.length} Reisezielen erreicht · ${done} von ${DEST.length * 3} Etappen geschafft`; }
   $('jrFill').style.width = n / total * 100 + '%';
   renderGallery();
   menu.hidden = true; $('settings').hidden = true; $('questInfo').hidden = true; $('journal').hidden = false; $('jrClose').focus();
   const m = renderJourney();
   $('jrPanImg').hidden = !m.url; if (m.url) $('jrPanImg').src = m.url;
-  $('jrSpots').replaceChildren(...REACTIONS.map((R, i) => {
+  $('jrSpots').replaceChildren(...JR().map((R, i) => {
     const b = document.createElement('button'), s = m.spots[i] || [(i + 0.5) / total * 100, 50];
-    b.type = 'button'; b.className = 'jrSpot' + (isFound(R) ? ' open' : ''); b.style.left = s[0] + '%'; b.style.top = s[1] + '%'; b.style.setProperty('--dot', TYPES[R.type].dot);
-    b.textContent = isFound(R) ? '' : R.special ? '☾' : R.rare ? '✦' : '?'; b.setAttribute('aria-label', (isFound(R) ? R.name : 'Unentdeckt') + ', ' + recipe(R)); b.addEventListener('click', () => selectStop(i, true)); return b;
+    b.type = 'button'; b.className = 'jrSpot' + (isFound(R) ? ' open' : !can(R) ? ' shut' : ''); b.style.left = s[0] + '%'; b.style.top = s[1] + '%'; b.style.setProperty('--dot', TYPES[R.type].dot);
+    b.textContent = isFound(R) ? '' : !can(R) ? '' : R.special ? '☾' : R.rare ? '✦' : '?'; b.setAttribute('aria-label', (isFound(R) ? R.name : 'Unentdeckt') + ', ' + recipe(R)); b.addEventListener('click', () => selectStop(i, true)); return b;
   }));
-  const first = REACTIONS.findIndex(R => !isFound(R));
+  for (const [t, x, y] of m.isles || []) { const d = destOf(t), b = document.createElement('button'), dots = [0, 1, 2].map(k => campDone(t, k) ? '●' : '○').join('');
+    b.type = 'button'; b.className = 'jrIsle' + (reached(t) ? '' : ' shut'); b.dataset.type = t; b.style.left = x + '%'; b.style.top = y + '%'; b.style.setProperty('--dot', TYPES[t].dot);
+    b.textContent = reached(t) ? `${d.name} ${dots}` : (t === 'wueste' ? '? ? ?' : d.name); b.addEventListener('click', () => selectStop(JR().findIndex(R => R.type === t), true)); $('jrSpots').append(b); }
+  destSel = '';
+  const first = JR().findIndex(R => !isFound(R));
   selectStop(n && first > 0 ? first - 1 : 0, false);
   setTimeout(() => selectStop(tripSel, true), 60);
 }
-function journeyLabel(brief) { const n = foundCount(); return brief ? `Reisetagebuch · ${n}/${REACTIONS.length}` : `Reisetagebuch · ${n} von ${REACTIONS.length} entdeckt`; }
+function journeyLabel(brief) { const n = foundCount(); return brief ? `Reisetagebuch · ${n}/${JR().length}` : `Reisetagebuch · ${n} von ${JR().length} entdeckt`; }
 $('jrPrev').addEventListener('click', () => selectStop(tripSel - 1, true));
 $('jrNextStop').addEventListener('click', () => selectStop(tripSel + 1, true));
 $('findNext').addEventListener('click', nextFind);
@@ -2019,6 +2147,108 @@ $('trip').addEventListener('click', openJournal);
 function seaPlain() { const o = SEA.old.value.clone(), n = SEA.now.value.clone(), f = SEA.front.value.clone(); SEA.old.value.set(0, 0, 0, 0); SEA.now.value.set(0, 0, 0, 0); SEA.front.value.z = 1e4; return () => { SEA.old.value.copy(o); SEA.now.value.copy(n); SEA.front.value.copy(f); }; }
 const plainly = f => (...a) => { const back = seaPlain(); try { return f(...a); } finally { back(); } };
 thumb = plainly(thumb); renderJourney = plainly(renderJourney); renderInvite = plainly(renderInvite);
+/* ---------- Einführung: eine kurze geführte Insel beim ersten Start, später aus dem Menü ---------- */
+const TUT = [
+  'Tippe auf ein leuchtendes Feld, um die Kachel aus der Ablage zu legen. Die Zahl zeigt, wie viele Punkte der Platz bringt.',
+  'Gleiches neben Gleichem lohnt sich: Wald bringt +10 je Wald nebenan. Die Regel der aktuellen Kachel steht immer unten in der Ablage.',
+  'Jetzt kommt ein Dorf. Leg es neben einen Wald und schau, was mit dem Wald passiert.',
+  '',
+  'Oben laufen Aufträge. Felder mit ★ erfüllen einen davon und bringen eine zusätzliche Kachel. Tippe auf einen Auftrag für die Erklärung.',
+  'Passt eine Kachel nicht, tausch sie in der Ablage gegen die nächste. Ziehen dreht die Insel, mit zwei Fingern oder dem Mausrad zoomst du.',
+  'Das war die Einführung. Bau die Insel in Ruhe zu Ende. Im Reisetagebuch wartet danach die Reise: sieben Inseln mit Etappen und Sammelplätzen.'
+];
+let tut = 0, tutArmed = 0;
+function showCoach() {
+  const box = $('coach'); if (!tut) { box.hidden = true; return; }
+  $('coachText').textContent = TUT[tut - 1]; $('coachStep').textContent = `Einführung ${tut} von ${TUT.length}`; $('coachSkip').textContent = tut === TUT.length ? 'Fertig' : 'Überspringen';
+  box.hidden = false; box.classList.remove('show'); void box.offsetWidth; box.classList.add('show');
+}
+function endTut() { tut = 0; stats.tut = 1; saveStats(); showCoach(); }
+function startTut() {
+  if (demo) { demo = false; clearInterval(demoTimer); $('intro').hidden = true; document.body.classList.remove('intro-on'); }
+  menu.hidden = true; $('settings').hidden = true; newGame('short', 4242); startMusic();
+  queue = ['wald', 'wald', 'dorf', 'wasser', 'feld'].map(t => { const it = newItem(t); it.opt = undefined; return it; }); // feste Folge, damit die Erklärungen zur Kachel passen
+  refreshFrontier(); hud(); showPreview(queue[0]); $('hint').hidden = true;
+  tut = 1; showCoach();
+}
+place = (inner => (q, r) => { // nach jedem Zug der Einführung den nächsten Hinweis zeigen
+  const before = placed; inner(q, r);
+  if (!tut || placed === before) return;
+  if (tut === 3) { const turned = lastMove && lastMove.transforms && lastMove.transforms.length ? RBY[lastMove.transforms[0][0].type + lastMove.transforms[0][0].v] : null;
+    TUT[3] = turned ? `Der Wald ist zur ${turned.name} geworden. Landschaften reagieren auf ihre Nachbarn, und jede neue Form ist eine Entdeckung im Reisetagebuch.` : 'Liegt ein Dorf neben einem Wald, wird aus dem Wald eine Lichtung. Landschaften reagieren auf ihre Nachbarn, und jede neue Form ist eine Entdeckung im Reisetagebuch.'; }
+  if (tut < TUT.length) { tut++; showCoach(); if (tut === TUT.length) { stats.tut = 1; saveStats(); } } else endTut();
+})(place);
+$('coachSkip').addEventListener('click', endTut);
+$('openTut').addEventListener('click', () => {
+  if (placed > 0 && !over && !demo && performance.now() - tutArmed > 3000) { tutArmed = performance.now(); $('openTutLbl').textContent = 'Laufende Insel verwerfen?'; setTimeout(() => { $('openTutLbl').textContent = 'Einführung'; }, 3000); return; }
+  tutArmed = 0; $('openTutLbl').textContent = 'Einführung'; startTut();
+});
+/* ---------- Die Reise: sieben Reiseziele entlang der Inselkette, je drei Etappen in wechselnden Jahreszeiten. Die Entdeckungen sind die Sammelplätze der Reiseziele. ---------- */
+const DEST = [
+  { type: 'wald', name: 'Waldinsel' }, { type: 'wiese', name: 'Wieseninsel' }, { type: 'feld', name: 'Feldinsel' }, { type: 'dorf', name: 'Dorfinsel' },
+  { type: 'berg', name: 'Berginsel' }, { type: 'wasser', name: 'Seeninsel' }, { type: 'wueste', name: 'Wüsteninsel' }
+];
+const STAGES = {
+  wald: [{ season: 'spring', goal: ['area', 'wald', 7] }, { season: 'autumn', goal: ['score', '', 420] }, { night: true, goal: ['turns', '', 4] }],
+  wiese: [{ season: 'summer', goal: ['count', 'wiese', 8] }, { season: 'winter', goal: ['score', '', 400] }, { season: 'spring', goal: ['turns', '', 4] }],
+  feld: [{ season: 'summer', goal: ['area', 'feld', 7] }, { season: 'spring', goal: ['score', '', 420] }, { season: 'autumn', goal: ['turns', '', 4] }],
+  dorf: [{ season: 'spring', goal: ['count', 'dorf', 7] }, { season: 'summer', goal: ['score', '', 450] }, { night: true, goal: ['turns', '', 5] }],
+  berg: [{ season: 'winter', goal: ['area', 'berg', 5] }, { season: 'summer', goal: ['score', '', 420] }, { night: true, goal: ['turns', '', 4] }],
+  wasser: [{ season: 'summer', goal: ['area', 'wasser', 7] }, { season: 'autumn', goal: ['score', '', 450] }, { season: 'winter', goal: ['turns', '', 4] }],
+  wueste: [{ season: 'summer', goal: ['area', 'wueste', 5] }, { season: 'spring', goal: ['score', '', 450] }, { night: true, goal: ['turns', '', 5] }]
+};
+MODES.camp = { name: 'Reise', info: '', deck: 20, quests: 3, bonus: true, hidden: true, hint: 'Eine Etappe der Reise: Die Kacheln dieses Reiseziels kommen häufiger. Erreichst du das Ziel oben links, ist die Etappe geschafft, auch wenn die Insel noch nicht fertig ist.' };
+let camp = null, campTurns = 0, campHit = false, campArmed = 0;
+function campDone(t, i) { return !!(stats.camp && stats.camp[t] && stats.camp[t][i]); }
+function reached(t) { const i = DEST.findIndex(d => d.type === t); return i <= 0 || campDone(DEST[i - 1].type, 0); }
+function can(R) { return R.lv === 1 || (reached(R.type) && (!R.rare || campDone(R.type, R.special ? 1 : 0))); } // die ersten sechs Verwandlungen gibt es immer, alles Weitere öffnet die Reise
+const stageNow = () => camp ? STAGES[camp.type][camp.i] : null;
+const destOf = t => DEST.find(d => d.type === t);
+function goalText(g) { const N = g[1] ? TYPES[g[1]].name : ''; return g[0] === 'area' ? `${N}-Gebiet mit ${g[2]}` : g[0] === 'count' ? `${g[2]}× ${N} auf der Insel` : g[0] === 'score' ? `${g[2]} Punkte` : `${g[2]} Verwandlungen auslösen`; }
+function goalHave(g) { return g[0] === 'area' ? largest(g[1]) : g[0] === 'count' ? tiles.filter(t => t.type === g[1]).length : g[0] === 'score' ? score : campTurns; }
+const stageSky = st => st.night ? ['☾', 'Nacht'] : (S => [S.glyph, S.name])(SEASONS.find(S => S.key === st.season));
+function startStage(type, i) {
+  if (demo) { demo = false; clearInterval(demoTimer); $('intro').hidden = true; document.body.classList.remove('intro-on'); }
+  $('journal').hidden = true; menu.hidden = true;
+  camp = { type, i }; MODES.camp.name = `${destOf(type).name} · Etappe ${i + 1}`;
+  newGame('camp'); startMusic();
+}
+place = (inner => (q, r) => { // nach jedem Zug prüfen, ob das Ziel der Etappe erreicht ist
+  const before = placed; inner(q, r);
+  if (mode !== 'camp' || !camp || placed === before) return;
+  campTurns += lastMove && lastMove.transforms ? lastMove.transforms.length : 0;
+  const st = stageNow();
+  if (!campHit && goalHave(st.goal) >= st.goal[2]) {
+    campHit = true; const first = !campDone(camp.type, camp.i);
+    if (!stats.camp) stats.camp = {}; if (!stats.camp[camp.type]) stats.camp[camp.type] = [0, 0, 0]; stats.camp[camp.type][camp.i] = 1; saveStats();
+    const nx = DEST[DEST.findIndex(d => d.type === camp.type) + 1];
+    const won = !first ? 'Noch einmal geschafft' : camp.i === 0 ? (nx ? `${nx.name} erreicht · seltene Sammelplätze offen` : 'Seltene Sammelplätze offen') : camp.i === 1 ? 'Besondere Sammelplätze offen' : `${destOf(camp.type).name} vollendet`;
+    celebrate('Etappe geschafft', won, 900, MODES.camp.name, '★');
+  }
+  hud();
+})(place);
+/* Reiseziel im Tagebuch: Name, Sammelplätze und die drei Etappen */
+let destSel = '';
+function renderDest(type) {
+  destSel = type;
+  const d = destOf(type), open = reached(type), all = REACTIONS.filter(R => R.type === type), have = all.filter(isFound).length, i = DEST.indexOf(d);
+  $('jrDestName').textContent = d.name; $('jrDest').style.setProperty('--dot', TYPES[type].dot);
+  $('jrDestInfo').textContent = open ? `${have} von ${all.length} Sammelplätzen gefunden` : `Noch nicht erreicht. Schaffe Etappe 1 der ${DEST[i - 1].name}.`;
+  $('jrStages').replaceChildren(...STAGES[type].map((st, k) => {
+    const b = document.createElement('button'), sky = stageSky(st), done = campDone(type, k), free = open && (k === 0 || campDone(type, k - 1));
+    b.type = 'button'; b.className = 'jrStage' + (done ? ' done' : free ? ' free' : ' shut'); b.disabled = !free && !done;
+    const top = document.createElement('span'), txt = document.createElement('b'), foot = document.createElement('small');
+    top.textContent = `${sky[0]} Etappe ${k + 1} · ${sky[1]}`; txt.textContent = goalText(st.goal);
+    foot.textContent = done ? '✓ geschafft · noch einmal' : free ? 'Spielen' : k === 0 ? 'verschlossen' : `nach Etappe ${k}`;
+    b.append(top, txt, foot);
+    b.addEventListener('click', () => {
+      if (placed > 0 && !over && !demo && performance.now() - campArmed > 3000) { campArmed = performance.now(); foot.textContent = 'Laufende Insel verwerfen?'; setTimeout(() => { if (!$('journal').hidden) renderDest(destSel); }, 3000); return; }
+      campArmed = 0; startStage(type, k);
+    });
+    return b;
+  }));
+  [...document.querySelectorAll('.jrIsle')].forEach(el => el.setAttribute('aria-current', String(el.dataset.type === type)));
+}
 function openModes() {
   modeButtons($('modeCards'), (m, l) => { if (demo) { $('modesBox').hidden = true; endIntro(m); } else if (startMode(m, l)) $('modesBox').hidden = true; });
   menu.hidden = true; $('settings').hidden = true; $('modesBox').hidden = false; $('mbClose').focus();
@@ -2116,6 +2346,8 @@ function renderEnd(record, animate, tripFrom) {
   const box = $('done'), m = $('doneMedal');
   m.className = 'medal ' + (['gold', 'silver', 'bronze'][mi] || 'plain'); m.setAttribute('aria-label', medal ? medal[0] : 'Ohne Auszeichnung');
   box.classList.toggle('record', !!record);
+  if (mode === 'camp' && camp) { const st = stageNow(), ok2 = campHit || goalHave(st.goal) >= st.goal[2]; $('doneTitle').textContent = ok2 ? 'Etappe geschafft' : 'Ziel verfehlt'; $('doneText').textContent = `Ziel: ${goalText(st.goal)} · erreicht: ${Math.min(goalHave(st.goal), 99999)}` + (ok2 ? '' : '. Versuch es noch einmal oder wähle im Reisetagebuch eine andere Etappe.'); $('doneText').hidden = false; }
+  $('otherMode').textContent = mode === 'camp' ? 'Zur Reisekarte' : 'Andere Spielart';
   $('share').textContent = 'Ergebnis kopieren';
   $('trip').hidden = mode === 'zen'; renderTrip(tripFrom === undefined ? (stats.journey || 0) : tripFrom, !!animate);
   clearInterval(countTimer);
@@ -2151,12 +2383,13 @@ function hud() {
   document.body.dataset.mode = mode;
   $('zenBar').hidden = !zen; $('zenDay').textContent = 'Tageszeit: ' + ZEN_DAY[zenDay];
   for (const k of ORDER) $('zt-' + k).setAttribute('aria-pressed', String(zen && queue[0] && queue[0].type === k));
+  $('zt-wueste').hidden = !desertOpen();
   const sd = $('sunDot');
   sd.setAttribute('cx', (60 - 50 * Math.cos(Math.PI * dialP)).toFixed(1)); sd.setAttribute('cy', (58 - 50 * Math.sin(Math.PI * dialP)).toFixed(1)); sd.setAttribute('fill', dialP > 0.8 ? '#F28C4B' : '#FFD15C');
   $('play').hidden = over; $('done').hidden = !over;
   if (over) $('hint').hidden = true;
   if (queue[0]) { $('curName').textContent = TYPES[queue[0].type].name; $('curRule').textContent = mode === 'zen' ? 'Frei bauen, ohne Wertung' : TYPES[queue[0].type].rule + (S && S.type === queue[0].type ? ' · jetzt doppelt' : '') + (S && S.key === 'winter' && queue[0].type !== 'wasser' ? ' · +5 je Eisfläche' : '');
-    $('curReact').hidden = !!queue[0].opt; $('curReact').textContent = 'Verwandelt sich neben: ' + REACT[queue[0].type].filter(R => !R.rare).map(R => TYPES[R.near].name + (stats.found && stats.found[R.id] ? ' (' + R.name + ')' : '')).join(' · '); }
+    $('curReact').hidden = !!queue[0].opt; $('curReact').textContent = 'Verwandelt sich neben: ' + REACT[queue[0].type].filter(R => !R.rare && can(R)).map(R => TYPES[R.near].name + (stats.found && stats.found[R.id] ? ' (' + R.name + ')' : '')).join(' · '); }
   const chip = it => { const c = document.createElement('span'); c.className = 'chip'; const d = document.createElement('i'); d.style.background = TYPES[it.type].dot; c.append(d, TYPES[it.type].name); return c; };
   $('after').hidden = over || queue.length < 2 || zen;
   if (queue[1]) $('swapChip').replaceChildren(chip(queue[1]));
@@ -2165,7 +2398,7 @@ function hud() {
   $('undo').hidden = !lastMove || demo;
   if (S !== shownSeason) { shownSeason = S; setSeason(S); if (S && !demo && !over && placed > 0 && placed !== toastAt) { toastAt = placed; celebrate(S.name + ' beginnt', S.note, 350, 'Jahreszeit', S.glyph); } }
   const tag = document.createElement('button'); tag.type = 'button'; tag.className = 'tag'; tag.title = 'Spielart erklären';
-  tag.textContent = S ? `${S.glyph} ${S.name} · ${TYPES[S.type].name} ×2 · noch ${SLEN - placed % SLEN}` : cfg().name;
+  tag.textContent = mode === 'camp' && camp ? (st => `${stageSky(st)[0]} ${goalText(st.goal)} · ${campHit ? '✓' : Math.min(goalHave(st.goal), st.goal[2]) + '/' + st.goal[2]}`)(stageNow()) : S ? `${S.glyph} ${S.name} · ${TYPES[S.type].name} ×2 · noch ${SLEN - placed % SLEN}` : cfg().name;
   tag.addEventListener('click', () => showInfo(cfg().name, cfg().hint || cfg().info + '. ' + HINT, S ? `Jetzt ist ${S.name}: ${S.note}. Noch ${SLEN - placed % SLEN} ${SLEN - placed % SLEN === 1 ? 'Kachel' : 'Kacheln'} bis zur nächsten Jahreszeit.` : '', shared ? 'Diese Insel wurde über einen Code gestartet: gleiche Kacheln, gleiche Aufträge.' : ''));
   $('quests').replaceChildren(...(mode !== 'free' && !over && !demo ? [tag] : []), ...(over ? [] : quests.map((qu, qi) => {
     const d = document.createElement('button'), t = document.createElement('span'); d.type = 'button'; d.className = 'quest' + (fresh.delete(qi) ? ' fresh' : ''); t.textContent = '★ ' + qu.text;
@@ -2259,7 +2492,8 @@ const TEXTURE = {
   wasser(t) { osc('sine', 300, t, 0.13, 0.2, sfxBus, 720); osc('sine', 520, t + 0.1, 0.1, 0.09, sfxBus, 940); noise(t, 0.16, 0.05, sfxBus, 'bandpass', 1300, 700, 1.5); },
   wiese(t) { for (const dt of [0, 0.09, 0.21]) osc('sine', 2300, t + dt, 0.06, 0.045, sfxBus, 3100); },
   dorf(t) { osc('sine', 1318.5, t, 1.0, 0.09, sfxBus); osc('sine', 1975.5, t, 0.55, 0.04, sfxBus); osc('sine', 2637, t, 0.3, 0.02, sfxBus); },
-  berg(t) { noise(t, 0.5, 0.3, sfxBus, 'lowpass', 320, 90); osc('sine', 72, t, 0.4, 0.28, sfxBus, 40); }
+  berg(t) { noise(t, 0.5, 0.3, sfxBus, 'lowpass', 320, 90); osc('sine', 72, t, 0.4, 0.28, sfxBus, 40); },
+  wueste(t) { noise(t, 0.6, 0.16, sfxBus, 'bandpass', 2400, 900); osc('sine', 392, t + 0.05, 0.3, 0.05, sfxBus, 330); }
 };
 function sfxPlace(type, g, bonus) {
   if (demo || !settings.sound || !audio()) return;
@@ -2362,7 +2596,7 @@ const MODEICON = {
   zen: '<svg viewBox="0 0 32 36" aria-hidden="true"><polygon points="16,2 29.5,9.5 29.5,26.5 16,34 2.500,26.500 2.500,9.500" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round" opacity=".55"/><g fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"><path d="M11 21.500a5 5 0 0 1 10 0"/><path d="M8 21.500a8 8 0 0 1 16 0" opacity=".6"/><path d="M8 25h16"/></g><circle cx="16" cy="21.500" r="1.600" fill="currentColor"/></svg>'
 };
 function modeButtons(box, onPick, skip) {
-  box.replaceChildren(...Object.keys(MODES).filter(m => m !== skip).map(m => {
+  box.replaceChildren(...Object.keys(MODES).filter(m => m !== skip && !MODES[m].hidden).map(m => {
     const b = document.createElement('button'), ic = document.createElement('span'), l = document.createElement('span'), i = document.createElement('small'), bst = stats.bestBy[m];
     b.className = 'modeBtn'; l.textContent = MODES[m].name; l.className = 'mName'; ic.className = 'mIcon'; ic.innerHTML = MODEICON[m] || '';
     i.textContent = MODES[m].info + (m === 'daily' && stats.dailyDate === today() ? ` · Heute ${stats.dailyBest}` : bst ? ` · Bestwert ${bst}` : '');
@@ -2390,7 +2624,7 @@ function startMode(m, lbl) {
   if (placed > 0 && !over && !(armed.id === m && performance.now() - armed.t < 3000)) { armed = { id: m, t: performance.now() }; lbl.textContent = 'Laufende Insel verwerfen?'; setTimeout(() => { lbl.textContent = MODES[m].name; }, 3000); return false; }
   armed = { id: '', t: 0 }; menu.hidden = true; newGame(m); startMusic(); return true;
 }
-$('otherMode').addEventListener('click', () => openModes());
+$('otherMode').addEventListener('click', () => mode === 'camp' ? openJournal() : openModes());
 $('share').addEventListener('click', ev => {
   const b = ev.currentTarget, text = `Diorama · ${cfg().name}${mode === 'daily' ? ' ' + today() : ''}: ${score} Punkte, ${placed} Kacheln, ${questsDone} Aufträge` + (mode === 'zen' ? '' : `. Spiel dieselbe Insel: ${shareLink()}`);
   try { navigator.clipboard.writeText(text).then(() => { b.textContent = 'Kopiert'; }, () => { b.textContent = 'Kopieren nicht möglich'; }); } catch (e) { b.textContent = 'Kopieren nicht möglich'; }
@@ -2405,7 +2639,7 @@ $('zenDay').addEventListener('click', () => { zenDay = (zenDay + 1) % 4; hud(); 
 $('undo').addEventListener('click', undo);
 $('swap').addEventListener('click', swap);
 $('again').addEventListener('click', () => newGame(mode));
-$('introFree').addEventListener('click', () => endIntro('free'));
+$('introFree').addEventListener('click', () => { if (!stats.tut && !stats.games) startTut(); else endIntro('free'); });
 const openSettings = () => { menu.hidden = true; $('settings').hidden = false; };
 $('introSettings').addEventListener('click', openSettings);
 $('openSettings').addEventListener('click', openSettings);
@@ -2610,7 +2844,7 @@ function frame() {
   flush(MAIN);
 
   /* Tageszeit folgt dem Stapel */
-  if (!over) dayMax = mode === 'seasons' ? 0.3 : Math.max(dayMax, 0.06 + 0.84 * (placed / Math.max(1, placed + remaining)));
+  if (!over) dayMax = mode === 'camp' && camp ? (STAGES[camp.type][camp.i].night ? ZEN_U[3] : 0.3) : mode === 'seasons' ? 0.3 : Math.max(dayMax, 0.06 + 0.84 * (placed / Math.max(1, placed + remaining)));
   stepLook(dt);
   const target = photo && photoDay !== null ? ZEN_U[photoDay] : over ? 1 : mode === 'zen' ? ZEN_U[zenDay] : dayMax, dayMoving = Math.abs(target - uDay) > 0.002;
   uDay += (target - uDay) * (RM ? 1 : Math.min(1, dt * 0.7));
@@ -2670,7 +2904,7 @@ function frame() {
 /* ---------- Start; der Spielstand übersteht ein Neuladen der Seite ---------- */
 /* Vorwärmen hinter dem Ladebild: jede Landschaft einmal bauen und zeichnen, damit die Grafikkarte ihre Programme und Texturen vor dem ersten Zug fertig hat */
 function warmUp(done) {
-  const kinds = [['wald'], ['wiese'], ['feld'], ['feld', 'mill'], ['dorf'], ['dorf', 'church'], ['dorf', 'home'], ['berg'], ['wasser'], ['wasser', 'boat']];
+  const kinds = [['wald'], ['wiese'], ['feld'], ['feld', 'mill'], ['dorf'], ['dorf', 'church'], ['dorf', 'home'], ['berg'], ['wueste'], ['wasser'], ['wasser', 'boat']];
   try {
     kinds.forEach(([type, opt], i) => { const [x, z] = pos(i % 3 - 1, Math.floor(i / 3) - 1); buildTile(MAIN, { type, opt, seed: i * 977 + 5 }, x, z); });
     flush(MAIN);
@@ -2679,7 +2913,7 @@ function warmUp(done) {
   let n = 0;
   const step = () => {
     try { renderer.shadowMap.needsUpdate = true; windU.value = n; renderer.render(scene, camera); } catch (e) {}
-    if (++n < 3) requestAnimationFrame(step); else { for (const t of ORDER) { thumb('area', t); thumb('count', t); } thumb('fill'); thumb('mix'); resetWorld(); done(); }
+    if (++n < 3) requestAnimationFrame(step); else { for (const t of typesNow()) { thumb('area', t); thumb('count', t); } thumb('fill'); thumb('mix'); resetWorld(); done(); }
   };
   requestAnimationFrame(step);
 }
@@ -2695,6 +2929,8 @@ function start(data) {
     for (const t of data.tiles) addTile(t.q, t.r, t);
     queue = (data.queue || []).map(t => ({ type: t.type, opt: t.opt, seed: t.seed }));
     remaining = data.mode === 'zen' ? Infinity : data.remaining | 0; score = data.score | 0; placed = data.placed | 0; over = !!data.over;
+    desertGame = data.mode !== 'daily' && desertOpen(); camp = data.mode === 'camp' && data.camp && STAGES[data.camp.type] ? { type: data.camp.type, i: data.camp.i | 0 } : null; campTurns = data.campTurns | 0; campHit = !!data.campHit;
+    if (data.mode === 'camp' && !camp) data.mode = 'free'; if (camp) MODES.camp.name = `${destOf(camp.type).name} · Etappe ${camp.i + 1}`;
     mode = MODES[data.mode] ? data.mode : 'free'; zenType = TYPES[data.zenType] ? data.zenType : 'wald'; zenDay = (data.zenDay | 0) % 4; quests = Array.isArray(data.quests) ? data.quests : []; questsDone = data.questsDone | 0; tileSt.s = data.ts | 0; questSt.s = data.qs | 0; bag = Array.isArray(data.bag) ? data.bag.filter(t => TYPES[t]) : []; lastTypes = Array.isArray(data.lastTypes) ? data.lastTypes : []; runBase = data.runBase | 0; shared = !!data.shared;
     while (quests.length < cfg().quests) quests.push(genQuest());
     $('hint').textContent = cfg().hint || HINT;
@@ -2811,8 +3047,8 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '552365df';
-const snap = () => ({ tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s, zenType, zenDay, bag, lastTypes, runBase, shared });
+const VERSION = '07f17d0f';
+const snap = () => ({ tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s, zenType, zenDay, bag, lastTypes, runBase, shared, camp, campTurns, campHit });
 let newBuild = '';
 function checkUpdate(manual) {
   const note = $('versionNote');

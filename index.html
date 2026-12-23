@@ -420,9 +420,10 @@ button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
 <div class="menu" id="menu" hidden>
   <button id="menuAgain"><span>Neue Insel</span><small id="menuAgainInfo"></small></button>
   <button id="menuModes"><span>Spielart wählen</span><small>Insel des Tages, Jahreszeiten, Zen und mehr</small></button>
-  <button id="openJournal"><span id="journeyLbl">Reisetagebuch</span><small>Deine Reise, Stationen und Entdeckungen</small></button>
+  <button id="openJournal"><span id="journeyLbl">Reisetagebuch</span><small>Die Reise: Reiseziele, Etappen und Sammelplätze</small></button>
   <button id="openPhoto"><span>Fotomodus</span><small>Die Insel ohne Anzeigen, als Postkarte zum Teilen</small></button>
   <button id="openShare"><span>Diorama weiterempfehlen</span><small>Einladung mit Bild, Link und QR-Code</small></button>
+  <button id="openTut"><span id="openTutLbl">Einführung</span><small>Die Regeln in einer Minute</small></button>
   <button id="openSettings"><span>Einstellungen</span><small>Musik, Geräusche, Grafik und Hilfen</small></button>
   <div class="codeBox" hidden>
     <p id="codeNote">Code dieser Insel: <b id="codeNow"></b> <button type="button" id="codeCopy">Teilen</button></p>
@@ -441,6 +442,7 @@ button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
   <div class="jrScroll">
     <section class="jrMap" aria-label="Reisekarte">
       <div class="jrPan" id="jrPan"><div class="jrPanIn"><img id="jrPanImg" alt="Die Stationen der Reise als schwebender Pfad aus Kacheln"><div id="jrSpots"></div></div></div>
+      <div class="jrDest" id="jrDest"><div class="jrDestHead"><h3 id="jrDestName"></h3><p id="jrDestInfo"></p></div><div class="jrStages" id="jrStages"></div></div>
       <div class="jrDetail" id="jrDetail">
         <button type="button" class="jrArrow" id="jrPrev" aria-label="Vorige Station">‹</button>
         <img id="jrStopImg" alt="" hidden>
@@ -478,6 +480,7 @@ button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
     <p id="shareMsg" aria-live="polite"></p>
   </div>
 </div>
+<div id="coach" role="status" aria-live="polite" hidden><p id="coachText"></p><div class="coachRow"><span id="coachStep"></span><button type="button" id="coachSkip">Überspringen</button></div></div>
 <div class="find" id="find" role="dialog" aria-labelledby="findTitle" hidden>
   <div class="findCard">
     <div class="findRays" aria-hidden="true"></div>
@@ -793,6 +796,38 @@ html.alone{height:100vh;height:100lvh;min-height:100lvh;overflow:hidden}
 }
 @media (orientation:portrait) and (max-width:420px){.quests{top:calc(108px + var(--so))}}
 .settings.settings.settings{max-height:calc(100% - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+/* Einführung: ein Hinweis, der das Spiel nicht blockiert */
+#coach{position:absolute;left:50%;top:calc(88px + var(--so));transform:translateX(-50%);width:min(430px,calc(100% - 28px));z-index:9;background:#F6EBD2;color:#14323B;border-radius:16px;padding:12px 14px 9px;box-shadow:0 3px 0 rgba(20,50,59,.22),0 14px 30px rgba(8,24,30,.3);border-left:6px solid #E9C46A}
+#coach[hidden]{display:none}
+#coach.show{animation:coachIn .45s cubic-bezier(.2,.9,.25,1.15) both}
+@keyframes coachIn{from{opacity:0;transform:translate(-50%,-10px)}}
+#coachText{margin:0;font:500 15px/1.45 var(--font-body)}
+.coachRow{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+#coachStep{font:700 10.500px/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:#8A6A1E}
+#coachSkip{background:none;border:0;padding:6px 2px;font:600 13px/1 var(--font-body);color:#3E5A61;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media (orientation:portrait) and (max-width:560px){#coach{top:calc(206px + var(--so))}#coachText{font-size:14px}}
+@media (orientation:landscape) and (max-height:520px){#coach{top:8px;left:auto;right:calc(74px + env(safe-area-inset-right));transform:none;width:min(360px,46%)}@keyframes coachIn{from{opacity:0}}}
+@media (prefers-reduced-motion:reduce){#coach.show{animation:none}}
+/* Reisetagebuch: Stationen späterer Level sind nur angedeutet */
+.jrSpot.shut{width:14px;height:16px;margin:-8px 0 0 -7px;background:rgba(20,50,59,.38)}
+/* Die Reise im Tagebuch: Schilder an den Inseln, darunter das gewählte Reiseziel mit seinen Etappen */
+.jrIsle{position:absolute;transform:translate(-50%,-100%);padding:4px 9px 5px;border:0;border-radius:999px;background:rgba(20,50,59,.86);color:#F3EFE2;font:700 11.500px/1 var(--font-body);white-space:nowrap;cursor:pointer;border-bottom:3px solid var(--dot);letter-spacing:.02em}
+.jrIsle.shut{background:rgba(20,50,59,.5);color:rgba(243,239,226,.8);border-bottom-color:transparent;font-weight:600}
+.jrIsle[aria-current=true]{background:#E9C46A;color:#14323B}
+.jrDest{background:#14323B;color:#F3EFE2;padding:11px 12px 12px;border-top:3px solid var(--dot,#E9C46A)}
+.jrDestHead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.jrDest h3{margin:0;font:800 19px/1.1 var(--font-display)}
+.jrDest p{margin:0;font-size:12.500px;color:#A9BDBB}
+.jrStages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:9px}
+.jrStage{display:flex;flex-direction:column;gap:3px;text-align:left;padding:8px 9px;border-radius:12px;border:1px solid rgba(243,239,226,.16);background:rgba(243,239,226,.05);color:#F3EFE2;font:inherit;cursor:pointer;min-height:76px}
+.jrStage span{font:600 10.500px/1.2 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:#C9D8D6}
+.jrStage b{font:700 13.500px/1.2 var(--font-body)}
+.jrStage small{margin-top:auto;font:600 12px/1.2 var(--font-body);color:#E9C46A}
+.jrStage.free{background:rgba(233,196,106,.14);border-color:#E9C46A}
+.jrStage.done small{color:#9CD08A}
+.jrStage.shut{opacity:.5;cursor:default}
+.jrStage:focus-visible{outline:2px solid #E9C46A;outline-offset:2px}
+@media (max-width:420px){.jrStage{padding:7px 7px}.jrStage b{font-size:12.500px}.jrStage span{font-size:9.500px}}
 /* Doppeltipp soll nichts vergrößern */
 *{touch-action:manipulation}
 *{touch-action:pan-x pan-y}
@@ -860,6 +895,6 @@ html.alone{height:100vh;height:100lvh;min-height:100lvh;overflow:hidden}
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="game.js?v=552365df"></script>
+<script src="game.js?v=07f17d0f"></script>
 </body>
 </html>
