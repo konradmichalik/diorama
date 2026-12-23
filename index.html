@@ -143,6 +143,74 @@ body:has(#fail:not([hidden])) #loader{display:none}
 #cheers .rain{position:absolute;top:-24px;clip-path:var(--hex);animation:rain var(--s,3s) cubic-bezier(.3,.1,.6,1) var(--t,0s) both}
 @keyframes rain{0%{opacity:0;transform:translate(0,0) rotate(0)}8%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),105vh) rotate(var(--r))}}
 @media (orientation:landscape) and (max-height:520px){.medal{width:46px;height:52px;font-size:22px}.doneNum output{font-size:32px}.doneTop{gap:10px;margin-bottom:2px}.done .doneStats{margin-top:6px;gap:4px}.doneStats span{padding:3px 9px;font-size:12px}}
+.introLinks{display:flex;justify-content:center;gap:18px;flex-wrap:wrap}
+.done .trip{display:block;width:100%;margin:12px 0 0;padding:10px 12px 9px;background:var(--ink-2);border:1px solid rgba(251,248,238,.18);border-radius:14px;color:#D7E4E2;font:inherit;font-size:12.5px;font-weight:400;line-height:1.35;text-align:left;position:relative;cursor:pointer;min-height:0}
+.done .trip:hover{border-color:var(--sun);background:var(--ink-2)}
+.tripBar{display:block;height:8px;margin-right:34px;border-radius:999px;background:rgba(251,248,238,.14);overflow:hidden;margin-bottom:7px}
+.tripBar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#7DBE5A,var(--sun))}
+.tripStamp{position:absolute;right:10px;top:4px;width:24px;height:27px;display:grid;place-items:center;clip-path:var(--hex);background:var(--sun);color:var(--ink);font:800 12px/1 var(--font-display)}
+.done.anim .trip{animation:fadeUp .5s ease-out 1.7s both}
+.settings.journal{width:min(520px,calc(100% - 20px));padding:0;background:#F6F0DF;display:flex;flex-direction:column;overflow:hidden}
+.settings.journal[hidden]{display:none}
+.jrHead{padding:18px 20px 14px;background:linear-gradient(180deg,#1D4A57,#14323B);color:var(--paper)}
+.jrKicker{margin:0 0 4px;font:700 10.5px/1.2 var(--font-body);letter-spacing:.16em;text-transform:uppercase;color:var(--sun)}
+.settings.journal h2{margin:0;font:800 34px/1 var(--font-display);color:var(--paper)}
+.settings.journal h2 span{font:500 14px/1 var(--font-body);color:#C9D8D6;margin-left:4px}
+#jrCount{margin:6px 0 10px;font-size:13px;color:#C9D8D6}
+.jrRoute{height:10px;border-radius:999px;background:rgba(251,248,238,.16);overflow:hidden}
+.jrRoute i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#7DBE5A,var(--sun));transition:width .8s cubic-bezier(.2,.8,.2,1)}
+#jrNext{margin:9px 0 0;font-size:13px;line-height:1.4;color:#E4EEEC}
+.jrList{list-style:none;margin:0;padding:18px 16px 8px 14px;overflow:auto;flex:1;min-height:0;background:radial-gradient(circle at 20% 0,rgba(255,255,255,.7),transparent 60%)}
+.jrList li{position:relative;display:grid;grid-template-columns:44px 1fr;gap:10px;padding-bottom:18px}
+.jrList li::before{content:"";position:absolute;left:21px;top:40px;bottom:-2px;border-left:3px dotted rgba(20,50,59,.3)}
+.jrList li:last-child::before{display:none}
+.jrStamp{width:42px;height:47px;display:grid;place-items:center;clip-path:var(--hex);background:var(--ink);color:var(--sun);font:800 17px/1 var(--font-display);position:relative;z-index:1}
+.jrList .locked .jrStamp{background:#D5CDB6;color:#8A8370}
+.jrList .next .jrStamp{background:var(--sun);color:var(--ink);animation:stampPulse 1.8s ease-in-out infinite}
+@keyframes stampPulse{50%{transform:scale(1.1)}}
+.jrCard{background:#FFFDF6;border-radius:6px 14px 14px 6px;padding:12px 14px 12px;box-shadow:0 3px 0 rgba(20,50,59,.14),0 10px 22px rgba(20,50,59,.08);transform:rotate(-.5deg)}
+.jrList li:nth-child(even) .jrCard{transform:rotate(.5deg)}
+.jrCard h3{margin:0 0 3px;font:800 18px/1.2 var(--font-display);color:var(--ink)}
+.jrCard p{margin:0;font-size:14px;line-height:1.5;color:#3E5A61;font-style:italic}
+.jrList .locked .jrCard,.jrList .next .jrCard{background:transparent;box-shadow:none;border:2px dashed rgba(20,50,59,.22);transform:none}
+.jrList .locked .jrCard h3{color:#8A8370}
+.jrList .locked .jrCard p,.jrList .next .jrCard p{font-style:normal;font-size:13px;color:#6F7C78}
+.jrList .next .jrCard{border-color:#D9A52A;background:rgba(246,207,87,.16)}
+.jrPics{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+.jrPics figure,.findPics figure{margin:0;text-align:center}
+.jrPics img{display:block;width:118px;height:104px;object-fit:contain;background:linear-gradient(#CFE6F1,#EEF6F4);border-radius:10px;border:4px solid #fff;box-shadow:0 2px 0 rgba(20,50,59,.16),0 6px 14px rgba(20,50,59,.14);opacity:0;transform:scale(.92);transition:opacity .45s,transform .45s cubic-bezier(.2,.9,.25,1.2)}
+.jrPics img.in{opacity:1;transform:none}
+.jrPics figcaption,.findPics figcaption{margin-top:5px;font:600 12px/1.2 var(--font-body);color:#3E5A61}
+.jrHidden{display:grid;place-items:center;width:46px;height:52px;margin:0 auto;clip-path:var(--hex);color:rgba(255,255,255,.9);font:800 20px/1 var(--font-display);filter:saturate(.45) brightness(1.08);opacity:.75}
+.settings.journal .foot{margin:0;padding:10px 16px 12px;justify-content:flex-end;background:#F6F0DF}
+.find{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(12,34,41,.6)}
+.find[hidden]{display:none}
+.findCard{position:relative;width:min(400px,100%);max-height:100%;overflow:hidden auto;background:#FFFDF6;border-radius:24px;padding:20px 20px 18px;text-align:center;box-shadow:0 8px 0 rgba(12,34,41,.55),0 24px 60px rgba(12,34,41,.45)}
+.findCard .jrKicker{color:#B7862A;position:relative}
+.findCard h2{position:relative;margin:10px 0 6px;font:800 26px/1.15 var(--font-display);color:var(--ink);text-wrap:balance}
+.findCard #findText{position:relative;margin:0 auto;max-width:32ch;font-size:15.5px;line-height:1.5;font-style:italic;color:#3E5A61}
+.findNote{position:relative;margin:10px 0 14px;font-size:12.5px;color:#6F7C78}
+.findPics{position:relative;display:flex;justify-content:center;gap:12px;margin-top:8px;flex-wrap:wrap}
+.findPics img{display:block;width:168px;height:148px;object-fit:contain;background:linear-gradient(#CFE6F1,#EEF6F4);border-radius:12px;border:5px solid #fff;box-shadow:0 3px 0 rgba(20,50,59,.18),0 12px 26px rgba(20,50,59,.2)}
+.findPics figure:nth-child(odd) img{rotate:-2deg}
+.findPics figure:nth-child(even) img{rotate:2deg}
+.findRays{position:absolute;left:50%;top:150px;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:repeating-conic-gradient(rgba(246,207,87,.28) 0 12deg,transparent 12deg 24deg);-webkit-mask-image:radial-gradient(circle,#000 20%,transparent 68%);mask-image:radial-gradient(circle,#000 20%,transparent 68%);pointer-events:none}
+.findCard .btn.go{position:relative;background:var(--sun);border-color:var(--sun);color:var(--ink);font-weight:700;font-size:16px;padding:12px 26px;box-shadow:0 4px 0 #D9A52A}
+.find.show{animation:fadeIn .35s ease-out both}
+.find.show .findCard{animation:findIn .7s cubic-bezier(.2,.9,.25,1.15) both}
+.find.show .findRays{animation:spin 26s linear infinite}
+.find.show .findPics img{animation:develop 1.2s ease-out .25s both}
+.find.show h2,.find.show #findText,.find.show .findNote,.find.show .btn{animation:fadeUp .5s ease-out both}
+.find.show h2{animation-delay:.6s}
+.find.show #findText{animation-delay:.8s}
+.find.show .findNote{animation-delay:1s}
+.find.show .btn{animation-delay:1.15s}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes findIn{0%{opacity:0;transform:translateY(40px) scale(.85) rotate(-3deg)}100%{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes develop{0%{opacity:0;filter:blur(10px) saturate(.2) brightness(1.5)}60%{opacity:1}100%{filter:none}}
+@media (max-width:420px){.findPics img{width:132px;height:116px}.jrPics img{width:104px;height:92px}}
+@media (orientation:landscape) and (max-height:520px){.findCard{padding:12px 16px}.findPics img{width:110px;height:97px}.findCard h2{font-size:21px;margin:6px 0 4px}.findNote{margin:6px 0 8px}.findRays{top:90px}.jrHead{padding:10px 16px 8px}.settings.journal h2{font-size:24px}#jrNext{display:none}}
 #update{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--paper);border-radius:999px;padding:6px 8px 6px 16px;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 4px 0 #0C2229,0 10px 24px rgba(20,50,59,.3)}
 #update button{border:0;border-radius:999px;min-height:36px;padding:6px 14px;font:inherit;cursor:pointer;background:var(--sun);color:var(--ink)}
 #update #updateLater{background:transparent;color:var(--paper);padding:6px 10px}
@@ -283,6 +351,7 @@ button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
 </style>
 <div class="menu" id="menu" hidden>
   <div class="modes" id="modeList"></div>
+  <button id="openJournal"><span id="journeyLbl">Reisetagebuch</span><small>Deine Reise, Stationen und Entdeckungen</small></button>
   <button id="openSettings"><span>Einstellungen</span><small>Musik, Geräusche, Grafik und Hilfen</small></button>
   <div class="codeBox">
     <p id="codeNote">Code dieser Insel: <b id="codeNow"></b> <button type="button" id="codeCopy">Teilen</button></p>
@@ -290,6 +359,28 @@ button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
     <p id="codeMsg" aria-live="polite"></p>
   </div>
   <p id="statsText"></p>
+</div>
+<div class="settings journal" id="journal" role="dialog" aria-labelledby="jrTitle" hidden>
+  <header class="jrHead">
+    <p class="jrKicker">Reisetagebuch</p>
+    <h2 id="jrTitle"><output id="jrPoints">0</output> <span>Punkte unterwegs</span></h2>
+    <p id="jrCount"></p>
+    <div class="jrRoute" aria-hidden="true"><i id="jrFill"></i></div>
+    <p id="jrNext"></p>
+  </header>
+  <ol class="jrList" id="jrList"></ol>
+  <div class="foot"><button class="btn" id="jrClose">Schließen</button></div>
+</div>
+<div class="find" id="find" role="dialog" aria-labelledby="findTitle" hidden>
+  <div class="findCard">
+    <div class="findRays" aria-hidden="true"></div>
+    <p class="jrKicker" id="findKicker"></p>
+    <div class="findPics" id="findPics"></div>
+    <h2 id="findTitle"></h2>
+    <p id="findText"></p>
+    <p class="findNote">Ab jetzt auf deinen Inseln zu finden.</p>
+    <button class="btn go" id="findNext">Weiter</button>
+  </div>
 </div>
 <div class="settings" id="questInfo" role="dialog" aria-labelledby="qiTitle" hidden>
   <img id="qiImg" alt="" hidden>
@@ -378,6 +469,10 @@ button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
     <p class="doneStats"><span><b id="dsTiles">0</b> Kacheln</span><span><b id="dsQuests">0</b> Aufträge</span><span><b id="dsBest">0</b> Bestwert</span></p>
     <p id="doneText"></p>
     <p id="doneMeta"></p>
+    <button type="button" class="trip" id="trip" title="Reisetagebuch öffnen">
+      <span class="tripBar"><i id="tripFill"></i></span><span class="tripStamp" id="tripStep">1</span>
+      <span id="tripText"></span>
+    </button>
     <div class="row">
       <button id="again">Neue Insel</button>
       <button id="otherMode" class="quiet">Andere Spielart</button>
@@ -482,7 +577,7 @@ body{position:fixed;inset:0;width:100%;height:auto}
       <button class="btn go" id="introFree">Insel bauen</button>
     </div>
     <div class="modes grid" id="introModes" aria-label="Andere Spielarten"></div>
-    <button class="textlink" id="introSettings">Einstellungen</button>
+    <div class="introLinks"><button class="textlink" id="introJournal">Reisetagebuch</button><button class="textlink" id="introSettings">Einstellungen</button></div>
   </div>
 </div>
 <p class="sr" id="say" aria-live="polite" aria-atomic="true"></p>
@@ -490,6 +585,6 @@ body{position:fixed;inset:0;width:100%;height:auto}
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="game.js?v=0b09971e"></script>
+<script src="game.js?v=89d07b66"></script>
 </body>
 </html>
