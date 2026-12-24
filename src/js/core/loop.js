@@ -91,8 +91,14 @@ function frame() {
       nd = d + (isle.need - d) * (RM ? 1 : 0.05);
     camera.position.copy(controls.target).add(tmp.multiplyScalar(nd / d));
   }
-  controls.maxDistance = isle.need * 1.9;
+  controls.maxDistance = isle.need * 1.6;
   controls.update();
+  /* der Dunst beginnt immer erst hinter der Insel, sonst färbt er sie beim Herauszoomen himmelblau */
+  const fogAt = Math.max(26, camera.position.distanceTo(controls.target) + isle.ext + 4);
+  if (Math.abs(fogAt - scene.fog.near) > 0.05) {
+    scene.fog.near = fogAt;
+    scene.fog.far = fogAt + 44;
+  }
 
   /* Markierungen */
   const sel = over ? null : selected();

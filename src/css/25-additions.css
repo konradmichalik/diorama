@@ -1,8 +1,19 @@
-/* Spielstand sichern: zwei Knöpfe nebeneinander */
+/* Einstellungen, unterer Teil: kleine Knöpfe rechts neben der Zeile, beim Spielstand zwei gleich breite */
+.btn.sm {
+  flex: none;
+  min-height: 38px;
+  padding: 7px 16px;
+  font-size: calc(13px * var(--ts));
+  white-space: nowrap;
+}
 .opt.col .row2 {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
-  flex-wrap: wrap;
+}
+#settingsClose:only-child {
+  margin-left: auto;
+  min-width: 120px;
 }
 
 /* lange Namen in den Sammelfeldern brechen um, statt überzustehen */

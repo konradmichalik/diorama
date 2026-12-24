@@ -7442,9 +7442,9 @@ $('resetStats').addEventListener('click', ev => {
   const b = ev.currentTarget;
   if (performance.now() - resetArmed > 3000) {
     resetArmed = performance.now();
-    b.textContent = 'Wirklich löschen?';
+    b.textContent = 'Wirklich?';
     setTimeout(() => {
-      if (b.textContent === 'Wirklich löschen?') b.textContent = 'Rekorde löschen';
+      if (b.textContent === 'Wirklich?') b.textContent = 'Löschen';
     }, 3000);
     return;
   }
@@ -8010,7 +8010,14 @@ function layoutView() {
   if (demo) camera.setViewOffset(w, h, w >= 900 || flat ? -Math.round(w * (flat ? 0.24 : 0.2)) : 0, 0, w, h);
   else if (flat && r && r.left > w * 0.4)
     camera.setViewOffset(w, h, Math.round((w - r.left - 200) / 2), -8, w, h); // Querformat: die Ablage steht rechts, die Insel rückt nach links
-  else camera.setViewOffset(w, h, 0, Math.round((th + 14 - 70) / 2), w, h);
+  else {
+    /* Hochformat: Aufträge stehen über der Insel, die Ablage darunter; die Insel sitzt in der Mitte der freien Fläche dazwischen */
+    const qs = document.querySelector('.quests'),
+      qr = qs && qs.offsetHeight ? qs.getBoundingClientRect() : null,
+      top = qr && qr.width > w * 0.6 ? qr.bottom : 70,
+      bottom = r && r.top > h * 0.4 ? r.top : h - th - 14;
+    camera.setViewOffset(w, h, 0, Math.round(h / 2 - (top + bottom) / 2), w, h);
+  }
 }
 /* Home-Screen-App auf iPhone und iPad: die Wurzel bekommt volle Bildschirmhöhe (siehe Stilregel html.alone), danach neu vermessen */
 if (navigator.standalone === true) {
@@ -8023,6 +8030,7 @@ if (navigator.standalone === true) {
     }, ms);
 }
 addEventListener('resize', resize);
+on('newGame', () => setTimeout(layoutView, 60));
 /* iPhone und iPad vergrößern die Seite bei Spreizgeste und Doppelklick: hier unerwünscht, gezoomt wird die Insel */
 for (const type of ['gesturestart', 'gesturechange', 'dblclick'])
   document.addEventListener(type, ev => ev.preventDefault(), { passive: false });
@@ -8121,8 +8129,14 @@ function frame() {
       nd = d + (isle.need - d) * (RM ? 1 : 0.05);
     camera.position.copy(controls.target).add(tmp.multiplyScalar(nd / d));
   }
-  controls.maxDistance = isle.need * 1.9;
+  controls.maxDistance = isle.need * 1.6;
   controls.update();
+  /* der Dunst beginnt immer erst hinter der Insel, sonst färbt er sie beim Herauszoomen himmelblau */
+  const fogAt = Math.max(26, camera.position.distanceTo(controls.target) + isle.ext + 4);
+  if (Math.abs(fogAt - scene.fog.near) > 0.05) {
+    scene.fog.near = fogAt;
+    scene.fog.far = fogAt + 44;
+  }
 
   /* Markierungen */
   const sel = over ? null : selected();
@@ -8577,7 +8591,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '8c56de87';
+const VERSION = '560e6183';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })),
   queue,

@@ -139,7 +139,3 @@
   color: var(--paper);
   padding: 6px 10px;
 }
-#versionNote {
-  font-size: calc(13px * var(--ts));
-  color: var(--ink-soft);
-}

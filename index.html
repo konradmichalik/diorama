@@ -1353,10 +1353,6 @@ body:has(#fail:not([hidden])) #loader {
   color: var(--paper);
   padding: 6px 10px;
 }
-#versionNote {
-  font-size: calc(13px * var(--ts));
-  color: var(--ink-soft);
-}
 .hud {
   position: absolute;
   display: flex;
@@ -3637,11 +3633,22 @@ body.tut-early .quests {
     bottom: auto;
   }
 }
-/* Spielstand sichern: zwei Knöpfe nebeneinander */
+/* Einstellungen, unterer Teil: kleine Knöpfe rechts neben der Zeile, beim Spielstand zwei gleich breite */
+.btn.sm {
+  flex: none;
+  min-height: 38px;
+  padding: 7px 16px;
+  font-size: calc(13px * var(--ts));
+  white-space: nowrap;
+}
 .opt.col .row2 {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
-  flex-wrap: wrap;
+}
+#settingsClose:only-child {
+  margin-left: auto;
+  min-width: 120px;
 }
 
 /* lange Namen in den Sammelfeldern brechen um, statt überzustehen */
@@ -3962,11 +3969,12 @@ body.tut-early .quests {
   <div class="opt"><span id="lCap">Auf 30 Bilder begrenzen<small>Gleichmäßiger und sparsamer, wenn 60 nicht gehalten werden</small></span><button class="sw" id="setCap" role="switch" aria-checked="false" aria-labelledby="lCap"></button></div>
   <div class="opt"><span id="lFps">Debug-Panel<small>Bildrate, Bildzeiten, Zeichenaufrufe und ein Protokoll zum Kopieren (Umschalt + D)</small></span><button class="sw" id="setFps" role="switch" aria-checked="false" aria-labelledby="lFps"></button></div>
   <div class="opt col"><span>Spielstand<small id="saveNote" aria-live="polite">Reise, Entdeckungen und Inseln liegen nur in diesem Browser.</small></span>
-    <div class="row2"><button class="btn quiet" id="saveOut">Als Datei sichern</button><button class="btn quiet" id="saveIn">Wiederherstellen</button><input type="file" id="saveFile" accept=".json,application/json" hidden></div>
+    <div class="row2"><button class="btn quiet sm" id="saveOut">Als Datei sichern</button><button class="btn quiet sm" id="saveIn">Wiederherstellen</button><input type="file" id="saveFile" accept=".json,application/json" hidden></div>
     <textarea id="saveText" rows="3" spellcheck="false" aria-label="Spielstand als Text" placeholder="Gesicherten Text hier einfügen" hidden></textarea>
   </div>
-  <div class="opt"><span id="versionNote" aria-live="polite"></span><button class="btn quiet" id="checkUpdate">Nach Aktualisierung suchen</button></div>
-  <div class="foot"><button class="btn quiet" id="resetStats">Rekorde löschen</button><button class="btn" id="settingsClose">Fertig</button></div>
+  <div class="opt"><span>Aktualisierung<small id="versionNote" aria-live="polite"></small></span><button class="btn quiet sm" id="checkUpdate">Suchen</button></div>
+  <div class="opt"><span>Rekorde<small>Bestwerte und Zähler zurücksetzen. Reise und Entdeckungen bleiben.</small></span><button class="btn quiet sm" id="resetStats">Löschen</button></div>
+  <div class="foot"><button class="btn" id="settingsClose">Fertig</button></div>
 </div>
 
 <section class="tray" aria-label="Kachel-Ablage">
@@ -4030,6 +4038,6 @@ body.tut-early .quests {
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="game.js?v=8c56de87"></script>
+<script src="game.js?v=560e6183"></script>
 </body>
 </html>

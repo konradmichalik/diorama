@@ -39,9 +39,9 @@ $('resetStats').addEventListener('click', ev => {
   const b = ev.currentTarget;
   if (performance.now() - resetArmed > 3000) {
     resetArmed = performance.now();
-    b.textContent = 'Wirklich löschen?';
+    b.textContent = 'Wirklich?';
     setTimeout(() => {
-      if (b.textContent === 'Wirklich löschen?') b.textContent = 'Rekorde löschen';
+      if (b.textContent === 'Wirklich?') b.textContent = 'Löschen';
     }, 3000);
     return;
   }
