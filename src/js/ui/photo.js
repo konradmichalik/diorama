@@ -143,6 +143,7 @@ function enterPhoto() {
   menu.hidden = true;
   document.body.classList.add('photo');
   for (const m of marks) m.visible = false;
+  outlines.visible = false;
   controls.autoRotate = false;
   layoutView();
   $('photoBar').hidden = false;

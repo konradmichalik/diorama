@@ -334,8 +334,8 @@ const tripDraw = plainly(function tripDraw(t) {
     pv.r.setPixelRatio(1);
     pv.r.setSize(cw, ch, false);
   }
-  cv.style.width = vw + 'px';
-  cv.style.left = sl + 'px';
+  if (vw !== tl.vw) cv.style.width = (tl.vw = vw) + 'px';
+  if (sl !== tl.sl) cv.style.left = (tl.sl = sl) + 'px';
   const cam = pv.cam,
     pos0 = cam.position.clone(),
     aspect0 = cam.aspect;
@@ -378,6 +378,7 @@ function tripStart() {
   if (tl.on || !tripCanLive() || !tl.world || tl.key !== tripMap.key || !tl.cam) return;
   tl.keep = { pr: pv.r.getPixelRatio(), size: pv.r.getSize(new THREE.Vector2()) };
   tl.cw = tl.ch = 0;
+  tl.vw = tl.sl = -1;
   tl.on = true;
   tl.at = 0;
 }

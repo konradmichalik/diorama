@@ -1,8 +1,10 @@
 /* ---------- Fenstergröße, Ausrichtung und Anordnung der Anzeigen ---------- */
-let sized = '';
+let sized = '',
+  viewW = 0, // Größe der Zeichenfläche in CSS-Pixeln: einmal gelesen, damit die Bildschleife das Layout nicht befragt
+  viewH = 0;
 function resize() {
-  const w = canvas.clientWidth,
-    h = canvas.clientHeight,
+  const w = (viewW = canvas.clientWidth),
+    h = (viewH = canvas.clientHeight),
     pr = Math.min(quality.ratio, window.devicePixelRatio || 1),
     id = w + 'x' + h + '@' + pr;
   if (id !== sized) {

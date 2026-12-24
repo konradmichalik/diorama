@@ -132,7 +132,11 @@ function updateAtmosphere() {
     1 - 0.1 * lookNow.leaves,
     0.965 - 0.42 * lookNow.leaves - 0.2 * lookNow.petals,
     0.86 - 0.68 * lookNow.leaves - 0.06 * lookNow.petals
-  ); // im Herbst treibt Laub, im Winter Schnee motes.position.set(isle.c.x, Math.sin(T * 0.3) * 0.12, isle.c.z); motes.rotation.y = T * 0.02; const k = isle.ext / 4; motes.scale.set(k, 1, k);
+  ); // im Herbst treibt Laub, im Winter Schnee
+  motes.position.set(isle.c.x, Math.sin(T * 0.3) * 0.12, isle.c.z);
+  motes.rotation.y = T * 0.02;
+  const k = isle.ext / 4;
+  motes.scale.set(k, 1, k);
   skyU.cloudCol.value.setRGB(0.2 + 0.78 * day, 0.24 + 0.74 * day, 0.36 + 0.62 * day);
   skyU.uT.value = T;
   skyU.uClouds.value = !sea.visible ? 0 : quality.level >= 2 ? 2 : 1;

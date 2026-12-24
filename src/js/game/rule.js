@@ -31,10 +31,17 @@ function dailyRule(day) {
   return rule;
 }
 const todayNumber = () => parseInt(today().replace(/-/g, ''), 10);
+const campRules = new Map();
 function gameRule() {
   if (mode === 'camp' && camp) {
-    const st = STAGES[camp.type][camp.i];
-    return { season: st.season || null, night: !!st.night, more: camp.type };
+    const id = camp.type + camp.i;
+    let rule = campRules.get(id);
+    if (!rule) {
+      const st = STAGES[camp.type][camp.i];
+      rule = { season: st.season || null, night: !!st.night, more: camp.type };
+      campRules.set(id, rule); // die Bildschleife fragt in jedem Bild
+    }
+    return rule;
   }
   return mode === 'daily' ? dailyRule(runBase) : null;
 }

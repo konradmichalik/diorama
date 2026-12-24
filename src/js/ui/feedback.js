@@ -2,7 +2,7 @@
 const pv3 = new THREE.Vector3();
 function toScreen(x, y, z) {
   pv3.set(x, y, z).project(camera);
-  return [(pv3.x * 0.5 + 0.5) * canvas.clientWidth, (-pv3.y * 0.5 + 0.5) * canvas.clientHeight, pv3.z];
+  return [(pv3.x * 0.5 + 0.5) * (viewW || canvas.clientWidth), (-pv3.y * 0.5 + 0.5) * (viewH || canvas.clientHeight), pv3.z];
 }
 /* Zwischenerfolg: ein Siegel mit Sechseck-Konfetti, der neue Auftragszettel rutscht nach, der Sonnenbogen pulst */
 const fresh = new Set();

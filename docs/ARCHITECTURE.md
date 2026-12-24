@@ -84,6 +84,29 @@ The river (`tiles/river.js`) is the one tile whose shape depends on its
 neighbours: `construct` in `game/board.js` passes the sides that touch a river
 or water, and `placeTile` rebuilds a river when such a neighbour arrives.
 
+## Frame loop and performance
+
+`frame()` in `core/loop.js` decides first whether this frame will be drawn:
+every frame while something moves by hand, 30 per second after six idle seconds
+or with the 30 fps setting, every second frame without focus. A frame that is
+not drawn does no work; its time is added to the next one. Camera follow, cloud
+drift and auto-rotation are scaled by elapsed time, so they run at the same
+speed at 30, 60 and 120 frames per second.
+
+Rules for code that runs every frame:
+
+- No layout reads. The canvas size is cached in `viewW`/`viewH` by `resize()`;
+  `clientWidth` and friends force a style recalculation after every style write.
+- No DOM writes unless a value changed, and no string building before that check.
+- No allocations in steady state: reuse vectors, cache objects such as `gameRule()`.
+- Checks that change slowly (label occlusion) are spread over several frames.
+- Many equal things are one draw call: tiles through instancing pools, the
+  outlines of free cells through one merged line geometry (`drawOutlines`).
+- While the journey map is open the island behind it is drawn every third frame.
+
+`npm run` has no profiler; the debug panel (Shift + D) shows frame times, draw
+calls and triangles on the device.
+
 ## End of an island
 
 `finish()` in `game/flow.js` fades running toasts and emits `finished`.

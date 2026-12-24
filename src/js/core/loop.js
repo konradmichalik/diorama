@@ -14,7 +14,8 @@ let T = 0,
   fc2 = 0;
 const soft = { x: 0, z: 0, r: 1.6 };
 let woke = true,
-  lastActive = 0;
+  lastActive = 0,
+  owed = 0; // Zeit der Bilder, die nicht gezeichnet wurden
 for (const type of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'])
   addEventListener(
     type,
@@ -29,9 +30,25 @@ on('placed', () => {
 function frame() {
   const f0 = performance.now(),
     raw = clock.getDelta(),
-    dt = Math.min(0.05, raw),
     now = f0 / 1000;
   if (raw < 1) watchQuality(raw); // auch sehr langsame Geräte zählen, nur Pausen des Fensters nicht
+  /* Akku: ruht das Spiel einige Sekunden, genügen 30 Bilder; jede Berührung weckt es sofort.
+     Ohne Fokus (etwa in einem Fenster neben dem Chat) reicht jedes zweite Bild.
+     Ein Bild, das nicht gezeichnet wird, rechnet auch nichts: seine Zeit bekommt das nächste. */
+  if (woke || anims.length || lookBusy) {
+    lastActive = now;
+    woke = false;
+  }
+  owed += Math.min(0.05, raw);
+  const rest = now - lastActive,
+    gap = rest > 6 || settings.cap30 ? 0.031 : 0;
+  if (!((document.hasFocus() || fc2++ & 1) && now - lastDraw > gap) && bootFrames < 0) {
+    requestAnimationFrame(frame);
+    return;
+  }
+  const dt = Math.min(0.1, owed),
+    ease = f => (RM ? 1 : 1 - Math.pow(1 - f, dt * 60)); // Nachziehen je Zeit, nicht je Bild: gleich schnell bei 30, 60 und 120 Bildern
+  owed = 0;
   T += RM ? 0 : dt;
 
   /* fallende Kacheln */
@@ -81,19 +98,17 @@ function frame() {
   updateAtmosphere();
 
   /* Kamera folgt der wachsenden Insel */
-  tmp
-    .copy(isle.c)
-    .sub(controls.target)
-    .multiplyScalar(RM ? 1 : 0.06);
+  tmp.copy(isle.c).sub(controls.target).multiplyScalar(ease(0.06));
   controls.target.add(tmp);
   camera.position.add(tmp);
   if (autoDist) {
     tmp.copy(camera.position).sub(controls.target);
     const d = tmp.length(),
-      nd = d + (isle.need - d) * (RM ? 1 : 0.05);
+      nd = d + (isle.need - d) * ease(0.05);
     camera.position.copy(controls.target).add(tmp.multiplyScalar(nd / d));
   }
   controls.maxDistance = isle.need * 1.6;
+  controls.autoRotateSpeed = 0.5 * dt * 60; // die Drehung hängt an der Zeit, nicht an der Bildrate
   controls.update();
   /* der Dunst beginnt immer erst hinter der Insel, sonst färbt er sie beim Herauszoomen himmelblau */
   const fogAt = Math.max(26, camera.position.distanceTo(controls.target) + isle.ext + 4);
@@ -111,15 +126,20 @@ function frame() {
   }
   const pulse = 0.5 + 0.5 * Math.sin(T * 3);
   MARK.b.opacity = 0.5 + pulse * 0.22;
-  for (const l of labels) {
+  for (let i = 0; i < labels.length; i++) {
+    const l = labels[i];
     if (l.el.hidden) continue;
-    const [sx, sy, sz] = toScreen(l.x, 0.06, l.z),
-      tf = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%)`,
-      vis = sz < 1 ? 'visible' : 'hidden',
-      op = behindCloud(l.x, 0.06, l.z) || behindLand(l.x, 0.06, l.z) ? '0' : '';
-    if (tf !== l.tf) {
-      l.tf = tf;
-      l.el.style.transform = tf;
+    pv3.set(l.x, 0.06, l.z).project(camera);
+    const sx = Math.round((pv3.x * 0.5 + 0.5) * viewW * 10) / 10,
+      sy = Math.round((-pv3.y * 0.5 + 0.5) * viewH * 10) / 10,
+      vis = pv3.z < 1 ? 'visible' : 'hidden';
+    // ob Wolke oder Landschaft davorstehen, ändert sich langsam: reihum genügt jedes vierte Bild
+    if (l.op === undefined || (fc + i) % 4 === 0) l.hid = behindCloud(l.x, 0.06, l.z) || behindLand(l.x, 0.06, l.z);
+    const op = l.hid ? '0' : '';
+    if (sx !== l.sx || sy !== l.sy) {
+      l.sx = sx;
+      l.sy = sy;
+      l.el.style.transform = `translate(${sx}px,${sy}px) translate(-50%,-50%)`; // steht die Kamera still, entsteht nicht einmal die Zeichenkette
     }
     if (vis !== l.vis) {
       l.vis = vis;
@@ -151,9 +171,10 @@ function frame() {
     s.m.scale.setScalar(0.02 + p * 0.07);
     s.m.material.opacity = (1 - p) * 0.5 * Math.min(1, p * 8);
   }
-  soft.x += (isle.c.x - soft.x) * 0.03;
-  soft.z += (isle.c.z - soft.z) * 0.03;
-  soft.r += (isle.ext * 0.55 - soft.r) * 0.03; // wächst die Insel, ziehen Wolken und Vögel gemächlich nach
+  const drift = ease(0.03);
+  soft.x += (isle.c.x - soft.x) * drift;
+  soft.z += (isle.c.z - soft.z) * drift;
+  soft.r += (isle.ext * 0.55 - soft.r) * drift; // wächst die Insel, ziehen Wolken und Vögel gemächlich nach
   const cr = soft.r;
   for (const c of clouds) {
     const a = c.a + T * c.v;
@@ -177,21 +198,14 @@ function frame() {
     );
     fp.needsUpdate = true;
   }
-  /* ohne Fokus (etwa in einem Fenster neben dem Chat) reicht jedes zweite Bild */
-  /* Akku: ruht das Spiel einige Sekunden, genügen 30 Bilder; jede Berührung weckt es sofort */
-  if (woke || anims.length || lookBusy) {
-    lastActive = now;
-    woke = false;
-  }
-  const rest = now - lastActive,
-    gap = rest > 6 || settings.cap30 ? 0.031 : 0;
-  if ((document.hasFocus() || fc2++ & 1) && now - lastDraw > gap) {
+  /* liegt die Reisekarte über dem Spiel, genügt der Insel dahinter jedes dritte Bild: die Rechenzeit gehört der Karte */
+  if (!tripLive.on || fc % 3 === 0) {
     renderer.render(scene, camera);
-    tripFrame(T);
-    lastDraw = now;
     dbg.calls = renderer.info.render.calls;
     dbg.tris = renderer.info.render.triangles;
   }
+  tripFrame(T);
+  lastDraw = now;
   /* Das Ladebild geht erst, wenn acht Bilder in Folge zügig kamen: dann ist das Vorwärmen wirklich durch */
   if (bootFrames >= 0) {
     bootFrames = raw < 0.08 ? bootFrames + 1 : 0;

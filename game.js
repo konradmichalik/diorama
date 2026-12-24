@@ -3959,7 +3959,11 @@ function updateAtmosphere() {
     1 - 0.1 * lookNow.leaves,
     0.965 - 0.42 * lookNow.leaves - 0.2 * lookNow.petals,
     0.86 - 0.68 * lookNow.leaves - 0.06 * lookNow.petals
-  ); // im Herbst treibt Laub, im Winter Schnee motes.position.set(isle.c.x, Math.sin(T * 0.3) * 0.12, isle.c.z); motes.rotation.y = T * 0.02; const k = isle.ext / 4; motes.scale.set(k, 1, k);
+  ); // im Herbst treibt Laub, im Winter Schnee
+  motes.position.set(isle.c.x, Math.sin(T * 0.3) * 0.12, isle.c.z);
+  motes.rotation.y = T * 0.02;
+  const k = isle.ext / 4;
+  motes.scale.set(k, 1, k);
   skyU.cloudCol.value.setRGB(0.2 + 0.78 * day, 0.24 + 0.74 * day, 0.36 + 0.62 * day);
   skyU.uT.value = T;
   skyU.uClouds.value = !sea.visible ? 0 : quality.level >= 2 ? 2 : 1;
@@ -4328,10 +4332,17 @@ function dailyRule(day) {
   return rule;
 }
 const todayNumber = () => parseInt(today().replace(/-/g, ''), 10);
+const campRules = new Map();
 function gameRule() {
   if (mode === 'camp' && camp) {
-    const st = STAGES[camp.type][camp.i];
-    return { season: st.season || null, night: !!st.night, more: camp.type };
+    const id = camp.type + camp.i;
+    let rule = campRules.get(id);
+    if (!rule) {
+      const st = STAGES[camp.type][camp.i];
+      rule = { season: st.season || null, night: !!st.night, more: camp.type };
+      campRules.set(id, rule); // die Bildschleife fragt in jedem Bild
+    }
+    return rule;
   }
   return mode === 'daily' ? dailyRule(runBase) : null;
 }
@@ -4842,6 +4853,35 @@ const marks = [],
   labels = [];
 const markEdges = new THREE.EdgesGeometry(markGeo, 40),
   markLine = new THREE.LineBasicMaterial({ color: '#14323B', transparent: true, opacity: 0.55, depthWrite: false });
+/* Die Umrisse aller Felder liegen in einer einzigen Form: ein Zeichenaufruf statt einem je Feld */
+const edgeSrc = markEdges.attributes.position.array,
+  outlines = new THREE.LineSegments(new THREE.BufferGeometry(), markLine);
+outlines.renderOrder = 2;
+outlines.frustumCulled = false;
+scene.add(outlines);
+function drawOutlines() {
+  const shown = marks.filter(m => m.visible),
+    need = shown.length * edgeSrc.length;
+  let attr = outlines.geometry.attributes.position;
+  if (!attr || attr.array.length < need) {
+    outlines.geometry.dispose();
+    outlines.geometry = new THREE.BufferGeometry();
+    attr = new THREE.BufferAttribute(new Float32Array(Math.max(need, edgeSrc.length * 32)), 3);
+    outlines.geometry.setAttribute('position', attr);
+  }
+  const arr = attr.array;
+  shown.forEach((m, n) => {
+    const o = n * edgeSrc.length;
+    for (let k = 0; k < edgeSrc.length; k += 3) {
+      arr[o + k] = edgeSrc[k] + m.position.x;
+      arr[o + k + 1] = edgeSrc[k + 1] + m.position.y;
+      arr[o + k + 2] = edgeSrc[k + 2] + m.position.z;
+    }
+  });
+  attr.needsUpdate = true;
+  outlines.geometry.setDrawRange(0, need / 3);
+  outlines.visible = shown.length > 0;
+}
 function refreshFrontier() {
   frontier = new Map();
   const rad = cfg().radius,
@@ -4900,7 +4940,6 @@ function refreshFrontier() {
   while (marks.length < cells.length + ghosts.length) {
     const m = new THREE.Mesh(markGeo, MARK.n);
     m.renderOrder = 2;
-    m.add(new THREE.LineSegments(markEdges, markLine));
     scene.add(m);
     marks.push(m);
   }
@@ -4927,6 +4966,7 @@ function refreshFrontier() {
     c.best = settings.numbers && mode !== 'zen' && c.g > 0 && c.g === bestG;
     c.mark = m;
     m.material = c.best ? MARK.b : MARK.n;
+    labels[i].op = undefined; // ein neues Feld: Verdeckung sofort neu prüfen
     labels[i].x = x;
     labels[i].z = z;
     labels[i].el.textContent = '+' + c.g + (c.bonus ? ' ★' : '');
@@ -4934,6 +4974,7 @@ function refreshFrontier() {
     labels[i].el.classList.toggle('bonus', !!c.bonus);
   });
   for (let i = cells.length; i < labels.length; i++) labels[i].el.hidden = true;
+  drawOutlines();
   lastSel = null;
   measure();
 }
@@ -4945,7 +4986,7 @@ function selected() {
 const pv3 = new THREE.Vector3();
 function toScreen(x, y, z) {
   pv3.set(x, y, z).project(camera);
-  return [(pv3.x * 0.5 + 0.5) * canvas.clientWidth, (-pv3.y * 0.5 + 0.5) * canvas.clientHeight, pv3.z];
+  return [(pv3.x * 0.5 + 0.5) * (viewW || canvas.clientWidth), (-pv3.y * 0.5 + 0.5) * (viewH || canvas.clientHeight), pv3.z];
 }
 /* Zwischenerfolg: ein Siegel mit Sechseck-Konfetti, der neue Auftragszettel rutscht nach, der Sonnenbogen pulst */
 const fresh = new Set();
@@ -6118,8 +6159,8 @@ const tripDraw = plainly(function tripDraw(t) {
     pv.r.setPixelRatio(1);
     pv.r.setSize(cw, ch, false);
   }
-  cv.style.width = vw + 'px';
-  cv.style.left = sl + 'px';
+  if (vw !== tl.vw) cv.style.width = (tl.vw = vw) + 'px';
+  if (sl !== tl.sl) cv.style.left = (tl.sl = sl) + 'px';
   const cam = pv.cam,
     pos0 = cam.position.clone(),
     aspect0 = cam.aspect;
@@ -6162,6 +6203,7 @@ function tripStart() {
   if (tl.on || !tripCanLive() || !tl.world || tl.key !== tripMap.key || !tl.cam) return;
   tl.keep = { pr: pv.r.getPixelRatio(), size: pv.r.getSize(new THREE.Vector2()) };
   tl.cw = tl.ch = 0;
+  tl.vw = tl.sl = -1;
   tl.on = true;
   tl.at = 0;
 }
@@ -8683,10 +8725,12 @@ function applySettings() {
   } catch (e) {}
 }
 /* ---------- Fenstergröße, Ausrichtung und Anordnung der Anzeigen ---------- */
-let sized = '';
+let sized = '',
+  viewW = 0, // Größe der Zeichenfläche in CSS-Pixeln: einmal gelesen, damit die Bildschleife das Layout nicht befragt
+  viewH = 0;
 function resize() {
-  const w = canvas.clientWidth,
-    h = canvas.clientHeight,
+  const w = (viewW = canvas.clientWidth),
+    h = (viewH = canvas.clientHeight),
     pr = Math.min(quality.ratio, window.devicePixelRatio || 1),
     id = w + 'x' + h + '@' + pr;
   if (id !== sized) {
@@ -8758,7 +8802,8 @@ let T = 0,
   fc2 = 0;
 const soft = { x: 0, z: 0, r: 1.6 };
 let woke = true,
-  lastActive = 0;
+  lastActive = 0,
+  owed = 0; // Zeit der Bilder, die nicht gezeichnet wurden
 for (const type of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'])
   addEventListener(
     type,
@@ -8773,9 +8818,25 @@ on('placed', () => {
 function frame() {
   const f0 = performance.now(),
     raw = clock.getDelta(),
-    dt = Math.min(0.05, raw),
     now = f0 / 1000;
   if (raw < 1) watchQuality(raw); // auch sehr langsame Geräte zählen, nur Pausen des Fensters nicht
+  /* Akku: ruht das Spiel einige Sekunden, genügen 30 Bilder; jede Berührung weckt es sofort.
+     Ohne Fokus (etwa in einem Fenster neben dem Chat) reicht jedes zweite Bild.
+     Ein Bild, das nicht gezeichnet wird, rechnet auch nichts: seine Zeit bekommt das nächste. */
+  if (woke || anims.length || lookBusy) {
+    lastActive = now;
+    woke = false;
+  }
+  owed += Math.min(0.05, raw);
+  const rest = now - lastActive,
+    gap = rest > 6 || settings.cap30 ? 0.031 : 0;
+  if (!((document.hasFocus() || fc2++ & 1) && now - lastDraw > gap) && bootFrames < 0) {
+    requestAnimationFrame(frame);
+    return;
+  }
+  const dt = Math.min(0.1, owed),
+    ease = f => (RM ? 1 : 1 - Math.pow(1 - f, dt * 60)); // Nachziehen je Zeit, nicht je Bild: gleich schnell bei 30, 60 und 120 Bildern
+  owed = 0;
   T += RM ? 0 : dt;
 
   /* fallende Kacheln */
@@ -8825,19 +8886,17 @@ function frame() {
   updateAtmosphere();
 
   /* Kamera folgt der wachsenden Insel */
-  tmp
-    .copy(isle.c)
-    .sub(controls.target)
-    .multiplyScalar(RM ? 1 : 0.06);
+  tmp.copy(isle.c).sub(controls.target).multiplyScalar(ease(0.06));
   controls.target.add(tmp);
   camera.position.add(tmp);
   if (autoDist) {
     tmp.copy(camera.position).sub(controls.target);
     const d = tmp.length(),
-      nd = d + (isle.need - d) * (RM ? 1 : 0.05);
+      nd = d + (isle.need - d) * ease(0.05);
     camera.position.copy(controls.target).add(tmp.multiplyScalar(nd / d));
   }
   controls.maxDistance = isle.need * 1.6;
+  controls.autoRotateSpeed = 0.5 * dt * 60; // die Drehung hängt an der Zeit, nicht an der Bildrate
   controls.update();
   /* der Dunst beginnt immer erst hinter der Insel, sonst färbt er sie beim Herauszoomen himmelblau */
   const fogAt = Math.max(26, camera.position.distanceTo(controls.target) + isle.ext + 4);
@@ -8855,15 +8914,20 @@ function frame() {
   }
   const pulse = 0.5 + 0.5 * Math.sin(T * 3);
   MARK.b.opacity = 0.5 + pulse * 0.22;
-  for (const l of labels) {
+  for (let i = 0; i < labels.length; i++) {
+    const l = labels[i];
     if (l.el.hidden) continue;
-    const [sx, sy, sz] = toScreen(l.x, 0.06, l.z),
-      tf = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%)`,
-      vis = sz < 1 ? 'visible' : 'hidden',
-      op = behindCloud(l.x, 0.06, l.z) || behindLand(l.x, 0.06, l.z) ? '0' : '';
-    if (tf !== l.tf) {
-      l.tf = tf;
-      l.el.style.transform = tf;
+    pv3.set(l.x, 0.06, l.z).project(camera);
+    const sx = Math.round((pv3.x * 0.5 + 0.5) * viewW * 10) / 10,
+      sy = Math.round((-pv3.y * 0.5 + 0.5) * viewH * 10) / 10,
+      vis = pv3.z < 1 ? 'visible' : 'hidden';
+    // ob Wolke oder Landschaft davorstehen, ändert sich langsam: reihum genügt jedes vierte Bild
+    if (l.op === undefined || (fc + i) % 4 === 0) l.hid = behindCloud(l.x, 0.06, l.z) || behindLand(l.x, 0.06, l.z);
+    const op = l.hid ? '0' : '';
+    if (sx !== l.sx || sy !== l.sy) {
+      l.sx = sx;
+      l.sy = sy;
+      l.el.style.transform = `translate(${sx}px,${sy}px) translate(-50%,-50%)`; // steht die Kamera still, entsteht nicht einmal die Zeichenkette
     }
     if (vis !== l.vis) {
       l.vis = vis;
@@ -8895,9 +8959,10 @@ function frame() {
     s.m.scale.setScalar(0.02 + p * 0.07);
     s.m.material.opacity = (1 - p) * 0.5 * Math.min(1, p * 8);
   }
-  soft.x += (isle.c.x - soft.x) * 0.03;
-  soft.z += (isle.c.z - soft.z) * 0.03;
-  soft.r += (isle.ext * 0.55 - soft.r) * 0.03; // wächst die Insel, ziehen Wolken und Vögel gemächlich nach
+  const drift = ease(0.03);
+  soft.x += (isle.c.x - soft.x) * drift;
+  soft.z += (isle.c.z - soft.z) * drift;
+  soft.r += (isle.ext * 0.55 - soft.r) * drift; // wächst die Insel, ziehen Wolken und Vögel gemächlich nach
   const cr = soft.r;
   for (const c of clouds) {
     const a = c.a + T * c.v;
@@ -8921,21 +8986,14 @@ function frame() {
     );
     fp.needsUpdate = true;
   }
-  /* ohne Fokus (etwa in einem Fenster neben dem Chat) reicht jedes zweite Bild */
-  /* Akku: ruht das Spiel einige Sekunden, genügen 30 Bilder; jede Berührung weckt es sofort */
-  if (woke || anims.length || lookBusy) {
-    lastActive = now;
-    woke = false;
-  }
-  const rest = now - lastActive,
-    gap = rest > 6 || settings.cap30 ? 0.031 : 0;
-  if ((document.hasFocus() || fc2++ & 1) && now - lastDraw > gap) {
+  /* liegt die Reisekarte über dem Spiel, genügt der Insel dahinter jedes dritte Bild: die Rechenzeit gehört der Karte */
+  if (!tripLive.on || fc % 3 === 0) {
     renderer.render(scene, camera);
-    tripFrame(T);
-    lastDraw = now;
     dbg.calls = renderer.info.render.calls;
     dbg.tris = renderer.info.render.triangles;
   }
+  tripFrame(T);
+  lastDraw = now;
   /* Das Ladebild geht erst, wenn acht Bilder in Folge zügig kamen: dann ist das Vorwärmen wirklich durch */
   if (bootFrames >= 0) {
     bootFrames = raw < 0.08 ? bootFrames + 1 : 0;
@@ -9217,6 +9275,7 @@ function enterPhoto() {
   menu.hidden = true;
   document.body.classList.add('photo');
   for (const m of marks) m.visible = false;
+  outlines.visible = false;
   controls.autoRotate = false;
   layoutView();
   $('photoBar').hidden = false;
@@ -9303,7 +9362,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = 'f358d151';
+const VERSION = '67586b57';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })),
   queue,

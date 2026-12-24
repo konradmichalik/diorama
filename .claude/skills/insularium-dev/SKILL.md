@@ -22,6 +22,8 @@ insularium is one IIFE assembled from many files. There is no bundler and there 
 - **Version marker.** `/*VERSION*/ 'dev'` is stamped by the build. Prettier may reflow it; the build throws if the marker is gone.
 - **Events.** `on(name, fn)` / `emit(name, detail)` with `newGame`, `placed`, `finished`. Prefer a handler over editing `flow.js`.
 - **Text.** In-game text and code comments are German; README, docs, commit messages and skills are English. Every font size is `calc(Npx * var(--ts))`.
+- **Frame loop.** Code in `frame()` runs up to 120 times a second. No layout reads (`clientWidth`, `getBoundingClientRect`; use `viewW`/`viewH`), no DOM writes unless a value changed, no allocations in steady state, and motion scaled by `dt` instead of per frame. See "Frame loop and performance" in `docs/ARCHITECTURE.md`.
+- **Comments.** A `//` comment must end its line. Code after it on the same line is dead: floating particles once lost their position update that way.
 - **Reduced motion.** `RM` is true when the system asks for less motion: no animation classes, final state immediately.
 
 ## Before every commit

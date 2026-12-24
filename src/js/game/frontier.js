@@ -7,6 +7,35 @@ const marks = [],
   labels = [];
 const markEdges = new THREE.EdgesGeometry(markGeo, 40),
   markLine = new THREE.LineBasicMaterial({ color: '#14323B', transparent: true, opacity: 0.55, depthWrite: false });
+/* Die Umrisse aller Felder liegen in einer einzigen Form: ein Zeichenaufruf statt einem je Feld */
+const edgeSrc = markEdges.attributes.position.array,
+  outlines = new THREE.LineSegments(new THREE.BufferGeometry(), markLine);
+outlines.renderOrder = 2;
+outlines.frustumCulled = false;
+scene.add(outlines);
+function drawOutlines() {
+  const shown = marks.filter(m => m.visible),
+    need = shown.length * edgeSrc.length;
+  let attr = outlines.geometry.attributes.position;
+  if (!attr || attr.array.length < need) {
+    outlines.geometry.dispose();
+    outlines.geometry = new THREE.BufferGeometry();
+    attr = new THREE.BufferAttribute(new Float32Array(Math.max(need, edgeSrc.length * 32)), 3);
+    outlines.geometry.setAttribute('position', attr);
+  }
+  const arr = attr.array;
+  shown.forEach((m, n) => {
+    const o = n * edgeSrc.length;
+    for (let k = 0; k < edgeSrc.length; k += 3) {
+      arr[o + k] = edgeSrc[k] + m.position.x;
+      arr[o + k + 1] = edgeSrc[k + 1] + m.position.y;
+      arr[o + k + 2] = edgeSrc[k + 2] + m.position.z;
+    }
+  });
+  attr.needsUpdate = true;
+  outlines.geometry.setDrawRange(0, need / 3);
+  outlines.visible = shown.length > 0;
+}
 function refreshFrontier() {
   frontier = new Map();
   const rad = cfg().radius,
@@ -65,7 +94,6 @@ function refreshFrontier() {
   while (marks.length < cells.length + ghosts.length) {
     const m = new THREE.Mesh(markGeo, MARK.n);
     m.renderOrder = 2;
-    m.add(new THREE.LineSegments(markEdges, markLine));
     scene.add(m);
     marks.push(m);
   }
@@ -92,6 +120,7 @@ function refreshFrontier() {
     c.best = settings.numbers && mode !== 'zen' && c.g > 0 && c.g === bestG;
     c.mark = m;
     m.material = c.best ? MARK.b : MARK.n;
+    labels[i].op = undefined; // ein neues Feld: Verdeckung sofort neu prüfen
     labels[i].x = x;
     labels[i].z = z;
     labels[i].el.textContent = '+' + c.g + (c.bonus ? ' ★' : '');
@@ -99,6 +128,7 @@ function refreshFrontier() {
     labels[i].el.classList.toggle('bonus', !!c.bonus);
   });
   for (let i = cells.length; i < labels.length; i++) labels[i].el.hidden = true;
+  drawOutlines();
   lastSel = null;
   measure();
 }
