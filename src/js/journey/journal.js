@@ -30,8 +30,6 @@ function renderTrip(from, animate) {
 }
 /* Die Reisekarte: die Inselkette als schwebender Pfad aus echten Kacheln, in 3D gerendert. Sichtbar sind nur erreichte Inseln und die nächste als nacktes Land; alles dahinter liegt noch im Dunst. */
 let tripMap = { key: '', url: '', isles: [], home: [0, 0] },
-  isleSel = '',
-  findSel = null,
   jrArmed = 0;
 const stagesDone = () => DEST.reduce((a, d) => a + [0, 1, 2].filter(k => campDone(d.type, k)).length, 0);
 function nextStage() {
@@ -77,7 +75,20 @@ const renderJourney = plainly(function renderJourney() {
     home = [0, 0, 0];
   try {
     clearWorld(thumbWorld);
-    const local = [pos(0, 0), pos(1, 0), pos(0, 1), pos(1, -1), pos(-1, 1), pos(-1, 0), pos(0, -1)],
+    // Plätze der Kacheln einer Insel: Mitte, innerer Ring, dann einige des äußeren Rings für Inseln mit mehr Entdeckungen
+    const local = [
+        pos(0, 0),
+        pos(1, 0),
+        pos(0, 1),
+        pos(1, -1),
+        pos(-1, 1),
+        pos(-1, 0),
+        pos(0, -1),
+        pos(2, -1),
+        pos(-2, 1),
+        pos(1, 1),
+        pos(-1, -1)
+      ],
       step = 5.9;
     const isle = k => [k ? k * step : 1.6, Math.sin(k * 1.25 + 0.6) * 1.9, Math.cos(k * 1.9) * 0.45]; // x, z, Höhe
     const h0 = isle(0),
@@ -100,7 +111,7 @@ const renderJourney = plainly(function renderJourney() {
     home = [h0[0] - mx, h0[1], h0[2]];
     shown.forEach((d, gi) => {
       const [ix, iz, iy] = isle(gi + 1),
-        list = REACTIONS.filter(R => R.type === d.type),
+        list = REACTIONS.filter(R => R.isle === d.type),
         open = reached(d.type),
         n = list.length;
       const cx = local.slice(0, n).reduce((a, c) => a + c[0], 0) / n,
@@ -166,7 +177,6 @@ const renderJourney = plainly(function renderJourney() {
 });
 /* Schirm 1: die Karte mit den Inseln und dem Knopf zum Weiterreisen */
 function openJournal() {
-  isleSel = '';
   menu.hidden = true;
   $('settings').hidden = true;
   $('questInfo').hidden = true;
@@ -284,10 +294,9 @@ function confirmGo(go) {
 }
 /* Schirm 2: eine Insel mit ihren drei Etappen und ihren Entdeckungen */
 function openIsle(type) {
-  isleSel = type;
   const d = destOf(type),
     open = reached(type),
-    all = REACTIONS.filter(R => R.type === type),
+    all = REACTIONS.filter(R => R.isle === type),
     have = all.filter(isFound).length,
     i = DEST.indexOf(d);
   $('jrMapView').hidden = true;
@@ -354,7 +363,6 @@ function openIsle(type) {
   $('journal').querySelector('.jrScroll').scrollTop = 0;
 }
 function pickFind(R) {
-  findSel = R;
   const found = isFound(R),
     shut = !can(R),
     rc = $('jrRecipe');

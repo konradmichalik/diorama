@@ -16,23 +16,17 @@
   width: min(400px, 100%);
   max-height: 100%;
   overflow: hidden auto;
-  background: #fffdf6;
   border-radius: 24px;
   padding: 20px 20px 18px;
   text-align: center;
-  box-shadow:
-    0 8px 0 rgba(12, 34, 41, 0.55),
-    0 24px 60px rgba(12, 34, 41, 0.45);
 }
 .findCard .jrKicker {
-  color: #b7862a;
   position: relative;
 }
 .findCard h2 {
   position: relative;
   margin: 10px 0 6px;
   font: 800 calc(26px * var(--ts))/1.15 var(--font-display);
-  color: var(--ink);
   text-wrap: balance;
 }
 .findCard #findText {
@@ -42,13 +36,11 @@
   font-size: calc(15.5px * var(--ts));
   line-height: 1.5;
   font-style: italic;
-  color: #3e5a61;
 }
 .findNote {
   position: relative;
   margin: 10px 0 14px;
   font-size: calc(12.5px * var(--ts));
-  color: #6f7c78;
 }
 .findPics {
   position: relative;

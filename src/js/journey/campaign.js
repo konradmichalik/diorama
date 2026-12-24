@@ -10,7 +10,7 @@ function reached(t) {
   return i <= 0 || campDone(DEST[i - 1].type, 0);
 }
 function can(R) {
-  return R.lv === 1 || (reached(R.type) && (!R.rare || campDone(R.type, R.special ? 1 : 0)));
+  return R.lv === 1 || (reached(R.isle) && (!R.rare || campDone(R.isle, R.special ? 1 : 0)));
 } // die ersten sechs Verwandlungen gibt es immer, alles Weitere öffnet die Reise
 const stageNow = () => (camp ? STAGES[camp.type][camp.i] : null);
 const destOf = t => DEST.find(d => d.type === t);
@@ -76,15 +76,20 @@ on('placed', ({ q, r, before }) => {
       const R = RBY[t.type + variantFor(t.q, t.r, t.type, t.opt, t.seed, true)];
       if (R && !can(R)) {
         tipOnce(
-          'lock-' + R.type,
-          reached(R.type)
-            ? `Diese Kachel könnte sich hier in etwas Seltenes verwandeln. Das schaltest du mit Etappe ${R.special ? 2 : 1} der ${destOf(R.type).name} frei.`
-            : `Diese Kachel könnte sich hier verwandeln. Solche Entdeckungen schaltest du frei, sobald deine Reise die ${destOf(R.type).name} erreicht.`
+          'lock-' + R.isle,
+          reached(R.isle)
+            ? `Diese Kachel könnte sich hier in etwas Seltenes verwandeln. Das schaltest du mit Etappe ${R.special ? 2 : 1} der ${destOf(R.isle).name} frei.`
+            : `Diese Kachel könnte sich hier verwandeln. Solche Entdeckungen schaltest du frei, sobald deine Reise die ${destOf(R.isle).name} erreicht.`
         );
         break;
       }
     }
   }
+  if (!demo && !tut && queue[0] && queue[0].type === 'fluss')
+    tipOnce(
+      'river',
+      'Neu im Beutel: der Fluss. Er wächst an jeden Fluss und jedes Wasser nebenan heran und bringt dafür +10, neben Feldern +5.'
+    );
   if (mode !== 'camp' || !camp) return;
   campMove = Math.max(campMove, score - before.score);
   if (placed === 3)
@@ -111,6 +116,8 @@ on('placed', ({ q, r, before }) => {
           ? 'Besondere Entdeckungen offen'
           : `${destOf(camp.type).name} vollendet`;
     celebrate('Etappe geschafft', won, 900, MODES.camp.name, '★');
+    if (first && camp.type === 'wasser' && camp.i === 0)
+      celebrate('Neue Landschaft: Fluss', 'Ab der nächsten Insel im Beutel', 2600, 'Freigeschaltet', '≈');
   }
   hud();
 });

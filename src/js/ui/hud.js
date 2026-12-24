@@ -111,6 +111,7 @@ function hud() {
   $('zenDay').textContent = 'Tageszeit: ' + ZEN_DAY[zenDay];
   for (const k of ORDER) $('zt-' + k).setAttribute('aria-pressed', String(zen && queue[0] && queue[0].type === k));
   $('zt-wueste').hidden = !desertOpen();
+  $('zt-fluss').hidden = !riverOpen();
   const sd = $('sunDot');
   sd.setAttribute('cx', (60 - 50 * Math.cos(Math.PI * dialP)).toFixed(1));
   sd.setAttribute('cy', (58 - 50 * Math.sin(Math.PI * dialP)).toFixed(1));
@@ -166,9 +167,11 @@ function hud() {
         )
       : mode === 'daily'
         ? `Insel des Tages · ${dailyRule(runBase).short}`
-        : S
-          ? `${S.glyph} ${S.name} · ${TYPES[S.type].name} ×2 · noch ${SLEN - (placed % SLEN)}`
-          : cfg().name;
+        : mode === 'storm'
+          ? `≋ Sturm in ${stormIn()} ${stormIn() === 1 ? 'Zug' : 'Zügen'}`
+          : S
+            ? `${S.glyph} ${S.name} · ${TYPES[S.type].name} ×2 · noch ${SLEN - (placed % SLEN)}`
+            : cfg().name;
   const rule = gameRule();
   tag.addEventListener('click', () =>
     showInfo(

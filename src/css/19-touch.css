@@ -1,7 +1,4 @@
 /* Doppeltipp soll nichts vergrößern */
 * {
-  touch-action: manipulation;
-}
-* {
   touch-action: pan-x pan-y;
 }

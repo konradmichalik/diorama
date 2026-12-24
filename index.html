@@ -240,10 +240,6 @@ body.big {
   letter-spacing: 0.06em;
 }
 #loader p {
-  margin-top: 14px;
-  letter-spacing: 0.08em;
-  font-size: calc(13px * var(--ts));
-  opacity: 0.6;
   animation: ldBreath 2.4s ease-in-out infinite;
 }
 @keyframes ldFloat {
@@ -773,8 +769,6 @@ body:has(#fail:not([hidden])) #loader {
 .introLinks {
   display: flex;
   justify-content: center;
-  gap: 18px;
-  flex-wrap: wrap;
 }
 .done .trip {
   display: block;
@@ -865,8 +859,6 @@ body:has(#fail:not([hidden])) #loader {
 }
 #jrCount {
   margin: 6px 0 10px;
-  font-size: calc(13px * var(--ts));
-  color: #c9d8d6;
 }
 #jrNext {
   margin: 9px 0 0;
@@ -886,13 +878,11 @@ body:has(#fail:not([hidden])) #loader {
 .findPics figcaption {
   margin-top: 5px;
   font: 600 calc(12px * var(--ts))/1.2 var(--font-body);
-  color: #3e5a61;
 }
 .settings.journal .foot {
   margin: 0;
   padding: 10px 16px 12px;
   justify-content: flex-end;
-  background: #f6f0df;
 }
 .find {
   position: absolute;
@@ -912,23 +902,17 @@ body:has(#fail:not([hidden])) #loader {
   width: min(400px, 100%);
   max-height: 100%;
   overflow: hidden auto;
-  background: #fffdf6;
   border-radius: 24px;
   padding: 20px 20px 18px;
   text-align: center;
-  box-shadow:
-    0 8px 0 rgba(12, 34, 41, 0.55),
-    0 24px 60px rgba(12, 34, 41, 0.45);
 }
 .findCard .jrKicker {
-  color: #b7862a;
   position: relative;
 }
 .findCard h2 {
   position: relative;
   margin: 10px 0 6px;
   font: 800 calc(26px * var(--ts))/1.15 var(--font-display);
-  color: var(--ink);
   text-wrap: balance;
 }
 .findCard #findText {
@@ -938,13 +922,11 @@ body:has(#fail:not([hidden])) #loader {
   font-size: calc(15.5px * var(--ts));
   line-height: 1.5;
   font-style: italic;
-  color: #3e5a61;
 }
 .findNote {
   position: relative;
   margin: 10px 0 14px;
   font-size: calc(12.5px * var(--ts));
-  color: #6f7c78;
 }
 .findPics {
   position: relative;
@@ -1377,9 +1359,6 @@ body:has(#fail:not([hidden])) #loader {
 }
 .hud {
   position: absolute;
-  left: 14px;
-  right: 14px;
-  top: 12px;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -1529,7 +1508,6 @@ body:has(#fail:not([hidden])) #loader {
 /* Aufträge als Zettel */
 .quests {
   position: absolute;
-  left: 14px;
   top: 124px;
   display: flex;
   flex-direction: column;
@@ -1637,7 +1615,6 @@ button.tag {
 }
 .codeBox b {
   font-family: ui-monospace, Menlo, monospace;
-  color: var(--ink);
   font-weight: 600;
 }
 .menu .codeBox button {
@@ -1661,8 +1638,6 @@ button.tag {
   padding: 4px 12px;
   font: inherit;
   font-size: calc(14px * var(--ts));
-  background: #fff;
-  color: var(--ink);
 }
 #codeIn:focus-visible {
   outline: 3px solid var(--ink);
@@ -1681,7 +1656,6 @@ button.tag {
 }
 #questInfo #qiReward {
   font-size: calc(13.5px * var(--ts));
-  color: var(--ink-soft);
 }
 #questInfo .foot {
   justify-content: flex-end;
@@ -1717,10 +1691,8 @@ button.tag {
   right: 14px;
   top: 78px;
   width: min(290px, calc(100% - 28px));
-  padding: 8px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
   z-index: 6;
 }
 .menu button {
@@ -2024,7 +1996,6 @@ button.tag {
 .tray {
   position: absolute;
   left: 50%;
-  bottom: 14px;
   transform: translateX(-50%);
   width: min(470px, calc(100% - 28px));
   background: var(--ink);
@@ -2261,16 +2232,11 @@ button.tag {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: radial-gradient(ellipse at center, rgba(20, 50, 59, 0.18), rgba(20, 50, 59, 0.62));
 }
 .introCard {
-  width: min(380px, 100%);
   max-height: 100%;
   overflow: auto;
   background: var(--paper);
-  border-radius: 26px;
-  padding: 18px 20px 12px;
-  text-align: center;
   box-shadow:
     0 8px 0 rgba(12, 34, 41, 0.55),
     0 24px 60px rgba(12, 34, 41, 0.4);
@@ -2292,7 +2258,6 @@ button.tag {
   .intro {
     justify-content: flex-start;
     padding-left: 6vw;
-    background: linear-gradient(90deg, rgba(20, 50, 59, 0.5), rgba(20, 50, 59, 0.12) 60%, transparent);
   }
 }
 .lead {
@@ -2355,7 +2320,6 @@ button.tag {
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  margin-top: 16px;
 }
 .intro .btn {
   font-size: calc(16px * var(--ts));
@@ -2368,22 +2332,12 @@ button.tag {
   font-weight: 700;
   box-shadow: 0 4px 0 #d9a52a;
 }
-.intro .btn.go:hover {
-  background: #ffde85;
-}
 .textlink {
   margin-top: 6px;
   background: none;
   border: 0;
-  font-size: calc(14px * var(--ts));
-  font-weight: 600;
-  color: var(--ink-soft);
-  text-decoration: underline;
   text-underline-offset: 3px;
   min-height: 36px;
-}
-.textlink:hover {
-  color: var(--ink);
 }
 @media (max-width: 420px) {
   .introCard {
@@ -2537,16 +2491,11 @@ html.alone {
     background: linear-gradient(90deg, rgba(20, 50, 59, 0.5), rgba(20, 50, 59, 0.12) 60%, transparent);
   }
   .introCard {
-    width: min(440px, 56%);
-    padding: 12px 12px 8px;
     border-radius: 20px;
   }
   .introCard p {
     font-size: calc(14px * var(--ts));
     margin-top: 6px;
-  }
-  .intro .row {
-    margin-top: 8px;
   }
   .intro .btn {
     padding: 9px 22px;
@@ -2679,10 +2628,6 @@ html.alone {
   height: 27px;
   color: #e9c46a;
   filter: none;
-}
-.introLinks {
-  margin-top: 8px;
-  gap: 20px;
 }
 .textlink {
   color: #a9bdbb;
@@ -2954,14 +2899,11 @@ html.alone {
   transform: translateX(-50%);
   width: min(430px, calc(100% - 28px));
   z-index: 9;
-  background: #f6ebd2;
-  color: #14323b;
   border-radius: 16px;
   padding: 12px 14px 9px;
   box-shadow:
     0 3px 0 rgba(20, 50, 59, 0.22),
     0 14px 30px rgba(8, 24, 30, 0.3);
-  border-left: 6px solid #e9c46a;
 }
 #coach[hidden] {
   display: none;
@@ -2989,22 +2931,17 @@ html.alone {
   font: 700 calc(11px * var(--ts))/1 var(--font-body);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #8a6a1e;
 }
 #coachSkip {
   background: none;
   border: 0;
   padding: 6px 2px;
   font: 600 calc(13px * var(--ts))/1 var(--font-body);
-  color: #3e5a61;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
 }
 @media (orientation: portrait) and (max-width: 560px) {
-  #coach {
-    top: calc(206px + var(--so));
-  }
   #coachText {
     font-size: calc(14px * var(--ts));
   }
@@ -3359,9 +3296,6 @@ html.alone {
 }
 /* Doppeltipp soll nichts vergrößern */
 * {
-  touch-action: manipulation;
-}
-* {
   touch-action: pan-x pan-y;
 }
 /* Intro: zweite Zeile, Spielarten-Schirm */
@@ -3658,9 +3592,6 @@ html.alone {
     min-height: 0;
     padding: 8px;
   }
-  .jrPanIn {
-    height: 150px;
-  }
 }
 /* Querformat auf dem Telefon: Karte und Menü passen in die geringe Höhe */
 .menu.menu.menu {
@@ -3769,6 +3700,32 @@ body.tut-early .quests {
 .mile small {
   font-size: calc(12.5px * var(--ts));
   color: rgba(243, 239, 226, 0.75);
+}
+
+#saveText {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid rgba(243, 239, 226, 0.25);
+  border-radius: 10px;
+  background: rgba(8, 24, 30, 0.5);
+  color: #f3efe2;
+  font:
+    calc(12px * var(--ts)) / 1.35 ui-monospace,
+    monospace;
+  resize: vertical;
+}
+
+/* Große Schrift: die Startkarte darf im Querformat rollen, lange Ziele brechen um */
+@media (orientation: landscape) and (max-height: 520px) {
+  .introCard {
+    max-height: calc(100% - 12px);
+    overflow: auto;
+  }
+}
+.jrStage b {
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 </style>
 </head>
@@ -3928,6 +3885,7 @@ body.tut-early .quests {
   <div class="opt"><span id="lFps">Debug-Panel<small>Bildrate, Bildzeiten, Zeichenaufrufe und ein Protokoll zum Kopieren (Umschalt + D)</small></span><button class="sw" id="setFps" role="switch" aria-checked="false" aria-labelledby="lFps"></button></div>
   <div class="opt col"><span>Spielstand<small id="saveNote" aria-live="polite">Reise, Entdeckungen und Inseln liegen nur in diesem Browser.</small></span>
     <div class="row2"><button class="btn quiet" id="saveOut">Als Datei sichern</button><button class="btn quiet" id="saveIn">Wiederherstellen</button><input type="file" id="saveFile" accept=".json,application/json" hidden></div>
+    <textarea id="saveText" rows="3" spellcheck="false" aria-label="Spielstand als Text" placeholder="Gesicherten Text hier einfügen" hidden></textarea>
   </div>
   <div class="opt"><span id="versionNote" aria-live="polite"></span><button class="btn quiet" id="checkUpdate">Nach Aktualisierung suchen</button></div>
   <div class="foot"><button class="btn quiet" id="resetStats">Rekorde löschen</button><button class="btn" id="settingsClose">Fertig</button></div>
@@ -3994,6 +3952,6 @@ body.tut-early .quests {
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="game.js?v=5df0e477"></script>
+<script src="game.js?v=a110d294"></script>
 </body>
 </html>

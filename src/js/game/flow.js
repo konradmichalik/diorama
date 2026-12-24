@@ -27,6 +27,7 @@ function newGame(m, fixedBase) {
   if (m !== 'camp') camp = null;
   campHit = false;
   desertGame = m !== 'daily' && desertOpen();
+  riverGame = m !== 'daily' && riverOpen();
   tiles = [];
   map = new Map();
   queue = [];
@@ -112,7 +113,11 @@ function placeTile(q, r) {
     const n = map.get(key(q + da, r + db));
     if (!n || n.opt || (RBY[n.type + n.v] && RBY[n.type + n.v].special)) continue; // Besonderes bleibt, was es ist, auch wenn Jahreszeit oder Nacht vorüber sind
     const nv = variantFor(n.q, n.r, n.type, n.opt, n.seed);
-    if (nv === n.v) continue;
+    if (nv === n.v) {
+      // ein Fluss nebenan wächst an das neue Wasser heran, ohne sich zu verwandeln
+      if (n.type === 'fluss' && joinsRiver(laid)) transformTile(n, n.v, 0.3);
+      continue;
+    }
     lastMove.transforms.push([n, n.v]);
     transformTile(n, nv, 0.45 + turned * 0.16);
     const [nx, nz] = pos(n.q, n.r),

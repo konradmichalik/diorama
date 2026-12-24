@@ -13,6 +13,7 @@ async function keepStorage() {
   }
 }
 async function storageNote() {
+  if (textBackup()) $('saveOut').textContent = 'Als Text sichern';
   const safe = await keepStorage();
   const home = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   saveNote(
@@ -21,12 +22,16 @@ async function storageNote() {
       : 'Reise, Entdeckungen und Inseln liegen nur in diesem Browser und können nach längerer Pause verloren gehen. Sichere sie als Datei oder leg das Spiel auf den Home-Bildschirm.'
   );
 }
-function backupData() {
+// In der eingebetteten Ansicht (ohne Versionskennung) sind Dateien gesperrt; dort geht der Spielstand als Text hin und her
+const textBackup = () => VERSION === 'dev';
+function backupData(lean) {
   const data = { app: 'diorama', format: 1, saved: new Date().toISOString(), store: {} };
   for (const k of BACKUP_KEYS) {
     try {
       const v = localStorage.getItem(k);
       if (v) data.store[k] = JSON.parse(v);
+      // Bilder der eigenen Inseln sind für einen Text zu groß
+      if (lean && data.store[k] && data.store[k].gallery) data.store[k].gallery = [];
     } catch (e) {}
   }
   return data;
@@ -40,6 +45,21 @@ function readBackup(text) {
   return s && typeof s === 'object' && !Array.isArray(s) ? data : null;
 }
 $('saveOut').addEventListener('click', async () => {
+  if (textBackup()) {
+    const box = $('saveText');
+    box.value = JSON.stringify(backupData(true));
+    box.hidden = false;
+    box.select();
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(box.value);
+      copied = true;
+    } catch (e) {}
+    saveNote(
+      (copied ? 'Text kopiert. ' : 'Markiere den Text und kopiere ihn. ') + 'Bewahre ihn auf, die Bilder der Inseln sind nicht enthalten.'
+    );
+    return;
+  }
   const name = `diorama-spielstand-${today()}.json`;
   const blob = new Blob([JSON.stringify(backupData())], { type: 'application/json' });
   try {
@@ -73,13 +93,29 @@ $('saveIn').addEventListener('click', () => {
     location.reload();
     return;
   }
+  if (textBackup()) {
+    const box = $('saveText');
+    if (box.hidden || !box.value.trim()) {
+      box.value = '';
+      box.hidden = false;
+      box.focus();
+      $('saveIn').textContent = 'Einlesen';
+      saveNote('Füge den gesicherten Text ein und tippe auf Einlesen.');
+      return;
+    }
+    offerBackup(readBackup(box.value));
+    return;
+  }
   $('saveFile').click();
 });
 $('saveFile').addEventListener('change', async ev => {
   const file = ev.target.files && ev.target.files[0];
   ev.target.value = '';
   if (!file) return;
-  const data = readBackup(await file.text());
+  offerBackup(readBackup(await file.text()));
+});
+// zeigt, was gefunden wurde; der nächste Tipp auf den Knopf ersetzt den Spielstand
+function offerBackup(data) {
   if (!data) {
     saveNote('Das ist keine Diorama-Sicherung.');
     return;
@@ -94,7 +130,7 @@ $('saveFile').addEventListener('change', async ev => {
     pendingBackup = null;
     $('saveIn').textContent = 'Wiederherstellen';
   }, 8000);
-});
+}
 $('openSettings').addEventListener('click', storageNote);
 $('introSettings').addEventListener('click', storageNote);
 // nach der ersten fertigen Insel gibt es etwas zu verlieren

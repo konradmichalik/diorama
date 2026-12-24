@@ -19,4 +19,5 @@ jobs:
       - run: npm run build
       - name: Built files are committed
         run: git diff --exit-code -- index.html game.js sw.js version.json
+      - run: npm run lint
       - run: npm test

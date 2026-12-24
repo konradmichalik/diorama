@@ -7,16 +7,11 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: radial-gradient(ellipse at center, rgba(20, 50, 59, 0.18), rgba(20, 50, 59, 0.62));
 }
 .introCard {
-  width: min(380px, 100%);
   max-height: 100%;
   overflow: auto;
   background: var(--paper);
-  border-radius: 26px;
-  padding: 18px 20px 12px;
-  text-align: center;
   box-shadow:
     0 8px 0 rgba(12, 34, 41, 0.55),
     0 24px 60px rgba(12, 34, 41, 0.4);
@@ -38,7 +33,6 @@
   .intro {
     justify-content: flex-start;
     padding-left: 6vw;
-    background: linear-gradient(90deg, rgba(20, 50, 59, 0.5), rgba(20, 50, 59, 0.12) 60%, transparent);
   }
 }
 .lead {
@@ -101,7 +95,6 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  margin-top: 16px;
 }
 .intro .btn {
   font-size: calc(16px * var(--ts));
@@ -114,22 +107,12 @@
   font-weight: 700;
   box-shadow: 0 4px 0 #d9a52a;
 }
-.intro .btn.go:hover {
-  background: #ffde85;
-}
 .textlink {
   margin-top: 6px;
   background: none;
   border: 0;
-  font-size: calc(14px * var(--ts));
-  font-weight: 600;
-  color: var(--ink-soft);
-  text-decoration: underline;
   text-underline-offset: 3px;
   min-height: 36px;
-}
-.textlink:hover {
-  color: var(--ink);
 }
 @media (max-width: 420px) {
   .introCard {
@@ -283,16 +266,11 @@ html.alone {
     background: linear-gradient(90deg, rgba(20, 50, 59, 0.5), rgba(20, 50, 59, 0.12) 60%, transparent);
   }
   .introCard {
-    width: min(440px, 56%);
-    padding: 12px 12px 8px;
     border-radius: 20px;
   }
   .introCard p {
     font-size: calc(14px * var(--ts));
     margin-top: 6px;
-  }
-  .intro .row {
-    margin-top: 8px;
   }
   .intro .btn {
     padding: 9px 22px;

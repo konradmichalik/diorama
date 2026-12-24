@@ -6,14 +6,11 @@
   transform: translateX(-50%);
   width: min(430px, calc(100% - 28px));
   z-index: 9;
-  background: #f6ebd2;
-  color: #14323b;
   border-radius: 16px;
   padding: 12px 14px 9px;
   box-shadow:
     0 3px 0 rgba(20, 50, 59, 0.22),
     0 14px 30px rgba(8, 24, 30, 0.3);
-  border-left: 6px solid #e9c46a;
 }
 #coach[hidden] {
   display: none;
@@ -41,22 +38,17 @@
   font: 700 calc(11px * var(--ts))/1 var(--font-body);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #8a6a1e;
 }
 #coachSkip {
   background: none;
   border: 0;
   padding: 6px 2px;
   font: 600 calc(13px * var(--ts))/1 var(--font-body);
-  color: #3e5a61;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
 }
 @media (orientation: portrait) and (max-width: 560px) {
-  #coach {
-    top: calc(206px + var(--so));
-  }
   #coachText {
     font-size: calc(14px * var(--ts));
   }

@@ -13,6 +13,7 @@ function baseGain(q, r, type) {
   const ns = neighbours(q, r),
     cnt = k => ns.filter(n => n.type === k).length;
   if (type === 'wueste') return Math.max(0, 10 * (cnt('wasser') + cnt('dorf')) + 5 * cnt('wueste') - 5 * (cnt('wald') + cnt('feld')));
+  if (type === 'fluss') return 10 * (cnt('fluss') + cnt('wasser')) + 5 * cnt('feld'); // ein Fluss sucht Anschluss und bewässert Felder
   if (type === 'feld') return Math.max(0, 10 * cnt('feld') + 5 * cnt('dorf') - 5 * cnt('wueste')); // neben der Wüste verdorrt es
   if (type === 'dorf') return 5 * new Set(ns.map(n => n.type)).size;
   if (type === 'berg') return 15 * cnt('berg');

@@ -326,3 +326,28 @@ REACTIONS.push(
     text: 'Zur Wiese hin reicht das bisschen Wasser für Kakteen. Im Frühjahr tragen sie rosa Blüten.'
   }
 );
+
+// Fluss
+REACTIONS.push(
+  {
+    type: 'fluss',
+    near: 'dorf',
+    v: 1,
+    name: 'Brücke',
+    text: 'Wo ein Dorf am Fluss liegt, schlagen die Leute einen Steg hinüber. Abends brennt dort eine Laterne.'
+  },
+  {
+    type: 'fluss',
+    near: 'wald',
+    v: 2,
+    name: 'Auwald',
+    text: 'Am Waldrand treten Weiden und Erlen bis ans Wasser und stehen mit den Füßen im Nassen.'
+  },
+  {
+    type: 'fluss',
+    near: 'wiese',
+    v: 3,
+    name: 'Flussaue',
+    text: 'Neben der Wiese läuft der Fluss breit und flach, und die Blumen wachsen bis ans Ufer.'
+  }
+);

@@ -11,6 +11,7 @@ function warmUp(done) {
     ['dorf', 'home'],
     ['berg'],
     ['wueste'],
+    ['fluss'],
     ['wasser'],
     ['wasser', 'boat']
   ];
@@ -65,6 +66,7 @@ function start(data) {
       placed = data.placed | 0;
       over = !!data.over;
       desertGame = data.mode !== 'daily' && desertOpen();
+      riverGame = data.mode !== 'daily' && riverOpen();
       camp = data.mode === 'camp' && data.camp && STAGES[data.camp.type] ? { type: data.camp.type, i: data.camp.i | 0 } : null;
       campHit = !!data.campHit;
       if (data.mode === 'camp' && !camp) data.mode = 'free';

@@ -10,10 +10,8 @@
   right: 14px;
   top: 78px;
   width: min(290px, calc(100% - 28px));
-  padding: 8px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
   z-index: 6;
 }
 .menu button {

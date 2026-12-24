@@ -3,7 +3,9 @@ function construct(t, animate, lift, wait) {
   const [cx, cz] = pos(t.q, t.r),
     s0 = smoke.length,
     g0 = glow.n;
+  riverArms = t.type === 'fluss' ? DIRS.map(([a, b]) => joinsRiver(map.get(key(t.q + a, t.r + b)))) : null;
   const built = buildTile(MAIN, { type: t.type, opt: t.opt || '#' + t.v, seed: t.seed }, cx, cz);
+  riverArms = null;
   built.smoke = smoke.slice(s0);
   built.g0 = g0;
   built.g1 = glow.n;

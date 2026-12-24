@@ -5,7 +5,7 @@ for (const R of RARES) {
   REACTIONS.push(R);
 }
 {
-  const order = ['wald', 'wiese', 'feld', 'dorf', 'berg', 'wasser', 'wueste'];
+  const order = ['wald', 'wiese', 'feld', 'dorf', 'berg', 'wasser', 'fluss', 'wueste'];
   REACTIONS.sort(
     (a, b) => order.indexOf(a.type) - order.indexOf(b.type) || (a.special ? 2 : a.rare ? 1 : 0) - (b.special ? 2 : b.rare ? 1 : 0)
   );
@@ -13,6 +13,7 @@ for (const R of RARES) {
 const RBY = {};
 for (const R of REACTIONS) {
   R.id = R.type + R.v;
+  R.isle = R.type === 'fluss' ? 'wasser' : R.type; // auf welcher Insel der Reise die Entdeckung gesammelt wird
   RBY[R.id] = R;
 }
 /* Die ersten sechs Verwandlungen, eine je Landschaft, gibt es von Anfang an; alles Weitere öffnet die Reise (siehe can) */
@@ -41,7 +42,7 @@ function buildTile(w, t, cx, cz) {
     g = baseTile(t.type, cx, cz, rand);
   BUILD[t.type](g, m4(cx, 0, cz, 1, 1, 1), cx, cz, rand, t.opt);
   const cur = CUR,
-    turns = (t.seed >>> 4) % 6;
+    turns = t.type === 'fluss' ? 0 : (t.seed >>> 4) % 6; // der Fluss zeigt auf seine Nachbarn und darf sich nicht drehen
   if (turns) {
     // dieselbe Landschaft liegt nie zweimal gleich: jede Kachel ist um ein Vielfaches von 60° gedreht, das Sechseck bleibt deckungsgleich
     TURN.makeRotationY((turns * Math.PI) / 3);

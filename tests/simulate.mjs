@@ -15,7 +15,7 @@ execFileSync('node', [
   '--single',
   out,
   '--hook',
-  join(root, process.argv.includes('--quick') ? 'tests/hooks/load.js' : 'tests/hooks/simulate.js')
+  join(root, process.argv.includes('--quick') ? 'tests/hooks/load.js' : process.env.DIORAMA_HOOK || 'tests/hooks/simulate.js')
 ]);
 const html = (await import('node:fs')).readFileSync(out, 'utf8');
 const game = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));

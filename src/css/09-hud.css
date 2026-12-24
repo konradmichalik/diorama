@@ -1,8 +1,5 @@
 .hud {
   position: absolute;
-  left: 14px;
-  right: 14px;
-  top: 12px;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -152,7 +149,6 @@
 /* Aufträge als Zettel */
 .quests {
   position: absolute;
-  left: 14px;
   top: 124px;
   display: flex;
   flex-direction: column;
@@ -260,7 +256,6 @@ button.tag {
 }
 .codeBox b {
   font-family: ui-monospace, Menlo, monospace;
-  color: var(--ink);
   font-weight: 600;
 }
 .menu .codeBox button {
@@ -284,8 +279,6 @@ button.tag {
   padding: 4px 12px;
   font: inherit;
   font-size: calc(14px * var(--ts));
-  background: #fff;
-  color: var(--ink);
 }
 #codeIn:focus-visible {
   outline: 3px solid var(--ink);
@@ -304,7 +297,6 @@ button.tag {
 }
 #questInfo #qiReward {
   font-size: calc(13.5px * var(--ts));
-  color: var(--ink-soft);
 }
 #questInfo .foot {
   justify-content: flex-end;

@@ -2,7 +2,7 @@ demo = false;
 clearInterval(demoTimer);
 const val = c => c.g + (c.bonus ? 28 : 0),
   qt = (a, p) => a.slice().sort((x, y) => x - y)[Math.floor((a.length - 1) * p)];
-for (const m of ['short', 'tight', 'free', 'seasons'])
+for (const m of ['short', 'tight', 'free', 'seasons', 'storm'])
   for (const md of ['smart', 'random']) {
     const out = [];
     for (let g = 0; g < 30; g++) {

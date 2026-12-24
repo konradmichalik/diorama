@@ -63,3 +63,29 @@
   font-size: calc(12.5px * var(--ts));
   color: rgba(243, 239, 226, 0.75);
 }
+
+#saveText {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid rgba(243, 239, 226, 0.25);
+  border-radius: 10px;
+  background: rgba(8, 24, 30, 0.5);
+  color: #f3efe2;
+  font:
+    calc(12px * var(--ts)) / 1.35 ui-monospace,
+    monospace;
+  resize: vertical;
+}
+
+/* Große Schrift: die Startkarte darf im Querformat rollen, lange Ziele brechen um */
+@media (orientation: landscape) and (max-height: 520px) {
+  .introCard {
+    max-height: calc(100% - 12px);
+    overflow: auto;
+  }
+}
+.jrStage b {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}

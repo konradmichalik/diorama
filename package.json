@@ -7,9 +7,12 @@
     "build": "node tools/build.mjs",
     "test": "node tests/simulate.mjs",
     "format": "prettier --write \"src/js/**/*.js\" \"src/css/*.css\" \"tools/**/*.mjs\" \"tests/**/*.{js,mjs}\"",
-    "check": "prettier --check \"src/js/**/*.js\" \"src/css/*.css\" && node tools/build.mjs && node tests/simulate.mjs"
+    "check": "prettier --check \"src/js/**/*.js\" \"src/css/*.css\" && node tools/build.mjs && eslint game.js && node tests/simulate.mjs",
+    "lint": "eslint game.js"
   },
   "devDependencies": {
+    "eslint": "^9.39.5",
+    "globals": "^17.15.1",
     "prettier": "^3.3.0",
     "three": "0.147.0"
   }

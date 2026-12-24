@@ -17,8 +17,6 @@
 }
 #jrCount {
   margin: 6px 0 10px;
-  font-size: calc(13px * var(--ts));
-  color: #c9d8d6;
 }
 #jrNext {
   margin: 9px 0 0;
@@ -38,11 +36,9 @@
 .findPics figcaption {
   margin-top: 5px;
   font: 600 calc(12px * var(--ts))/1.2 var(--font-body);
-  color: #3e5a61;
 }
 .settings.journal .foot {
   margin: 0;
   padding: 10px 16px 12px;
   justify-content: flex-end;
-  background: #f6f0df;
 }

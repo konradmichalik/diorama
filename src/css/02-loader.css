@@ -20,10 +20,6 @@
   letter-spacing: 0.06em;
 }
 #loader p {
-  margin-top: 14px;
-  letter-spacing: 0.08em;
-  font-size: calc(13px * var(--ts));
-  opacity: 0.6;
   animation: ldBreath 2.4s ease-in-out infinite;
 }
 @keyframes ldFloat {

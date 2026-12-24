@@ -16,6 +16,13 @@ a `const` or function defined in one file is visible in every other file.
   registrations) need their dependencies earlier in the manifest. A wrong order
   shows up at once as a `ReferenceError` in `npm test -- --quick`.
 - There are no imports. To find a name, search for it in `src/js`.
+- `npm run lint` runs ESLint on the built `game.js` and reports names that are
+  used but not defined, or defined but never used. That is the check an import
+  system would otherwise give.
+
+Real ES modules were considered and not adopted: many files read and write the
+same game state, and load-time code relies on the manifest order. Converting
+would mean restructuring that state first.
 
 The build writes `index.html`, `game.js`, `sw.js` and `version.json` into the
 repository root, because GitHub Pages serves the root. `sw.js` is generated from
@@ -65,6 +72,12 @@ both go through it; seasons, the bag and the time of day read it from there.
   goal kinds live in `GOALS` in `journey/campaign.js` (text, progress, help).
 - **New milestone**: one entry in `MILESTONES` in `data/milestones.js`.
 - **Daily rules**: `DAILY_SKIES` and `DAILY_MORE` in `game/rule.js`.
+- **New mode**: an entry in `MODES` (`data/types-modes.js`), an icon in
+  `ui/modes.js`, and its rule as an `on('placed', …)` listener like `game/storm.js`.
+
+The river (`tiles/river.js`) is the one tile whose shape depends on its
+neighbours: `construct` in `game/board.js` passes the sides that touch a river
+or water, and `placeTile` rebuilds a river when such a neighbour arrives.
 - **New landscape**: `TYPES` in `data/types-modes.js`, a cap colour, variants and
   builders as in `tiles/desert.js`, and its scoring in `game/scoring.js`.
 - **Texts of the introduction**: `TUT` in `ui/tutorial.js`.

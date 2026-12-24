@@ -31,7 +31,7 @@ on('placed', ({ before }) => {
 on('finished', () => {
   if (tutGame) return;
   const ms = mileStats();
-  ms.area = Math.max(ms.area || 0, ...ORDER.map(t => largest(t)), desertGame ? largest('wueste') : 0);
+  ms.area = Math.max(ms.area || 0, ...ORDER.map(t => largest(t)));
   if (mode === 'daily') ms.daily = (ms.daily || 0) + 1;
   ms.streak = Math.max(ms.streak || 0, stats.streak || 0);
   mileCheck(2600);

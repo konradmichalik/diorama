@@ -6,13 +6,18 @@ const TYPES = {
   wiese: { name: 'Wiese', rule: '+5 je Nachbar, egal welcher', w: 16, ms: [5, 10], dot: '#8FC764' },
   dorf: { name: 'Dorf', rule: '+5 je Landschaftsart nebenan', w: 14, ms: [3, 6, 9], dot: '#C2513E' },
   berg: { name: 'Berg', rule: '+15 je Berg nebenan', w: 10, ms: [3, 6, 9], dot: '#8C948E' },
-  wueste: { name: 'Wüste', rule: '+10 je Wasser und Dorf, +5 je Wüste, −5 je Wald und Feld nebenan', w: 8, ms: [3, 6, 9], dot: '#E2B872' }
+  wueste: { name: 'Wüste', rule: '+10 je Wasser und Dorf, +5 je Wüste, −5 je Wald und Feld nebenan', w: 8, ms: [3, 6, 9], dot: '#E2B872' },
+  fluss: { name: 'Fluss', rule: '+10 je Fluss und Wasser, +5 je Feld nebenan', w: 8, ms: [3, 6, 9], dot: '#62B8E2' }
 };
 CAPCOL.wueste = col('#E3C489');
+CAPCOL.fluss = col('#86BF5E');
 /* Die Wüste gibt es erst, wenn das Reisetagebuch weit genug gefüllt ist; die Insel des Tages bleibt für alle gleich und kommt ohne sie aus */
 const desertOpen = () => reached('wueste');
 let desertGame = false;
-const typesNow = () => (desertGame ? ORDER : ORDER.filter(t => t !== 'wueste'));
+/* Der Fluss kommt mit der ersten Etappe der Seeninsel dazu. Er verbindet sich sichtbar mit Flüssen und Wasser nebenan. */
+const riverOpen = () => campDone('wasser', 0);
+let riverGame = false;
+const typesNow = () => ORDER.filter(t => (t !== 'wueste' || desertGame) && (t !== 'fluss' || riverGame));
 const ORDER = Object.keys(TYPES);
 const DIRS = [
   [1, 0],
@@ -40,6 +45,16 @@ const MODES = {
     quests: 3,
     bonus: true,
     medals: [750, 550, 350]
+  },
+  storm: {
+    need: 6,
+    name: 'Stürmische Insel',
+    info: 'Alle 6 Kacheln zieht ein Sturm auf und reißt die ungeschützteste Randkachel fort',
+    deck: 28,
+    quests: 3,
+    bonus: true,
+    medals: [700, 500, 300],
+    hint: 'Alle 6 Kacheln zieht ein Sturm auf. Er reißt die Kachel fort, die am weitesten ins Freie ragt. Berge und Wälder brechen den Wind: Eine Kachel neben einem Berg oder neben zwei Wäldern bleibt liegen, ebenso der Ankerplatz. Jede verlorene Kachel kostet 25 Punkte. Wer kompakt baut, verliert wenig.'
   },
   seasons: {
     hidden: true,

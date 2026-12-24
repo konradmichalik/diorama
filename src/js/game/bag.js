@@ -7,6 +7,7 @@ let bag = [],
 function freshBag() {
   const b = BAGMIX.slice();
   if (desertGame) b.push('wueste');
+  if (riverGame) b.push('fluss');
   const more = (gameRule() || {}).more;
   if (more) for (let k = 0; k < 5; k++) b.push(more);
   for (let i = b.length - 1; i > 0; i--) {

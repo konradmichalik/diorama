@@ -13,7 +13,8 @@ rare('wasser', 'eis', (g, P, cx, cz, rand) => {
   const a0 = rand() * TAU;
   for (let i = 0; i < 3; i++) {
     const [x, z] = turn(0.34, 0, a0 + i * 2.1);
-    add(new THREE.CylinderGeometry(0.055, 0.055, 0.004, 14), tint('#1F4E6B'), x, -0.107, z, g, false);
+    add(new THREE.CylinderGeometry(0.085, 0.085, 0.004, 16), tint('#16394F'), x, -0.107, z, g, false);
+    add(new THREE.TorusGeometry(0.09, 0.012, 6, 18), tint('#E8F4F8'), x, -0.104, z, g, false).rotation.x = Math.PI / 2;
     const [fx, fz] = turn(0.47, 0, a0 + i * 2.1 + 0.25);
     figure(cx, cz, fx, -0.11, fz, ['#C8402F', '#2F6B9A', '#E9C46A'][i], rand);
     part('wood', P, fx, -0.1, fz + 0.03, 0.05, 0.02, 0.04);
@@ -21,12 +22,20 @@ rare('wasser', 'eis', (g, P, cx, cz, rand) => {
     part('timber', R, 0, 0, 0, 0.006, 0.16, 0.006);
   }
   const [hx, hz] = turn(0.12, 0, a0 + 4.6),
-    H = P.clone().multiply(m4(hx, -0.11, hz, 1.6, 1.6, 1.6, a0));
+    H = P.clone().multiply(m4(hx, -0.11, hz, 2.3, 2.3, 2.3, a0));
   part('wood', H, 0, 0.06, 0, 0.14, 0.12, 0.12);
   part('plain', H, 0, 0.135, 0, 0.17, 0.03, 0.15, 0, 0, 0, col('#B9503B'));
   part('timber', H, 0, 0.04, 0.062, 0.04, 0.08, 0.006);
   part('wood', H, 0.14, 0.012, 0.02, 0.1, 0.012, 0.04, 0.4);
   lantern(cx, cz, hx, 0.02, hz + 0.1, '#F2A23C');
+  // Wimpelmast neben der Hütte: aus der Ferne das Erkennungszeichen
+  part('timber', H, -0.1, 0.2, -0.05, 0.012, 0.4, 0.012);
+  part('plain', H, -0.06, 0.37, -0.05, 0.08, 0.045, 0.006, 0, 0, 0, col('#D8362C'));
+  for (let k = 0; k < 4; k++) {
+    const [sx, sz] = turn(0.62 + rand() * 0.12, 0, a0 + 1 + k * 1.5),
+      r = 0.07 + rand() * 0.03;
+    L.blob.push({ m: m4(cx + sx, -0.1, cz + sz, r, r * 0.55, r), c: col('#F4F9FB') });
+  }
 });
 rare('feld', 'ernte', (g, P, cx, cz, rand) => {
   // Erntefest auf dem Stoppelfeld
@@ -58,6 +67,35 @@ rare('feld', 'ernte', (g, P, cx, cz, rand) => {
         ['#C8402F', '#2F6B9A', '#4E8F45', '#E9C46A', '#8E5BA6', '#D9772E'][k + (sz > 0 ? 3 : 0)],
         rand
       );
+    }
+  }
+  // Erntekrone: ein Mast mit goldenem Kranz und vier Wimpelschnüren, damit das Fest von weitem zu sehen ist
+  {
+    const [mx, mz] = turn(0.36, 0, a + 2.2);
+    part('timber', P, mx, 0.3, mz, 0.022, 0.6, 0.022);
+    const crown = add(new THREE.TorusGeometry(0.095, 0.03, 8, 20), tint('#E3B23C'), mx, 0.6, mz, g);
+    crown.rotation.x = Math.PI / 2;
+    L.blob.push({ m: m4(cx + mx, 0.66, cz + mz, 0.03, 0.03, 0.03), c: col('#D8362C') });
+    const flags = ['#D8362C', '#F4F1E4', '#2F6B9A', '#E9C46A', '#4E8F45'];
+    for (let line = 0; line < 4; line++) {
+      const [ex, ez] = turn(0.5, 0, a + 2.2 + 0.4 + line * 1.57);
+      for (let k = 1; k <= 5; k++) {
+        const u = k / 6;
+        part(
+          'plain',
+          P,
+          mx + ex * u,
+          0.58 - 0.5 * u * u,
+          mz + ez * u,
+          0.04,
+          0.034,
+          0.008,
+          a + line * 1.57,
+          0,
+          0,
+          col(flags[(k + line) % 5])
+        );
+      }
     }
   }
   for (let k = 0; k < 5; k++) {

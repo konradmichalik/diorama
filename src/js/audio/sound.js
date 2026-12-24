@@ -149,6 +149,10 @@ const TEXTURE = {
     noise(t, 0.5, 0.3, sfxBus, 'lowpass', 320, 90);
     osc('sine', 72, t, 0.4, 0.28, sfxBus, 40);
   },
+  fluss(t) {
+    osc('sine', 340, t, 0.12, 0.16, sfxBus, 620);
+    noise(t, 0.34, 0.07, sfxBus, 'bandpass', 1700, 800, 1.2);
+  },
   wueste(t) {
     noise(t, 0.6, 0.16, sfxBus, 'bandpass', 2400, 900);
     osc('sine', 392, t + 0.05, 0.3, 0.05, sfxBus, 330);

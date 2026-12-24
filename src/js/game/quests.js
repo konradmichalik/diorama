@@ -1,5 +1,5 @@
 /* ---------- Aufträge: mehrere laufen gleichzeitig, jeder erfüllte bringt Punkte und eine Kachel Nachschub ---------- */
-const QMIN = { wald: 3, feld: 3, wasser: 3, wiese: 3, dorf: 2, berg: 2, wueste: 2 };
+const QMIN = { wald: 3, feld: 3, wasser: 3, wiese: 3, dorf: 2, berg: 2, wueste: 2, fluss: 2 };
 function largest(type) {
   let m = 0;
   const seen = new Set();
@@ -64,7 +64,7 @@ function genQuest() {
         n = Math.max(QMIN[type], cur + 1 + Math.floor(next(questSt) * 2));
       q = { kind: 'area', type, n, p: cur, text: `${N}-Gebiet mit ${n}` };
     } else if (r < 0.68) {
-      const n = type === 'dorf' || type === 'berg' || type === 'wueste' ? 2 : 3;
+      const n = type === 'dorf' || type === 'berg' || type === 'wueste' || type === 'fluss' ? 2 : 3;
       q = { kind: 'count', type, n, p: 0, text: `${n}× ${N} legen` };
     } else if (r < 0.86) {
       const n = [20, 30, 40][Math.floor(next(questSt) * 3)];

@@ -16,9 +16,10 @@ no assets to load. The in-game text is German.
 ## ✨ Features
 
 - **Journey**: seven islands with three stages each, set in different seasons or at night; every stage has its own goal.
-- **Discoveries**: landscapes react to their neighbours and turn into 43 variants, some rare, some bound to a season or the night.
+- **Discoveries**: landscapes react to their neighbours and turn into 46 variants, some rare, some bound to a season or the night.
 - **Quests**: several are active at once; a fulfilled quest scores and refills the tile stack.
-- **Free play**: a free island, a zen mode without score, and a daily island with the same tiles for everyone and a different rule each day.
+- **Free play**: a free island, a zen mode without score, a daily island with the same tiles for everyone and a different rule each day, and a stormy island where exposed tiles are blown away.
+- **Unlockable landscapes**: the desert and a river that visibly joins neighbouring rivers and water.
 - **Milestones**: ten long-term goals with three tiers, counted across all islands.
 - **Offline and backup**: three.js and the fonts ship with the game; progress can be saved to a file and restored.
 - **Living miniature**: real-time 3D you can rotate and zoom, with wind, water, seasons and a day that passes with the stack.
@@ -67,12 +68,14 @@ A star on a cell marks a move that fulfils a quest or closes a gap.
 | Tile | Score |
 | --- | --- |
 | Wüste (desert, unlocked on the journey) | +10 per adjacent water or village, +5 per desert, −5 per forest or field |
+| Fluss (river, unlocked on the journey) | +10 per adjacent river or water, +5 per adjacent field |
 
 | Mode | Idea |
 | --- | --- |
 | Die Reise | Seven islands, three stages each, with a goal per stage; unlocks discoveries and the desert |
 | Freie Insel | 26 random tiles, quests bring more |
 | Insel des Tages | Same tiles and quests for everyone on a given date, with a daily rule such as night, a season or more of one landscape |
+| Stürmische Insel | Every six tiles a storm removes the most exposed tile; mountains and forests give shelter |
 | Zen | No score and no end; pick every tile and the time of day |
 
 Progress and settings are kept in the browser's local storage. The settings offer a backup file and a larger text size.
@@ -85,6 +88,7 @@ repository root are generated and must not be edited by hand.
 ```sh
 npm install
 npm run build     # src/ -> index.html, game.js, version.json
+npm run lint      # unknown and unused names in the built game
 npm test          # headless simulation of all modes and journey stages
 npm run format    # prettier
 python3 tests/smoke.py   # optional: click-through in headless Chromium (needs Playwright for Python)
