@@ -1,0 +1,16 @@
+{
+  "name": "diorama",
+  "private": true,
+  "description": "Calm hex tile-laying game in real-time 3D",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tests/simulate.mjs",
+    "format": "prettier --write \"src/js/**/*.js\" \"src/css/*.css\" \"tools/**/*.mjs\" \"tests/**/*.{js,mjs}\"",
+    "check": "prettier --check \"src/js/**/*.js\" \"src/css/*.css\" && node tools/build.mjs && node tests/simulate.mjs"
+  },
+  "devDependencies": {
+    "prettier": "^3.3.0",
+    "three": "0.147.0"
+  }
+}

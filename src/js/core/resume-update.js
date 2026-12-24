@@ -1,0 +1,88 @@
+/* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
+const VERSION = /*VERSION*/ 'dev';
+const snap = () => ({
+  tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })),
+  queue,
+  remaining,
+  score,
+  placed,
+  over,
+  mode,
+  quests,
+  questsDone,
+  ts: tileSt.s,
+  qs: questSt.s,
+  zenType,
+  zenDay,
+  bag,
+  lastTypes,
+  runBase,
+  shared,
+  camp,
+  campHit
+});
+let newBuild = '';
+function checkUpdate(manual) {
+  const note = $('versionNote');
+  if (VERSION === 'dev') {
+    if (manual) note.textContent = 'In dieser Ansicht gibt es keine Aktualisierungen.';
+    return;
+  }
+  if (manual) note.textContent = 'Suche …';
+  fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+    .then(r => (r.ok ? r.json() : null))
+    .then(v => {
+      if (!v || !v.build || v.build === VERSION) {
+        if (manual) note.textContent = 'Version ' + VERSION + ' ist aktuell.';
+        return;
+      }
+      newBuild = String(v.build).replace(/[^\w.-]/g, '');
+      let tried = '';
+      try {
+        tried = sessionStorage.getItem('diorama-tried') || '';
+      } catch (e) {}
+      if (tried === newBuild) {
+        if (manual) note.textContent = 'Die neue Version wird noch verteilt. Bitte in ein paar Minuten erneut versuchen.';
+        return;
+      }
+      if (manual) note.textContent = 'Neue Version gefunden.';
+      if (demo) applyUpdate();
+      else $('update').hidden = false;
+    })
+    .catch(() => {
+      if (manual) note.textContent = 'Keine Verbindung.';
+    });
+}
+function applyUpdate() {
+  try {
+    sessionStorage.setItem('diorama-tried', newBuild);
+    if (!demo && !over && placed > 0) localStorage.setItem('diorama-resume', JSON.stringify(snap()));
+  } catch (e) {}
+  location.replace(location.pathname + '?v=' + newBuild);
+}
+function takeResume() {
+  try {
+    const raw = localStorage.getItem('diorama-resume');
+    if (!raw) return null;
+    localStorage.removeItem('diorama-resume');
+    return JSON.parse(raw);
+  } catch (e) {
+    return null;
+  }
+}
+$('updateBtn').addEventListener('click', applyUpdate);
+$('updateLater').addEventListener('click', () => {
+  $('update').hidden = true;
+});
+$('checkUpdate').addEventListener('click', () => checkUpdate(true));
+$('versionNote').textContent = VERSION === 'dev' ? '' : 'Version ' + VERSION;
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) checkUpdate(false);
+});
+setInterval(() => checkUpdate(false), 20 * 60 * 1000);
+setTimeout(() => checkUpdate(false), 4000);
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => (demo ? {} : snap()));
+const boot = data => start(data && Array.isArray(data.tiles) && data.tiles.length ? data : takeResume() || {});
+if (hot && hot.ready) hot.ready(boot);
+else boot((hot && hot.data) || {});

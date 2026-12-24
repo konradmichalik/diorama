@@ -1,0 +1,60 @@
+/* Layout: Vollbild-3D-Szene. Die Anzeigen sind Spielteile: Punkte auf einer Sechseck-Marke, der Stapel als Sonnenbogen, Aufträge als Zettel, unten die dunkle Ablage mit der nächsten Kachel. Eine feste Bildwelt, daher bewusst ein Thema. */
+:root {
+  color-scheme: light;
+  --ink: #14323b;
+  --ink-2: #1e4550;
+  --ink-soft: #4c6970;
+  --paper: #fbf8ee;
+  --paper-soft: #a9c3c4;
+  --line: rgba(20, 50, 59, 0.16);
+  --sun: #ffd15c;
+  --sky: #cfe6ee;
+  --font-display: 'Bricolage Grotesque', 'Avenir Next', 'Segoe UI', sans-serif;
+  --font-body: 'Figtree', 'Avenir Next', 'Segoe UI', sans-serif;
+  --hex: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--sky);
+  color: var(--ink);
+  font-family: var(--font-body);
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+button:focus-visible,
+canvas:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 2px;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+[hidden] {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

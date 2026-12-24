@@ -1,0 +1,125 @@
+/* Teilen */
+.share {
+  position: absolute;
+  inset: 0;
+  z-index: 32;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(12, 34, 41, 0.66);
+}
+.share[hidden] {
+  display: none;
+}
+.shareCard {
+  width: min(460px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  background: rgba(16, 40, 48, 0.96);
+  border: 1px solid rgba(243, 239, 226, 0.12);
+  border-radius: 22px;
+  padding: 12px 12px 14px;
+  color: #f3efe2;
+  box-shadow: 0 24px 60px rgba(8, 24, 30, 0.5);
+}
+.share.show .shareCard {
+  animation: findIn 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
+}
+#shareImg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1200/630;
+  object-fit: cover;
+  border-radius: 14px;
+  background: #24596a;
+}
+.shareBody {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 6px 6px;
+}
+.shareQr {
+  flex: none;
+  width: 104px;
+}
+.shareQr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+.shareText h2 {
+  margin: 0 0 4px;
+  font: 700 22px/1.15 var(--font-display);
+}
+.shareText p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #a9bdbb;
+}
+.shareText #shareUrl {
+  margin-top: 6px;
+  font:
+    600 13px/1.3 ui-monospace,
+    Menlo,
+    monospace;
+  color: #e9c46a;
+  word-break: break-all;
+}
+.shareRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 6px 0;
+}
+.shareRow .btn {
+  flex: 1 1 auto;
+  background: #e9c46a;
+  border-color: #e9c46a;
+  color: #14323b;
+  font-weight: 700;
+}
+.shareRow .btn.quiet {
+  background: transparent;
+  color: #f3efe2;
+  border-color: rgba(243, 239, 226, 0.3);
+  font-weight: 600;
+}
+.shareRow .btn.quiet:hover {
+  background: rgba(243, 239, 226, 0.08);
+}
+#shareMsg {
+  margin: 8px 6px 0;
+  min-height: 1.2em;
+  font-size: 13px;
+  color: #c9d8d6;
+}
+#shareMsg:empty {
+  display: none;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .shareCard {
+    width: min(640px, 100%);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 12px;
+    align-items: center;
+  }
+  #shareImg {
+    grid-row: 1 / span 2;
+  }
+  .shareRow,
+  #shareMsg {
+    grid-column: 2;
+  }
+  .jrDetail {
+    min-height: 0;
+    padding: 8px;
+  }
+  .jrPanIn {
+    height: 150px;
+  }
+}

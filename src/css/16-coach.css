@@ -1,0 +1,82 @@
+/* Einführung: ein Hinweis, der das Spiel nicht blockiert */
+#coach {
+  position: absolute;
+  left: 50%;
+  top: calc(88px + var(--so));
+  transform: translateX(-50%);
+  width: min(430px, calc(100% - 28px));
+  z-index: 9;
+  background: #f6ebd2;
+  color: #14323b;
+  border-radius: 16px;
+  padding: 12px 14px 9px;
+  box-shadow:
+    0 3px 0 rgba(20, 50, 59, 0.22),
+    0 14px 30px rgba(8, 24, 30, 0.3);
+  border-left: 6px solid #e9c46a;
+}
+#coach[hidden] {
+  display: none;
+}
+#coach.show {
+  animation: coachIn 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+@keyframes coachIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+}
+#coachText {
+  margin: 0;
+  font: 500 15px/1.45 var(--font-body);
+}
+.coachRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+}
+#coachStep {
+  font: 700 10.5px/1 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8a6a1e;
+}
+#coachSkip {
+  background: none;
+  border: 0;
+  padding: 6px 2px;
+  font: 600 13px/1 var(--font-body);
+  color: #3e5a61;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #coach {
+    top: calc(206px + var(--so));
+  }
+  #coachText {
+    font-size: 14px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #coach {
+    top: 8px;
+    left: auto;
+    right: calc(74px + env(safe-area-inset-right));
+    transform: none;
+    width: min(360px, 46%);
+  }
+  @keyframes coachIn {
+    from {
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #coach.show {
+    animation: none;
+  }
+}

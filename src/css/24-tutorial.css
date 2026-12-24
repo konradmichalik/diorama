@@ -1,0 +1,14 @@
+/* Einführung: die Aufträge erscheinen erst, wenn sie erklärt werden; bis dahin steht der Hinweis an ihrer Stelle */
+body.tut-early .quests {
+  visibility: hidden;
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #coach {
+    top: auto;
+    bottom: calc(196px + env(safe-area-inset-bottom));
+  }
+  body.tut-early #coach {
+    top: calc(112px + var(--so));
+    bottom: auto;
+  }
+}

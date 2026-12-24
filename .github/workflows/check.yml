@@ -1,0 +1,22 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prettier --check "src/js/**/*.js" "src/css/*.css"
+      - run: npm run build
+      - name: Built files are committed
+        run: git diff --exit-code -- index.html game.js version.json
+      - run: npm test

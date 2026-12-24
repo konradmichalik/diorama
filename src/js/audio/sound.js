@@ -1,0 +1,259 @@
+/* ---------- Ton: alles wird im Browser erzeugt, es gibt keine Audiodateien ---------- */
+let ac = null,
+  sfxBus = null,
+  musBus = null,
+  pluckBus = null,
+  noiseBuf = null,
+  musicOn = false,
+  musicTimer = 0,
+  nextBar = 0,
+  barNo = 0;
+const SCALE = [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880];
+const MUSVOL = 0.42,
+  BAR = 6;
+/* iPhone: der Stummschalter schaltet Web-Audio ab, solange die Seite nicht als Wiedergabe gilt. Neuere Systeme kennen dafür eine Einstellung, ältere brauchen ein stilles Audio-Element, das mitläuft. */
+let hush = null,
+  unlocked = false;
+function unlockAudio() {
+  if (unlocked && ac && ac.state === 'running' && (musicOn || !settings.music)) return;
+  if (!settings.sound && !settings.music) return;
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+  } catch (e) {}
+  if (!audio()) return;
+  if (ac.state !== 'running') {
+    try {
+      ac.resume();
+    } catch (e) {}
+  }
+  if (unlocked) return;
+  unlocked = true;
+  try {
+    const b = ac.createBufferSource();
+    b.buffer = ac.createBuffer(1, 1, 22050);
+    b.connect(ac.destination);
+    b.start(0);
+  } catch (e) {}
+  startMusic(); // die Musik beginnt mit der ersten Berührung, also schon im Menü
+  if (!navigator.audioSession && /iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document) {
+    try {
+      hush = new Audio(
+        'data:audio/wav;base64,UklGRvQHAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YdAHAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=='
+      );
+      hush.loop = true;
+      hush.setAttribute('playsinline', '');
+      const p = hush.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  }
+}
+for (const type of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(type, unlockAudio, { capture: true, passive: true });
+function audio() {
+  if (ac) {
+    if (ac.state !== 'running' && ac.state !== 'closed') {
+      try {
+        ac.resume();
+      } catch (e) {}
+    }
+    return ac;
+  }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const master = ac.createGain();
+    master.gain.value = 0.9;
+    master.connect(ac.destination);
+    sfxBus = ac.createGain();
+    sfxBus.gain.value = 0.8;
+    sfxBus.connect(master);
+    musBus = ac.createGain();
+    musBus.gain.value = 0;
+    musBus.connect(master);
+    const echo = ac.createDelay(1),
+      fb = ac.createGain(),
+      wet = ac.createGain();
+    echo.delayTime.value = 0.44;
+    fb.gain.value = 0.34;
+    wet.gain.value = 0.5;
+    echo.connect(fb);
+    fb.connect(echo);
+    echo.connect(wet);
+    wet.connect(musBus);
+    pluckBus = ac.createGain();
+    pluckBus.connect(musBus);
+    pluckBus.connect(echo);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
+  } catch (e) {
+    ac = null;
+  }
+  return ac;
+}
+function envelope(g, at, attack, peak, decay) {
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.linearRampToValueAtTime(peak, at + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + attack + decay);
+}
+function osc(type, f, at, dur, peak, dest, glideTo, attack) {
+  const o = ac.createOscillator(),
+    g = ac.createGain(),
+    a = attack || 0.006;
+  o.type = type;
+  o.frequency.setValueAtTime(f, at);
+  if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, at + dur);
+  envelope(g, at, a, peak, dur);
+  o.connect(g);
+  g.connect(dest);
+  o.start(at);
+  o.stop(at + a + dur + 0.05);
+}
+function noise(at, dur, peak, dest, type, f0, f1, q) {
+  const src = ac.createBufferSource(),
+    fl = ac.createBiquadFilter(),
+    g = ac.createGain();
+  src.buffer = noiseBuf;
+  src.loop = true;
+  fl.type = type;
+  fl.frequency.setValueAtTime(f0, at);
+  if (f1) fl.frequency.exponentialRampToValueAtTime(f1, at + dur);
+  fl.Q.value = q || 0.8;
+  envelope(g, at, 0.01, peak, dur);
+  src.connect(fl);
+  fl.connect(g);
+  g.connect(dest);
+  src.start(at);
+  src.stop(at + dur + 0.1);
+}
+/* jede Landschaft klingt beim Aufsetzen anders */
+const TEXTURE = {
+  wald(t) {
+    for (let k = 0; k < 3; k++) noise(t + k * 0.07, 0.07, 0.07, sfxBus, 'highpass', 3200);
+  },
+  feld(t) {
+    noise(t, 0.28, 0.06, sfxBus, 'bandpass', 2600, 1400, 1.2);
+  },
+  wasser(t) {
+    osc('sine', 300, t, 0.13, 0.2, sfxBus, 720);
+    osc('sine', 520, t + 0.1, 0.1, 0.09, sfxBus, 940);
+    noise(t, 0.16, 0.05, sfxBus, 'bandpass', 1300, 700, 1.5);
+  },
+  wiese(t) {
+    for (const dt of [0, 0.09, 0.21]) osc('sine', 2300, t + dt, 0.06, 0.045, sfxBus, 3100);
+  },
+  dorf(t) {
+    osc('sine', 1318.5, t, 1.0, 0.09, sfxBus);
+    osc('sine', 1975.5, t, 0.55, 0.04, sfxBus);
+    osc('sine', 2637, t, 0.3, 0.02, sfxBus);
+  },
+  berg(t) {
+    noise(t, 0.5, 0.3, sfxBus, 'lowpass', 320, 90);
+    osc('sine', 72, t, 0.4, 0.28, sfxBus, 40);
+  },
+  wueste(t) {
+    noise(t, 0.6, 0.16, sfxBus, 'bandpass', 2400, 900);
+    osc('sine', 392, t + 0.05, 0.3, 0.05, sfxBus, 330);
+  }
+};
+function sfxPlace(type, g, bonus) {
+  if (demo || !settings.sound || !audio()) return;
+  const t0 = ac.currentTime + 0.02,
+    land = t0 + (RM ? 0 : 0.36);
+  if (!RM) noise(t0, 0.3, 0.05, sfxBus, 'bandpass', 1900, 520, 0.7);
+  osc('sine', 125, land, 0.24, 0.5, sfxBus, 46, 0.004);
+  noise(land, 0.09, 0.18, sfxBus, 'lowpass', 950, 220);
+  TEXTURE[type](land + 0.05);
+  if (g > 0) {
+    const k = Math.min(SCALE.length - 1, Math.round(g / 10) + 1);
+    osc('triangle', SCALE[k], land + 0.13, 0.7, 0.15, sfxBus);
+    osc('sine', SCALE[k] * 2, land + 0.13, 0.4, 0.045, sfxBus);
+  }
+  if (bonus) [4, 6, 8, 9].forEach((n, k) => osc('triangle', SCALE[n], land + 0.42 + k * 0.1, 0.8, 0.12, sfxBus));
+}
+function sfxUi(kind) {
+  if (demo || !settings.sound || !audio()) return;
+  const t = ac.currentTime + 0.01;
+  if (kind === 'swap') {
+    osc('triangle', 660, t, 0.08, 0.09, sfxBus);
+    osc('triangle', 880, t + 0.06, 0.1, 0.08, sfxBus);
+  } else if (kind === 'undo') osc('sine', 520, t, 0.2, 0.13, sfxBus, 250);
+  else osc('triangle', 900, t, 0.05, 0.05, sfxBus);
+}
+function sfxEnd() {
+  if (!settings.sound || !audio()) return;
+  const t = ac.currentTime + 0.6;
+  [0, 2, 4, 7].forEach((n, k) => osc('triangle', SCALE[n], t + k * 0.16, 1.8, 0.1, sfxBus));
+}
+
+/* Hintergrundmusik: weiche Akkordflächen und einzelne gezupfte Töne mit Echo, nachts ruhiger und dunkler */
+const CHORDS = [
+  [130.81, 196, 246.94, 329.63],
+  [110, 164.81, 196, 261.63],
+  [87.31, 130.81, 164.81, 220],
+  [98, 146.83, 196, 246.94]
+];
+const PLUCK = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
+function playBar(t, n) {
+  const chord = CHORDS[n % CHORDS.length],
+    lp = ac.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 950 - 400 * nightK;
+  lp.connect(musBus);
+  chord.forEach((f, k) => {
+    for (const det of [-5, 6]) {
+      const o = ac.createOscillator(),
+        g = ac.createGain();
+      o.type = k === 0 ? 'sine' : 'triangle';
+      o.frequency.value = f;
+      o.detune.value = det;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.05, t + 2.2);
+      g.gain.linearRampToValueAtTime(0.035, t + BAR - 0.5);
+      g.gain.linearRampToValueAtTime(0.0001, t + BAR + 1.8);
+      o.connect(g);
+      g.connect(lp);
+      o.start(t);
+      o.stop(t + BAR + 2);
+    }
+  });
+  const count = nightK > 0.5 ? 2 : 4;
+  for (let k = 0; k < count; k++) {
+    if (Math.random() > 0.78) continue;
+    const when = t + ((k + Math.random() * 0.6) * BAR) / count,
+      f = PLUCK[Math.floor(Math.random() * PLUCK.length)] * (nightK > 0.5 ? 0.5 : 1);
+    osc('sine', f, when, 1.7, 0.085, pluckBus);
+    osc('triangle', f * 2, when, 0.45, 0.018, pluckBus);
+  }
+}
+function scheduleMusic() {
+  if (!musicOn || !ac || ac.state !== 'running') return;
+  if (nextBar < ac.currentTime) nextBar = ac.currentTime + 0.1;
+  while (nextBar < ac.currentTime + 1.5) {
+    playBar(nextBar, barNo++);
+    nextBar += BAR;
+  }
+}
+function startMusic() {
+  if (musicOn || !settings.music || !audio()) return;
+  musicOn = true;
+  musBus.gain.setTargetAtTime(MUSVOL, ac.currentTime, 1.5);
+  musicTimer = setInterval(scheduleMusic, 400);
+  scheduleMusic();
+}
+function stopMusic() {
+  musicOn = false;
+  clearInterval(musicTimer);
+  if (ac) musBus.gain.setTargetAtTime(0, ac.currentTime, 0.4);
+}
+document.addEventListener('visibilitychange', () => {
+  if (!ac) return;
+  if (document.hidden) {
+    ac.suspend();
+    if (hush) hush.pause();
+  } else if (settings.music || settings.sound) {
+    ac.resume();
+    if (hush) {
+      const p = hush.play();
+      if (p && p.catch) p.catch(() => {});
+    }
+  }
+});

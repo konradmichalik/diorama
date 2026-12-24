@@ -1,0 +1,38 @@
+/* Entdeckungen am Spielende als eine Sammelkarte */
+.findRow {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.findPics.many {
+  gap: 8px 10px;
+  max-height: min(46vh, 330px);
+  overflow: auto;
+  padding: 6px 2px;
+}
+.findPics.many img {
+  width: 92px;
+  height: 81px;
+  border-width: 3px;
+  border-radius: 9px;
+}
+.findPics.many figcaption {
+  font-size: 11.5px;
+  max-width: 96px;
+}
+@media (max-width: 420px) {
+  .findPics.many img {
+    width: 78px;
+    height: 69px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .findPics.many {
+    max-height: 38vh;
+  }
+  .findPics.many img {
+    width: 70px;
+    height: 62px;
+  }
+}

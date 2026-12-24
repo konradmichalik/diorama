@@ -15,9 +15,11 @@ no assets to load. The in-game text is German.
 
 ## ✨ Features
 
-- **Five modes**: free island, a daily island with the same tiles for everyone, a short 12-tile game, a fixed hexagon to fill, and a zen mode without score.
-- **Quests**: two are always active; a fulfilled quest refills the tile stack.
-- **Living miniature**: real-time 3D you can rotate and zoom, with wind, water and a day that passes with the stack.
+- **Journey**: seven islands with three stages each, set in different seasons or at night; every stage has its own goal.
+- **Discoveries**: landscapes react to their neighbours and turn into 43 variants, some rare, some bound to a season or the night.
+- **Quests**: several are active at once; a fulfilled quest scores and refills the tile stack.
+- **Free play**: a free island, a daily island with the same tiles for everyone, and a zen mode without score.
+- **Living miniature**: real-time 3D you can rotate and zoom, with wind, water, seasons and a day that passes with the stack.
 - **Generated audio**: ambient music and a placement sound per landscape, synthesised with the Web Audio API.
 - **Device-aware**: lighter geometry on touch devices, and the resolution drops when frames get slow.
 
@@ -34,7 +36,7 @@ Nothing to install: open <https://konradmichalik.github.io/diorama/>.
 
 ## 🚀 Quick start
 
-Serve the folder with any static web server; there is no build step.
+Serve the folder with any static web server. `index.html` and `game.js` are committed build results, so playing needs no build step.
 
 ```sh
 git clone https://github.com/konradmichalik/diorama.git
@@ -60,12 +62,30 @@ scroll or pinch zooms. Arrow keys select a cell, Enter places.
 
 A star on a cell marks a move that fulfils a quest or closes a gap.
 
+| Tile | Score |
+| --- | --- |
+| Wüste (desert, unlocked on the journey) | +10 per adjacent water or village, +5 per desert, −5 per forest or field |
+
 | Mode | Idea |
 | --- | --- |
+| Die Reise | Seven islands, three stages each, with a goal per stage; unlocks discoveries and the desert |
 | Freie Insel | 26 random tiles, quests bring more |
 | Insel des Tages | Same tiles and quests for everyone on a given date |
-| Kurze Insel | 12 tiles, a game in about two minutes |
-| Enge Insel | Fill a fixed hexagon of 37 cells; quests give points instead of tiles |
 | Zen | No score and no end; pick every tile and the time of day |
 
 Records, medals and settings are kept in the browser's local storage.
+
+## 🧑‍💻 Development
+
+The sources live in `src/`; `index.html`, `game.js` and `version.json` in the
+repository root are generated and must not be edited by hand.
+
+```sh
+npm install
+npm run build     # src/ -> index.html, game.js, version.json
+npm test          # headless simulation of all modes and journey stages
+npm run format    # prettier
+python3 tests/smoke.py   # optional: click-through in headless Chromium (needs Playwright for Python)
+```
+
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) describes the layout of `src/` and how the parts work together.

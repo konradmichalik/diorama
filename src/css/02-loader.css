@@ -1,0 +1,156 @@
+#loader {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: radial-gradient(ellipse at 50% 40%, #24596a, #14323b 70%);
+  color: #f3efe2;
+  transition: opacity 0.7s ease;
+}
+#loader .wordmark {
+  font:
+    600 40px/1 'Bricolage Grotesque',
+    'Avenir Next',
+    'Segoe UI',
+    sans-serif;
+  letter-spacing: 0.06em;
+}
+#loader p {
+  margin-top: 14px;
+  letter-spacing: 0.08em;
+  font-size: 13px;
+  opacity: 0.6;
+  animation: ldBreath 2.4s ease-in-out infinite;
+}
+@keyframes ldFloat {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes ldBreath {
+  50% {
+    opacity: 0.95;
+  }
+}
+#loader.out {
+  opacity: 0;
+  pointer-events: none;
+}
+/* Ladebild: eine kleine Insel setzt sich Kachel für Kachel zusammen, der Ballon schwebt darüber */
+.ldIsle {
+  position: relative;
+  width: min(260px, 66vw);
+  aspect-ratio: 240/170;
+  margin-bottom: 4px;
+}
+.ldPiece {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  will-change: transform, opacity;
+}
+.ldT {
+  opacity: 0;
+  animation: ldDrop 4.6s cubic-bezier(0.3, 1.35, 0.5, 1) infinite;
+  animation-delay: calc(var(--i) * 0.26s);
+}
+@keyframes ldDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-52px);
+  }
+  8% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  11% {
+    transform: translateY(-3px);
+  }
+  14%,
+  78% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.ldBalloon {
+  animation: ldFloat 3.2s ease-in-out infinite;
+}
+.ldCloud {
+  animation: ldDrift 9s ease-in-out infinite alternate;
+}
+.ldCloud.b {
+  animation-duration: 12s;
+  animation-direction: alternate-reverse;
+}
+@keyframes ldDrift {
+  from {
+    transform: translateX(-14px);
+  }
+  to {
+    transform: translateX(16px);
+  }
+}
+#loader .wordmark {
+  animation: ldRise 0.9s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes ldRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    letter-spacing: 0.2em;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .ldIsle {
+    width: 170px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ldT {
+    animation: none;
+    opacity: 1;
+  }
+  .ldBalloon,
+  .ldCloud,
+  #loader .wordmark {
+    animation: none;
+  }
+}
+.intro .ldT {
+  animation: none;
+  opacity: 1;
+}
+.intro .ldIsle {
+  width: 150px;
+  margin: 0 auto 2px;
+}
+#loader p {
+  margin: 0;
+  font: 600 15px/1.4 var(--font-body);
+  letter-spacing: 0.02em;
+  opacity: 0.8;
+}
+@keyframes ldBob {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-9px);
+  }
+}
+body:has(#fail:not([hidden])) #loader {
+  display: none;
+}

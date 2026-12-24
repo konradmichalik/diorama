@@ -1,0 +1,232 @@
+/* Ablage: ein dunkles Brett, auf dem die nächste Kachel liegt */
+.tray {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  width: min(470px, calc(100% - 28px));
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 22px;
+  padding: 10px 16px 12px;
+  box-shadow:
+    0 6px 0 #0c2229,
+    0 16px 34px rgba(20, 50, 59, 0.3);
+}
+.play {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sockel {
+  position: relative;
+  width: 104px;
+  height: 92px;
+  flex: none;
+}
+.sockel::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 2px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.28);
+}
+#cur {
+  position: relative;
+  width: 104px;
+  height: 92px;
+  display: block;
+}
+.now {
+  flex: 1;
+  min-width: 0;
+}
+.now small {
+  font: 600 10px/1 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--paper-soft);
+}
+.now h2 {
+  margin: 3px 0 0;
+  font: 800 24px/1.05 var(--font-display);
+  color: var(--sun);
+}
+.now p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #d7e4e2;
+}
+.after {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--paper-soft);
+}
+.swap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-height: 44px;
+  background: var(--ink-2);
+  border: 1px solid rgba(251, 248, 238, 0.22);
+  border-radius: 14px;
+  padding: 6px 10px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--paper-soft);
+}
+.swap:hover {
+  border-color: var(--sun);
+}
+.next {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 10px;
+}
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--paper);
+  white-space: nowrap;
+}
+.chip i {
+  width: 11px;
+  height: 12px;
+  clip-path: var(--hex);
+  flex: none;
+}
+.zenBar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+.zenTypes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.zt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  background: var(--ink-2);
+  border: 1px solid rgba(251, 248, 238, 0.22);
+  border-radius: 12px;
+  padding: 6px 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--paper);
+}
+.zt i {
+  width: 11px;
+  height: 12px;
+  clip-path: var(--hex);
+  flex: none;
+}
+.zt:hover {
+  border-color: var(--sun);
+}
+.zt[aria-pressed='true'] {
+  background: var(--sun);
+  border-color: var(--sun);
+  color: var(--ink);
+}
+.hint {
+  margin: 9px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid rgba(251, 248, 238, 0.16);
+  font-size: 13px;
+  line-height: 1.4;
+  color: #d7e4e2;
+}
+.done {
+  text-align: center;
+  padding: 8px 0 4px;
+}
+.done h2 {
+  margin: 0;
+  font: 800 26px/1.15 var(--font-display);
+  color: var(--sun);
+  text-wrap: balance;
+}
+.done p {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #d7e4e2;
+}
+.done #doneMeta {
+  font-size: 13px;
+  color: var(--paper-soft);
+}
+.done .row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.done button {
+  background: var(--sun);
+  color: var(--ink);
+  border: 1px solid var(--sun);
+  border-radius: 999px;
+  padding: 11px 18px;
+  font-weight: 700;
+  min-height: 44px;
+}
+.done button:hover {
+  background: #ffde85;
+}
+.done button.quiet {
+  background: transparent;
+  color: var(--paper);
+  border-color: rgba(251, 248, 238, 0.35);
+}
+.done button.quiet:hover {
+  border-color: var(--sun);
+}
+@media (max-width: 420px) {
+  .sockel,
+  #cur {
+    width: 80px;
+    height: 72px;
+  }
+  .now h2 {
+    font-size: 20px;
+  }
+  .play {
+    gap: 8px;
+  }
+  .marke {
+    width: 70px;
+    height: 78px;
+  }
+  .marke output {
+    font-size: 24px;
+  }
+  .bogen {
+    width: 108px;
+  }
+  .quests {
+    top: 108px;
+  }
+}

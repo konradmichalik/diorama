@@ -1,0 +1,52 @@
+/* ---------- Fenstergröße, Ausrichtung und Anordnung der Anzeigen ---------- */
+let sized = '';
+function resize() {
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight,
+    pr = Math.min(quality.ratio, window.devicePixelRatio || 1),
+    id = w + 'x' + h + '@' + pr;
+  if (id !== sized) {
+    sized = id;
+    renderer.setPixelRatio(pr);
+    renderer.setSize(w, h, false);
+  } // das Telefon meldet beim Scrollen und Drehen oft dieselbe Größe mehrfach
+  camera.aspect = w / h;
+  camera.fov = w < h ? 40 : 28;
+  camera.updateProjectionMatrix();
+  layoutView();
+  if (tiles.length) measure();
+}
+/* Die Ablage verdeckt den unteren Rand: das Bild so verschieben, dass die Insel in der freien Fläche sitzt */
+function layoutView() {
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight,
+    tr = document.querySelector('.tray'),
+    th = +tr.offsetHeight || 150;
+  if (!(w > 0 && h > 0)) return;
+  if (photo) {
+    camera.clearViewOffset();
+    return;
+  } // im Fotomodus sitzt die Insel in der Bildmitte
+  const flat = w > h && h <= 520,
+    r = tr.getBoundingClientRect ? tr.getBoundingClientRect() : null;
+  if (demo) camera.setViewOffset(w, h, w >= 900 || flat ? -Math.round(w * (flat ? 0.24 : 0.2)) : 0, 0, w, h);
+  else if (flat && r && r.left > w * 0.4)
+    camera.setViewOffset(w, h, Math.round((w - r.left - 200) / 2), -8, w, h); // Querformat: die Ablage steht rechts, die Insel rückt nach links
+  else camera.setViewOffset(w, h, 0, Math.round((th + 14 - 70) / 2), w, h);
+}
+/* Home-Screen-App auf iPhone und iPad: die Wurzel bekommt volle Bildschirmhöhe (siehe Stilregel html.alone), danach neu vermessen */
+if (navigator.standalone === true) {
+  document.documentElement.classList.add('alone');
+  for (const ms of [0, 300, 1200])
+    setTimeout(() => {
+      try {
+        resize();
+      } catch (e) {}
+    }, ms);
+}
+addEventListener('resize', resize);
+/* iPhone und iPad vergrößern die Seite bei Spreizgeste und Doppelklick: hier unerwünscht, gezoomt wird die Insel */
+for (const type of ['gesturestart', 'gesturechange', 'dblclick'])
+  document.addEventListener(type, ev => ev.preventDefault(), { passive: false });
+addEventListener('orientationchange', () => setTimeout(resize, 250));
+if (window.visualViewport) visualViewport.addEventListener('resize', resize);

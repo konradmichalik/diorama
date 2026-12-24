@@ -1,0 +1,112 @@
+#stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+.blur {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 26%;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.blur.top {
+  top: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
+  mask-image: linear-gradient(to bottom, #000, transparent);
+}
+.blur.bottom {
+  bottom: 0;
+  -webkit-mask-image: linear-gradient(to top, #000, transparent);
+  mask-image: linear-gradient(to top, #000, transparent);
+}
+.tilt .blur {
+  display: block;
+}
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(10, 20, 40, 0.28) 100%);
+}
+#labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.gain {
+  transition: opacity 0.25s;
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font: 700 13px/1.4 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  will-change: transform;
+  box-shadow: 0 2px 0 rgba(20, 50, 59, 0.35);
+}
+.gain.best {
+  background: var(--sun);
+}
+.gain.bonus {
+  background: var(--ink);
+  color: var(--sun);
+}
+.no-numbers .gain,
+.intro-on #labels {
+  display: none;
+}
+.pop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font: 800 28px/1 var(--font-display);
+  color: #fff;
+  text-shadow:
+    0 2px 0 rgba(15, 40, 48, 0.9),
+    0 0 10px rgba(15, 40, 48, 0.6);
+  white-space: nowrap;
+  animation: rise 1.6s ease-out forwards;
+}
+.pop.big {
+  font-size: 20px;
+  color: var(--sun);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    margin-top: 10px;
+  }
+  15% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    margin-top: -56px;
+  }
+}
+#fail {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.5;
+}

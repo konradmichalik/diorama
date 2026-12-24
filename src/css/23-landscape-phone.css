@@ -1,0 +1,29 @@
+/* Querformat auf dem Telefon: Karte und Menü passen in die geringe Höhe */
+.menu.menu.menu {
+  overflow: auto;
+}
+.menu button {
+  flex-shrink: 0;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .settings.settings.journal {
+    width: min(760px, calc(100% - 20px));
+  }
+  .settings.journal .jrHead {
+    padding: 8px 16px 6px;
+  }
+  .settings.journal .jrHead h2 {
+    font-size: 19px;
+    margin: 0;
+  }
+  .settings.journal .jrKicker {
+    display: none;
+  }
+  .jrPanIn {
+    height: max(120px, calc(100dvh - 252px));
+    margin: 0 auto;
+  }
+  .jrNext {
+    padding: 8px 14px;
+  }
+}

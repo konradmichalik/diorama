@@ -1,0 +1,238 @@
+/* ---------- Anzeigen oben und der Ergebnisschirm ---------- */
+function renderEnd(record, animate, tripFrom) {
+  const ms = (cfg().medals || []).map((v, i) => [MEDAL_NAMES[i], v]),
+    mi = ms.findIndex(m => score >= m[1]),
+    medal = ms[mi],
+    nextM = ms
+      .slice()
+      .reverse()
+      .find(m => score < m[1]);
+  $('doneName').textContent = 'Insel ' + islandName();
+  $('doneTitle').textContent = record ? 'Neuer Bestwert' : medal ? `${medal[0]} für deine Insel` : 'Die Insel ist vollendet';
+  $('doneText').textContent =
+    (medal && record ? `${medal[0]} für deine Insel. ` : '') +
+    (nextM ? `${nextM[0]} gibt es ab ${nextM[1]} Punkten.` : medal ? 'Mehr geht nicht: die höchste Auszeichnung.' : '');
+  $('doneText').hidden = !$('doneText').textContent;
+  $('doneMeta').textContent = cfg().name + (mode === 'daily' ? ` · Serie: ${stats.streak} ${stats.streak === 1 ? 'Tag' : 'Tage'}` : '');
+  $('dsTiles').textContent = placed;
+  $('dsQuests').textContent = questsDone;
+  $('dsBest').textContent = stats.bestBy[mode] || score;
+  const box = $('done'),
+    m = $('doneMedal');
+  m.className = 'medal ' + (['gold', 'silver', 'bronze'][mi] || 'plain');
+  m.setAttribute('aria-label', medal ? medal[0] : 'Ohne Auszeichnung');
+  box.classList.toggle('record', !!record);
+  if (mode === 'camp' && camp) {
+    const st = stageNow(),
+      ok2 = campHit || goalHave(st.goal) >= st.goal[2];
+    $('doneTitle').textContent = ok2 ? 'Etappe geschafft' : 'Ziel verfehlt';
+    $('doneText').textContent =
+      `Ziel: ${goalText(st.goal)} · erreicht: ${Math.min(goalHave(st.goal), 99999)}` +
+      (ok2 ? '' : '. Versuch es noch einmal oder wähle auf der Reisekarte eine andere Etappe.');
+    $('doneText').hidden = false;
+  }
+  $('otherMode').textContent = 'Zur Reisekarte';
+  $('coach').hidden = true;
+  {
+    const failed = mode === 'camp' && camp && !(campHit || goalHave(stageNow().goal) >= stageNow().goal[2]);
+    const journeyDone = !failed && mode === 'camp' && !nextStage();
+    $('again').textContent = failed
+      ? 'Noch einmal'
+      : journeyDone
+        ? 'Freie Insel'
+        : nextStage() && mode !== 'zen'
+          ? 'Weiterreisen'
+          : 'Neue Insel';
+    $('again').dataset.go = failed || mode === 'zen' ? '' : journeyDone ? 'free' : nextStage() ? 'next' : '';
+  }
+  $('share').textContent = 'Ergebnis kopieren';
+  $('trip').hidden = mode === 'zen';
+  renderTrip(tripFrom === undefined ? stats.journey || 0 : tripFrom, !!animate);
+  clearInterval(countTimer);
+  const out = $('doneScore');
+  if (!animate || RM) {
+    box.classList.remove('anim');
+    out.textContent = score;
+    return;
+  }
+  /* verspielter Abschluss: Auszeichnung fällt ein, die Punkte zählen hoch, Sechseck-Konfetti regnet */
+  box.classList.remove('anim');
+  void box.offsetWidth;
+  box.classList.add('anim');
+  const t0 = performance.now(),
+    dur = Math.min(1600, 500 + score * 1.4);
+  out.textContent = '0';
+  countTimer = setInterval(() => {
+    const k = Math.min(1, (performance.now() - t0 - 450) / dur);
+    if (k < 0) return;
+    out.textContent = Math.round(score * (1 - Math.pow(1 - k, 3)));
+    if (k >= 1) {
+      clearInterval(countTimer);
+      out.classList.remove('bump');
+      void out.offsetWidth;
+      out.classList.add('bump');
+    }
+  }, 33);
+  const layer = $('cheers'),
+    tones = ['#F6CF57', '#7DBE5A', '#4FB0DC', '#E9806A', '#FBF8EE', '#EDCF70'],
+    n = medal || record ? 44 : 22;
+  for (let k = 0; k < n; k++) {
+    const p = document.createElement('i');
+    p.className = 'rain';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.background = tones[k % tones.length];
+    p.style.setProperty('--t', Math.random() * 1.3 + 's');
+    p.style.setProperty('--s', 2.4 + Math.random() * 1.8 + 's');
+    p.style.setProperty('--x', Math.random() * 120 - 60 + 'px');
+    p.style.setProperty('--r', Math.random() * 720 - 360 + 'deg');
+    const sz = 9 + Math.random() * 9;
+    p.style.width = sz + 'px';
+    p.style.height = sz * 1.14 + 'px';
+    layer.append(p);
+    setTimeout(() => p.remove(), 5600);
+  }
+}
+function hud() {
+  const S = seasonAt(over ? placed - 1 : placed);
+  const sc = $('score');
+  const zen = mode === 'zen',
+    shown = zen ? tiles.length : score;
+  if (sc.textContent !== String(shown)) {
+    sc.textContent = shown;
+    sc.classList.remove('bump');
+    void sc.offsetWidth;
+    sc.classList.add('bump');
+  }
+  $('scoreLbl').textContent = zen ? 'Kacheln' : 'Punkte';
+  $('left').textContent = zen ? '∞' : Math.max(0, remaining);
+  dialP = zen ? [0.02, 0.38, 0.72, 1][zenDay] : Math.max(dialP, over ? 1 : placed / Math.max(1, placed + remaining));
+  document.body.dataset.mode = mode;
+  $('zenBar').hidden = !zen;
+  $('zenDay').textContent = 'Tageszeit: ' + ZEN_DAY[zenDay];
+  for (const k of ORDER) $('zt-' + k).setAttribute('aria-pressed', String(zen && queue[0] && queue[0].type === k));
+  $('zt-wueste').hidden = !desertOpen();
+  const sd = $('sunDot');
+  sd.setAttribute('cx', (60 - 50 * Math.cos(Math.PI * dialP)).toFixed(1));
+  sd.setAttribute('cy', (58 - 50 * Math.sin(Math.PI * dialP)).toFixed(1));
+  sd.setAttribute('fill', dialP > 0.8 ? '#F28C4B' : '#FFD15C');
+  $('play').hidden = over;
+  $('done').hidden = !over;
+  if (over) $('hint').hidden = true;
+  if (queue[0]) {
+    $('curName').textContent = TYPES[queue[0].type].name;
+    $('curRule').textContent =
+      mode === 'zen'
+        ? 'Frei bauen, ohne Wertung'
+        : TYPES[queue[0].type].rule +
+          (S && S.type === queue[0].type ? ' · jetzt doppelt' : '') +
+          (S && S.key === 'winter' && queue[0].type !== 'wasser' ? ' · +5 je Eisfläche' : '');
+    $('curReact').hidden = !!queue[0].opt;
+    $('curReact').textContent =
+      'Verwandelt sich neben: ' +
+      REACT[queue[0].type]
+        .filter(R => !R.rare && can(R))
+        .map(R => TYPES[R.near].name + (stats.found && stats.found[R.id] ? ' (' + R.name + ')' : ''))
+        .join(' · ');
+  }
+  const chip = it => {
+    const c = document.createElement('span');
+    c.className = 'chip';
+    const d = document.createElement('i');
+    d.style.background = TYPES[it.type].dot;
+    c.append(d, TYPES[it.type].name);
+    return c;
+  };
+  $('after').hidden = over || queue.length < 2 || zen;
+  if (queue[1]) $('swapChip').replaceChildren(chip(queue[1]));
+  $('next').hidden = queue.length < 3;
+  if (queue[2]) $('afterList').replaceChildren(chip(queue[2]));
+  $('undo').hidden = !lastMove || demo;
+  if (S !== shownSeason) {
+    shownSeason = S;
+    setSeason(S);
+    if (S && !demo && !over && placed > 0 && placed !== toastAt) {
+      toastAt = placed;
+      celebrate(S.name + ' beginnt', S.note, 350, 'Jahreszeit', S.glyph);
+    }
+  }
+  const tag = document.createElement('button');
+  tag.type = 'button';
+  tag.className = 'tag';
+  tag.title = 'Spielart erklären';
+  tag.textContent =
+    mode === 'camp' && camp
+      ? (st => `${stageSky(st)[0]} ${goalText(st.goal)} · ${campHit ? '✓' : Math.min(goalHave(st.goal), st.goal[2]) + '/' + st.goal[2]}`)(
+          stageNow()
+        )
+      : S
+        ? `${S.glyph} ${S.name} · ${TYPES[S.type].name} ×2 · noch ${SLEN - (placed % SLEN)}`
+        : cfg().name;
+  tag.addEventListener('click', () =>
+    showInfo(
+      cfg().name,
+      cfg().hint || cfg().info + '. ' + HINT,
+      S
+        ? `Jetzt ist ${S.name}: ${S.note}. Noch ${SLEN - (placed % SLEN)} ${SLEN - (placed % SLEN) === 1 ? 'Kachel' : 'Kacheln'} bis zur nächsten Jahreszeit.`
+        : '',
+      shared ? 'Diese Insel wurde über einen Code gestartet: gleiche Kacheln, gleiche Aufträge.' : ''
+    )
+  );
+  $('quests').replaceChildren(
+    ...(mode !== 'free' && !over && !demo ? [tag] : []),
+    ...(over
+      ? []
+      : quests.map((qu, qi) => {
+          const d = document.createElement('button'),
+            t = document.createElement('span');
+          d.type = 'button';
+          d.className = 'quest' + (fresh.delete(qi) ? ' fresh' : '');
+          t.textContent = '★ ' + qu.text;
+          const pic =
+            qu.kind === 'score'
+              ? Object.assign(document.createElement('span'), { className: 'qBadge', textContent: qu.n })
+              : thumb(qu.kind, qu.type)
+                ? Object.assign(document.createElement('img'), { className: 'qImg', src: thumb(qu.kind, qu.type), alt: '' })
+                : null;
+          const col = document.createElement('span'),
+            sh = document.createElement('span');
+          col.className = 'qBody';
+          t.className = 'qLong';
+          sh.className = 'qShort';
+          sh.textContent =
+            qu.kind === 'area'
+              ? `${TYPES[qu.type].name}-Gebiet ${qu.n}`
+              : qu.kind === 'count'
+                ? `${qu.n}× ${TYPES[qu.type].name}`
+                : qu.kind === 'score'
+                  ? 'Punkte im Zug'
+                  : qu.kind === 'fill'
+                    ? '4 Nachbarn'
+                    : 'Dorf, 3 Arten';
+          d.setAttribute('aria-label', 'Auftrag: ' + qu.text);
+          col.append(t, sh);
+          if (pic) d.append(pic);
+          d.append(col);
+          d.setAttribute('aria-haspopup', 'dialog');
+          d.title = 'Auftrag erklären';
+          d.addEventListener('click', () => showQuest(qu));
+          if (qu.kind === 'area' || qu.kind === 'count') {
+            if (qu.n <= 8) {
+              const row = document.createElement('div');
+              row.className = 'pips';
+              for (let k = 0; k < qu.n; k++) {
+                const pip = document.createElement('i');
+                if (k < qu.p) pip.className = 'on';
+                row.append(pip);
+              }
+              col.append(row);
+            } else {
+              const b = document.createElement('b');
+              b.textContent = Math.min(qu.p, qu.n) + '/' + qu.n;
+              col.append(b);
+            }
+          }
+          return d;
+        }))
+  );
+  layoutView();
+}

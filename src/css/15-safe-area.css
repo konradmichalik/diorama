@@ -1,0 +1,25 @@
+/* Geräte mit Notch oder Dynamic Island: die Kopfzeile rückt unter die Statusleiste, also müssen Aufträge, Menü und Dialoge um dasselbe Maß mitwandern */
+:root {
+  --so: max(0px, calc(env(safe-area-inset-top) - 12px));
+}
+@media (orientation: portrait) {
+  .quests {
+    top: calc(124px + var(--so));
+  }
+  .menu.menu.menu {
+    top: calc(78px + var(--so));
+    max-height: calc(100% - 92px - var(--so));
+    overflow: auto;
+  }
+  #dbg {
+    top: calc(150px + var(--so));
+  }
+}
+@media (orientation: portrait) and (max-width: 420px) {
+  .quests {
+    top: calc(108px + var(--so));
+  }
+}
+.settings.settings.settings {
+  max-height: calc(100% - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}

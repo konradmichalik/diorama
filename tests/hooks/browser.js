@@ -1,0 +1,111 @@
+window.__put = (type, q, r) => {
+  queue = [newItem(type)];
+  queue[0].opt = undefined;
+  refreshFrontier();
+  place(q, r);
+};
+window.__end = sc => {
+  score = sc;
+  placed = 31;
+  questsDone = 5;
+  remaining = 0;
+  finish();
+  refreshFrontier();
+  hud();
+  showPreview(null);
+};
+window.__cells = () => [...frontier.values()].map(c => [c.q, c.r]);
+window.__tiles = () => tiles.map(t => t.type + (t.opt || t.v) + '@' + t.q + ',' + t.r);
+window.__icon = (px, kindOpt, seed, k, yaw, elev, bs, ly) => {
+  const cv = pv.r.domElement,
+    keepPR = pv.r.getPixelRatio(),
+    ks = pv.r.getSize(new THREE.Vector2()),
+    keep = pv.cam.position.clone(),
+    ka = pv.cam.aspect;
+  clearWorld(thumbWorld);
+  const [t, o] = kindOpt.split('/');
+  buildTile(thumbWorld, { type: t, opt: o || undefined, seed }, 0, 0);
+  if (bs) CUR.g.children.filter(c => c.isGroup).forEach(c => c.scale.setScalar(bs));
+  flush(thumbWorld);
+  pv.w.root.visible = false;
+  thumbWorld.root.visible = true;
+  pv.r.setPixelRatio(1);
+  pv.r.setSize(px, px, false);
+  pv.cam.aspect = 1;
+  pv.cam.updateProjectionMatrix();
+  const e = elev || 0.6;
+  pv.cam.position.set(Math.sin(yaw) * Math.cos(e) * 8.2 * k, Math.sin(e) * 8.2 * k + (ly || 0), Math.cos(yaw) * Math.cos(e) * 8.2 * k);
+  pv.cam.lookAt(0, ly || 0.05, 0);
+  if (envMain) {
+    waterMat.envMap = pv.env;
+    winMat.envMap = pv.env;
+  }
+  pv.r.render(pv.s, pv.cam);
+  const url = cv.toDataURL('image/png');
+  thumbWorld.root.visible = false;
+  pv.w.root.visible = true;
+  clearWorld(thumbWorld);
+  pv.r.setPixelRatio(keepPR);
+  pv.r.setSize(ks.x, ks.y, false);
+  pv.cam.aspect = ka;
+  pv.cam.updateProjectionMatrix();
+  pv.cam.position.copy(keep);
+  pv.cam.lookAt(0, 0.12, 0);
+  return url;
+};
+window.__sea = (i, instant) => setSeason(i < 0 ? null : SEASONS[i], instant);
+window.__place = (q, r) => place(q, r);
+window.__info = () => {
+  renderer.info.autoReset = true;
+  renderer.render(scene, camera);
+  return [renderer.info.render.calls, renderer.info.render.triangles, renderer.info.programs.length, renderer.info.memory.geometries];
+};
+
+window.__auto = n => {
+  const val = c => c.g + (c.bonus ? 28 : 0);
+  let k = 0;
+  while (!over && k++ < n) {
+    const st = stageNow();
+    let cells = [...frontier.values()];
+    if (!cells.length) return 'nocells';
+    const av = c =>
+      val(c) +
+      (st && st.goal[1] && queue[0].type === st.goal[1] ? 40 * neighbours(c.q, c.r).filter(t => t && t.type === st.goal[1]).length : 0);
+    if (queue.length > 1) {
+      const a = Math.max(...cells.map(av));
+      swap();
+      const b = Math.max(...[...frontier.values()].map(av));
+      if (a >= b) swap();
+      cells = [...frontier.values()];
+    }
+    const c = cells.sort((x, y) => av(y) - av(x))[0];
+    place(c.q, c.r);
+  }
+  return k;
+};
+window.__st = () => ({
+  mode,
+  camp,
+  over,
+  score,
+  placed,
+  campHit,
+  night: +nightK.toFixed(2),
+  tut,
+  found: REACTIONS.filter(isFound).length,
+  all: REACTIONS.length,
+  missing: REACTIONS.filter(R => !isFound(R)).map(R => R.name),
+  campStats: stats.camp,
+  games: stats.games,
+  season: (seasonAt(placed) || {}).key
+});
+window.__done = (t, i) => {
+  stats.camp = stats.camp || {};
+  stats.camp[t] = stats.camp[t] || [0, 0, 0];
+  stats.camp[t][i] = 1;
+  saveStats();
+};
+window.__stage = (t, i) => startStage(t, i);
+window.__nb = (q, r) => DIRS.map(d => [q + d[0], r + d[1]]);
+window.__names = () => tiles.map(t => [t.type, t.q, t.r, (RBY[t.type + t.v] || {}).name || '-']);
+window.__free = () => [...frontier.values()].map(c => [c.q, c.r]);

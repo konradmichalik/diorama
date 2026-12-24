@@ -1,0 +1,54 @@
+/* ---------- Licht und Tagesverlauf ---------- */
+const sun = new THREE.DirectionalLight('#ffffff', 1.2);
+sun.castShadow = true;
+Object.assign(sun.shadow.camera, { left: -6.2, right: 6.2, top: 6.2, bottom: -6.2, near: 1, far: 50 });
+sun.shadow.bias = -0.0003;
+sun.shadow.normalBias = 0.012;
+scene.add(sun, sun.target);
+const hemi = new THREE.HemisphereLight('#CFE6EE', '#8A7A5C', 0.6);
+scene.add(hemi);
+const KEYS = [
+  { t: 0.0, name: 'Morgen', sun: '#FFDDB0', i: 1.05, el: 22, az: -70, sky: '#CDE4EC', hemi: 0.42, exp: 0.98 },
+  { t: 0.35, name: 'Mittag', sun: '#FFFFFF', i: 1.35, el: 60, az: -15, sky: '#BCDDF1', hemi: 0.5, exp: 1.0 },
+  { t: 0.68, name: 'Abend', sun: '#FFB26E', i: 1.15, el: 14, az: 62, sky: '#F1C09C', hemi: 0.34, exp: 1.0 },
+  { t: 0.8, name: 'Dämmerung', sun: '#FF8456', i: 0.45, el: 4, az: 76, sky: '#7A6592', hemi: 0.26, exp: 1.02 },
+  { t: 1.0, name: 'Nacht', sun: '#9FB6FF', i: 0.3, el: 48, az: 130, sky: '#141A38', hemi: 0.18, exp: 1.18 }
+];
+const cA = new THREE.Color(),
+  cB = new THREE.Color();
+const smooth = (a, b, v) => {
+  const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+function applyDay(u) {
+  let a, b, k;
+  if (u >= 1) {
+    a = KEYS[4];
+    b = KEYS[0];
+    k = Math.min(1, (u - 1) / 0.12);
+  } else {
+    let i = 0;
+    while (i < KEYS.length - 2 && u > KEYS[i + 1].t) i++;
+    a = KEYS[i];
+    b = KEYS[i + 1];
+    k = (u - a.t) / (b.t - a.t);
+  }
+  const mix = (x, y) => x + (y - x) * k;
+  sun.color.copy(cA.set(a.sun)).lerp(cB.set(b.sun), k);
+  sun.intensity = mix(a.i, b.i);
+  const el = (mix(a.el, b.el) * Math.PI) / 180,
+    az = (mix(a.az, b.az) * Math.PI) / 180;
+  sun.position.set(Math.cos(el) * Math.sin(az) * 24, Math.sin(el) * 24, Math.cos(el) * Math.cos(az) * 24);
+  scene.background.copy(cA.set(a.sky)).lerp(cB.set(b.sky), k);
+  scene.fog.color.copy(scene.background);
+  hemi.color.copy(scene.background);
+  hemi.intensity = mix(a.hemi, b.hemi);
+  renderer.toneMappingExposure = mix(a.exp, b.exp);
+  const n = u >= 1 ? 1 - smooth(0.3, 1, k) : smooth(0.7, 0.9, u);
+  nightK = n;
+  winMat.emissiveIntensity = n * 2.4;
+  for (const l of LIGHTS) l.intensity = l.userData.free ? 0 : n * 1.5;
+  stars.material.opacity = n * 0.9;
+  flies.p.material.opacity = n;
+  M.cloud.color.setScalar(1 - n * 0.55);
+}

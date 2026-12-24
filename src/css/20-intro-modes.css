@@ -1,0 +1,72 @@
+/* Intro: zweite Zeile, Spielarten-Schirm */
+.intro .row.second {
+  margin-top: 8px;
+}
+.intro .row.second .btn {
+  width: 100%;
+  background: transparent;
+  color: #f3efe2;
+  border-color: rgba(243, 239, 226, 0.28);
+  font-size: 15px;
+  padding: 11px 20px;
+}
+.intro .row.second .btn:hover {
+  background: rgba(243, 239, 226, 0.08);
+}
+.introLinks {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  gap: 4px 14px;
+  flex-wrap: nowrap;
+}
+.introLinks .textlink {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.modesBox .modes {
+  gap: 6px;
+}
+.modesBox .modeBtn {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 13px;
+  row-gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 11px 13px;
+  background: transparent;
+  color: #f3efe2;
+}
+.modesBox .modeBtn:hover {
+  background: rgba(243, 239, 226, 0.08);
+  border-color: rgba(243, 239, 226, 0.3);
+}
+.modesBox .modeBtn .mName,
+.modesBox .modeBtn small {
+  grid-column: 2;
+}
+.modesBox .modeBtn .mName {
+  font-size: 16px;
+}
+.modesBox .mIcon {
+  width: 30px;
+  height: 34px;
+  color: #e9c46a;
+  filter: none;
+}
+.modesBox .foot {
+  justify-content: flex-start;
+  border-top: 0;
+  padding-top: 4px;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .modesBox {
+    width: min(680px, calc(100% - 24px));
+  }
+  .modesBox .modes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}

@@ -1,0 +1,129 @@
+#photoBar {
+  position: absolute;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 999px;
+  background: rgba(16, 40, 48, 0.86);
+  border: 1px solid rgba(243, 239, 226, 0.14);
+  box-shadow: 0 12px 30px rgba(8, 24, 30, 0.4);
+  white-space: nowrap;
+}
+#photoBar[hidden] {
+  display: none;
+}
+#photoBar {
+  max-width: calc(100% - 16px);
+}
+@media (max-width: 460px) {
+  #photoBar {
+    gap: 5px;
+    padding: 6px;
+  }
+  #photoBar button {
+    padding: 0 11px;
+    font-size: 13px;
+  }
+  #photoBar #photoTake {
+    padding: 0 14px;
+  }
+}
+#photoBar button {
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 239, 226, 0.22);
+  background: transparent;
+  color: #f3efe2;
+  font: 600 14px/1 var(--font-body);
+  padding: 0 16px;
+  cursor: pointer;
+}
+#photoBar button:hover {
+  background: rgba(243, 239, 226, 0.1);
+}
+#photoBar #photoTake {
+  background: #e9c46a;
+  border-color: #e9c46a;
+  color: #14323b;
+  font-weight: 700;
+  padding: 0 22px;
+}
+#photoBar button:focus-visible {
+  outline: 2px solid #e9c46a;
+  outline-offset: 2px;
+}
+.card {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 18px;
+  background: rgba(12, 34, 41, 0.72);
+}
+.card[hidden] {
+  display: none;
+}
+.card img {
+  display: block;
+  max-width: min(92%, 720px);
+  max-height: calc(100% - 130px);
+  border-radius: 10px;
+  box-shadow:
+    0 6px 0 rgba(8, 24, 30, 0.5),
+    0 28px 60px rgba(8, 24, 30, 0.55);
+  rotate: -1.2deg;
+  background: #f6f0df;
+}
+.card.show img {
+  animation: cardIn 0.7s cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
+}
+@keyframes cardIn {
+  0% {
+    opacity: 0;
+    transform: translateY(60px) rotate(6deg) scale(0.86);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.cardRow {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.card .btn {
+  background: #e9c46a;
+  border-color: #e9c46a;
+  color: #14323b;
+  font-weight: 700;
+}
+.card .btn.quiet {
+  background: transparent;
+  color: #f3efe2;
+  border-color: rgba(243, 239, 226, 0.35);
+}
+#cardNote {
+  margin: 0;
+  min-height: 1.3em;
+  font-size: 13px;
+  color: #c9d8d6;
+  text-align: center;
+}
+/* Galerie im Reisetagebuch */
+#jrIslesEmpty {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  font-style: italic;
+  color: #6f7c78;
+}

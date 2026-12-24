@@ -1,0 +1,330 @@
+.hud {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
+}
+.hud > * {
+  pointer-events: auto;
+}
+.intro-on .hud,
+.intro-on .quests,
+.intro-on .tray {
+  display: none;
+}
+.left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Punkte: eine Sechseck-Marke wie ein Spielstein */
+.marke {
+  position: relative;
+  width: 84px;
+  height: 94px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 4px 0 rgba(20, 50, 59, 0.35));
+}
+.marke::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  clip-path: var(--hex);
+}
+.marke::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  background: var(--ink-2);
+  clip-path: var(--hex);
+}
+.marke div {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  color: var(--paper);
+}
+.marke small {
+  display: block;
+  font: 600 10px/1 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--paper-soft);
+  margin-bottom: 3px;
+}
+.marke output {
+  display: block;
+  font: 800 30px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--sun);
+}
+.marke output.bump {
+  animation: bump 0.45s ease-out;
+}
+@keyframes bump {
+  30% {
+    transform: scale(1.28);
+  }
+}
+/* Stapel und Tageszeit: die Sonne wandert über den Bogen, während der Stapel schrumpft */
+.bogen {
+  width: 128px;
+  flex: none;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 64px 64px 18px 18px;
+  padding: 6px 6px 5px;
+  box-shadow: 0 4px 0 rgba(20, 50, 59, 0.18);
+}
+.bogen svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.bogen text {
+  font-family: var(--font-display);
+  fill: var(--ink);
+}
+.quests .tag {
+  align-self: flex-start;
+  font: 700 12px/1.2 var(--font-body);
+  color: var(--ink);
+  background: var(--sun);
+  border-radius: 999px;
+  padding: 4px 10px;
+  box-shadow: 0 3px 0 rgba(20, 50, 59, 0.18);
+}
+.right {
+  display: flex;
+  gap: 8px;
+}
+/* Knöpfe als Sechseck-Steine */
+.stein {
+  position: relative;
+  width: 52px;
+  height: 58px;
+  border: 0;
+  background: none;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 4px 0 rgba(20, 50, 59, 0.35));
+  transition: transform 0.12s;
+}
+.stein::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+  clip-path: var(--hex);
+}
+.stein svg {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  stroke: var(--ink);
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.stein:hover::before {
+  background: #fff;
+}
+.stein:active {
+  transform: translateY(3px);
+  filter: drop-shadow(0 1px 0 rgba(20, 50, 59, 0.35));
+}
+.stein:focus-visible {
+  outline: none;
+}
+.stein:focus-visible::before {
+  background: var(--sun);
+}
+/* Aufträge als Zettel */
+.quests {
+  position: absolute;
+  left: 14px;
+  top: 124px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  max-width: min(250px, 64%);
+}
+.quest {
+  background: var(--paper);
+  border-radius: 4px 12px 12px 4px;
+  border-left: 5px solid var(--sun);
+  padding: 7px 11px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  box-shadow: 0 3px 0 rgba(20, 50, 59, 0.18);
+  transform: rotate(-1deg);
+  transform-origin: left center;
+}
+.quest:nth-child(even) {
+  transform: rotate(0.8deg);
+}
+button.quest {
+  pointer-events: auto;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-left: 5px solid var(--sun);
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+  position: relative;
+  padding-right: 30px;
+}
+button.quest::after {
+  content: '?';
+  position: absolute;
+  right: 8px;
+  top: 7px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(20, 50, 59, 0.12);
+  font: 700 11px/16px var(--font-body);
+  text-align: center;
+}
+button.quest:hover {
+  background: #fff;
+}
+button.quest:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+button.quest .qBody {
+  min-width: 0;
+  flex: 1;
+}
+.qImg {
+  flex: none;
+  width: 46px;
+  height: 41px;
+  object-fit: contain;
+  margin: -6px 0 -6px -4px;
+  filter: drop-shadow(0 2px 1px rgba(20, 50, 59, 0.25));
+}
+.qBadge {
+  flex: none;
+  width: 34px;
+  height: 38px;
+  margin: -3px 4px -3px 2px;
+  display: grid;
+  place-items: center;
+  clip-path: var(--hex);
+  background: var(--sun);
+  font: 800 14px/1 var(--font-display);
+  color: var(--ink);
+}
+button.tag {
+  pointer-events: auto;
+  cursor: pointer;
+  border: 0;
+  font-family: inherit;
+}
+#qiImg {
+  display: block;
+  width: 150px;
+  height: 132px;
+  object-fit: contain;
+  margin: -8px auto 2px;
+}
+#qiImg[hidden] {
+  display: none;
+}
+.codeBox {
+  border-top: 1px solid var(--line);
+  margin-top: 2px;
+  padding: 8px 6px 0;
+}
+.codeBox p {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.codeBox b {
+  font-family: ui-monospace, Menlo, monospace;
+  color: var(--ink);
+  font-weight: 600;
+}
+.menu .codeBox button {
+  display: inline-block;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#codeForm {
+  display: flex;
+  gap: 6px;
+}
+#codeIn {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font: inherit;
+  font-size: 14px;
+  background: #fff;
+  color: var(--ink);
+}
+#codeIn:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+#codeMsg:empty {
+  display: none;
+}
+#questInfo p {
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+#questInfo #qiProg {
+  font-weight: 600;
+}
+#questInfo #qiReward {
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+#questInfo .foot {
+  justify-content: flex-end;
+}
+.quest .pips {
+  display: flex;
+  gap: 4px;
+  margin-top: 5px;
+}
+.quest .pips i {
+  width: 9px;
+  height: 10px;
+  background: rgba(20, 50, 59, 0.16);
+  clip-path: var(--hex);
+}
+.quest .pips i.on {
+  background: var(--ink);
+}
+.quest b {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  margin-left: 6px;
+}

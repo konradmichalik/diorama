@@ -1,0 +1,207 @@
+.find {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(12, 34, 41, 0.6);
+}
+.find[hidden] {
+  display: none;
+}
+.findCard {
+  position: relative;
+  width: min(400px, 100%);
+  max-height: 100%;
+  overflow: hidden auto;
+  background: #fffdf6;
+  border-radius: 24px;
+  padding: 20px 20px 18px;
+  text-align: center;
+  box-shadow:
+    0 8px 0 rgba(12, 34, 41, 0.55),
+    0 24px 60px rgba(12, 34, 41, 0.45);
+}
+.findCard .jrKicker {
+  color: #b7862a;
+  position: relative;
+}
+.findCard h2 {
+  position: relative;
+  margin: 10px 0 6px;
+  font: 800 26px/1.15 var(--font-display);
+  color: var(--ink);
+  text-wrap: balance;
+}
+.findCard #findText {
+  position: relative;
+  margin: 0 auto;
+  max-width: 32ch;
+  font-size: 15.5px;
+  line-height: 1.5;
+  font-style: italic;
+  color: #3e5a61;
+}
+.findNote {
+  position: relative;
+  margin: 10px 0 14px;
+  font-size: 12.5px;
+  color: #6f7c78;
+}
+.findPics {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.findPics img {
+  display: block;
+  width: 168px;
+  height: 148px;
+  object-fit: contain;
+  background: linear-gradient(#cfe6f1, #eef6f4);
+  border-radius: 12px;
+  border: 5px solid #fff;
+  box-shadow:
+    0 3px 0 rgba(20, 50, 59, 0.18),
+    0 12px 26px rgba(20, 50, 59, 0.2);
+}
+.findPics figure:nth-child(odd) img {
+  rotate: -2deg;
+}
+.findPics figure:nth-child(even) img {
+  rotate: 2deg;
+}
+.findRays {
+  position: absolute;
+  left: 50%;
+  top: 150px;
+  width: 520px;
+  height: 520px;
+  margin: -260px 0 0 -260px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(246, 207, 87, 0.28) 0 12deg, transparent 12deg 24deg);
+  -webkit-mask-image: radial-gradient(circle, #000 20%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 20%, transparent 68%);
+  pointer-events: none;
+}
+.findCard .btn.go {
+  position: relative;
+  background: var(--sun);
+  border-color: var(--sun);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 16px;
+  padding: 12px 26px;
+  box-shadow: 0 4px 0 #d9a52a;
+}
+.find.show {
+  animation: fadeIn 0.35s ease-out both;
+}
+.find.show .findCard {
+  animation: findIn 0.7s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+.find.show .findRays {
+  animation: spin 26s linear infinite;
+}
+.find.show .findPics img {
+  animation: develop 1.2s ease-out 0.25s both;
+}
+.find.show h2,
+.find.show #findText,
+.find.show .findNote,
+.find.show .btn {
+  animation: fadeUp 0.5s ease-out both;
+}
+.find.show h2 {
+  animation-delay: 0.6s;
+}
+.find.show #findText {
+  animation-delay: 0.8s;
+}
+.find.show .findNote {
+  animation-delay: 1s;
+}
+.find.show .btn {
+  animation-delay: 1.15s;
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes findIn {
+  0% {
+    opacity: 0;
+    transform: translateY(40px) scale(0.85) rotate(-3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes develop {
+  0% {
+    opacity: 0;
+    filter: blur(10px) saturate(0.2) brightness(1.5);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    filter: none;
+  }
+}
+@media (max-width: 420px) {
+  .findPics img {
+    width: 132px;
+    height: 116px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .findCard {
+    padding: 12px 16px;
+  }
+  .findPics img {
+    width: 110px;
+    height: 97px;
+  }
+  .findCard h2 {
+    font-size: 21px;
+    margin: 6px 0 4px;
+  }
+  .findNote {
+    margin: 6px 0 8px;
+  }
+  .findRays {
+    top: 90px;
+  }
+  .jrHead {
+    padding: 10px 16px 8px;
+  }
+  .settings.journal h2 {
+    font-size: 24px;
+  }
+  #jrNext {
+    display: none;
+  }
+}
+/* Fotomodus: alles weg außer der Insel */
+.photo .hud,
+.photo .tray,
+.photo .quests,
+.photo #labels,
+.photo #cheers,
+.photo #dbg,
+.photo #update {
+  display: none !important;
+}

@@ -1,0 +1,302 @@
+.doneTop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 6px;
+}
+.medal {
+  position: relative;
+  width: 62px;
+  height: 70px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  clip-path: var(--hex);
+  background: linear-gradient(160deg, #ffe58a, #e9b93a);
+  color: #7a5a12;
+  font-size: 30px;
+  overflow: hidden;
+}
+.medal.silver {
+  background: linear-gradient(160deg, #f1f5f6, #aebcc2);
+  color: #56666d;
+}
+.medal.bronze {
+  background: linear-gradient(160deg, #f0b58c, #c27a4a);
+  color: #6b3f1f;
+}
+.medal.plain {
+  background: linear-gradient(160deg, #a8d07f, #6ba849);
+  color: #2f5a2a;
+}
+.medal::after {
+  content: '';
+  position: absolute;
+  inset: -20% auto -20% -60%;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
+  transform: skewX(-20deg);
+  opacity: 0;
+}
+.doneNum {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1;
+}
+.doneNum output {
+  font: 800 44px/1 var(--font-display);
+  color: var(--sun);
+  font-variant-numeric: tabular-nums;
+  display: inline-block;
+}
+.doneNum span {
+  margin-top: 3px;
+  font: 600 11px/1 var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--paper-soft);
+}
+.done .doneStats {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.doneStats span {
+  background: var(--ink-2);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 13px;
+  color: #d7e4e2;
+}
+.doneStats b {
+  font-family: var(--font-display);
+  color: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+.done.record #doneTitle {
+  background: linear-gradient(90deg, var(--sun), #fff3c4, var(--sun));
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.done.anim .medal {
+  animation: medalIn 1s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+.done.anim .medal::after {
+  animation: shine 1.3s ease-in-out 1s 2 both;
+}
+.done.anim .doneNum {
+  animation: popIn 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.3) 0.3s both;
+}
+.done.anim #doneTitle {
+  animation: popIn 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.2) 0.75s both;
+}
+.done.anim.record #doneTitle {
+  animation:
+    popIn 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.2) 0.75s both,
+    shimmer 2.2s linear 1.2s infinite;
+}
+.done.anim .doneStats span {
+  animation: popIn 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.3) both;
+}
+.done.anim .doneStats span:nth-child(1) {
+  animation-delay: 1.1s;
+}
+.done.anim .doneStats span:nth-child(2) {
+  animation-delay: 1.25s;
+}
+.done.anim .doneStats span:nth-child(3) {
+  animation-delay: 1.4s;
+}
+.done.anim #doneText,
+.done.anim #doneMeta,
+.done.anim .row {
+  animation: fadeUp 0.5s ease-out 1.6s both;
+}
+.doneNum output.bump {
+  animation: bump 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.4);
+}
+@keyframes medalIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-90px) rotate(-200deg) scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(6px) rotate(12deg) scale(1.1);
+  }
+  80% {
+    transform: translateY(-3px) rotate(-5deg) scale(0.98);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes shine {
+  0% {
+    left: -60%;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    left: 130%;
+    opacity: 0;
+  }
+}
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes bump {
+  40% {
+    transform: scale(1.22);
+  }
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+#cheers .rain {
+  position: absolute;
+  top: -24px;
+  clip-path: var(--hex);
+  animation: rain var(--s, 3s) cubic-bezier(0.3, 0.1, 0.6, 1) var(--t, 0s) both;
+}
+@keyframes rain {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0);
+  }
+  8% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), 105vh) rotate(var(--r));
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .medal {
+    width: 46px;
+    height: 52px;
+    font-size: 22px;
+  }
+  .doneNum output {
+    font-size: 32px;
+  }
+  .doneTop {
+    gap: 10px;
+    margin-bottom: 2px;
+  }
+  .done .doneStats {
+    margin-top: 6px;
+    gap: 4px;
+  }
+  .doneStats span {
+    padding: 3px 9px;
+    font-size: 12px;
+  }
+}
+.introLinks {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.done .trip {
+  display: block;
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 10px 12px 9px;
+  background: var(--ink-2);
+  border: 1px solid rgba(251, 248, 238, 0.18);
+  border-radius: 14px;
+  color: #d7e4e2;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+  position: relative;
+  cursor: pointer;
+  min-height: 0;
+}
+.done .trip:hover {
+  border-color: var(--sun);
+  background: var(--ink-2);
+}
+.tripBar {
+  display: block;
+  height: 8px;
+  margin-right: 34px;
+  border-radius: 999px;
+  background: rgba(251, 248, 238, 0.14);
+  overflow: hidden;
+  margin-bottom: 7px;
+}
+.tripBar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7dbe5a, var(--sun));
+}
+.tripStamp {
+  position: absolute;
+  right: 10px;
+  top: 4px;
+  width: 24px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  clip-path: var(--hex);
+  background: var(--sun);
+  color: var(--ink);
+  font: 800 12px/1 var(--font-display);
+}
+.done.anim .trip {
+  animation: fadeUp 0.5s ease-out 1.7s both;
+}
+.settings.journal {
+  width: min(520px, calc(100% - 20px));
+  padding: 0;
+  background: #f6f0df;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.settings.journal[hidden] {
+  display: none;
+}
+.jrHead {
+  padding: 18px 20px 14px;
+  background: linear-gradient(180deg, #1d4a57, #14323b);
+  color: var(--paper);
+}

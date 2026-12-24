@@ -1,0 +1,301 @@
+/* ---------- Spielablauf: neue Insel, legen, tauschen, zurücknehmen, Ende ---------- */
+function resetWorld() {
+  clearWorld(MAIN);
+  for (const s of smoke) scene.remove(s.m);
+  smoke.length = 0;
+  flies.base.length = 0;
+  flies.p.geometry.setDrawRange(0, 0);
+  LIGHTS.forEach(l => {
+    l.userData.free = true;
+  });
+  animated.blades.length = 0;
+  animated.boats.length = 0;
+  animated.homes.length = 0;
+  anims = [];
+  setGlow(0);
+}
+function newGame(m, fixedBase) {
+  emit('newGame');
+  if (tut) {
+    tut = 0;
+    showCoach();
+  }
+  resetWorld();
+  bag = [];
+  lastTypes = [];
+  gameFinds = [];
+  if (m !== 'camp') camp = null;
+  campHit = false;
+  desertGame = m !== 'daily' && desertOpen();
+  tiles = [];
+  map = new Map();
+  queue = [];
+  quests = [];
+  questsDone = 0;
+  for (const e of [...($('labels').getElementsByClassName('pop') || [])]) e.remove();
+  mode = MODES[m] ? m : 'free';
+  zenDay = 0;
+  zenType = 'wald';
+  const base =
+    fixedBase !== undefined ? fixedBase : mode === 'daily' ? parseInt(today().replace(/-/g, ''), 10) : Math.floor(Math.random() * 2 ** 31);
+  runBase = base;
+  shared = fixedBase !== undefined;
+  tileSt.s = Math.imul(base, 2654435761) | 0;
+  questSt.s = Math.imul(base ^ 0x9e3779b9, 40503) | 0;
+  remaining = cfg().deck;
+  score = 0;
+  placed = 0;
+  over = false;
+  hover = null;
+  kb = -1;
+  autoDist = true;
+  uDay = 0.06;
+  dayMax = 0.06;
+  lastMove = null;
+  dialP = 0;
+  controls.autoRotate = demo ? !RM : settings.spin && !RM;
+  const starters = ['feld', 'wald', 'wiese', 'wasser'],
+    a = Math.floor(next(tileSt) * 4),
+    b = (a + 1 + Math.floor(next(tileSt) * 3)) % 4;
+  addTile(0, 0, { type: 'dorf', opt: 'home', seed: Math.floor(next(tileSt) * 2 ** 31) });
+  addTile(1, -1, newItem(starters[a]));
+  addTile(0, 1, newItem(starters[b]));
+  if (mode === 'camp' && camp) {
+    addTile(-1, 0, newItem(camp.type));
+    addTile(-1, 1, newItem(camp.type));
+    if (STAGES[camp.type][camp.i].night) dayMax = uDay = ZEN_U[3];
+  }
+  for (let k = 0; k < cfg().quests; k++) quests.push(genQuest());
+  fill();
+  refreshFrontier();
+  hud();
+  showPreview(queue[0]);
+  $('hint').textContent = cfg().hint || HINT;
+  $('hint').hidden = false;
+}
+function place(q, r) {
+  const before = { placed, score, questsDone };
+  placeTile(q, r);
+  if (placed > before.placed) emit('placed', { q, r, before });
+}
+function placeTile(q, r) {
+  const cell = frontier.get(key(q, r));
+  if (!cell || over) return;
+  if (poolsTight()) rebuildAll(); // viele Verwandlungen lassen Lücken in den Instanzlisten: dann einmal neu packen
+  const item = queue.shift(),
+    T = TYPES[item.type],
+    g = cell.g;
+  settle();
+  lastMove = {
+    q,
+    r,
+    item,
+    score,
+    remaining,
+    placed,
+    quests: JSON.parse(JSON.stringify(quests)),
+    questsDone,
+    qs: questSt.s,
+    counts: MAIN.pools.map(p => p.im.count),
+    groups: MAIN.groups.length,
+    smoke: smoke.length,
+    flies: flies.base.length,
+    lights: LIGHTS.map(l => l.userData.free),
+    blades: animated.blades.length,
+    boats: animated.boats.length,
+    glow: glow.n
+  };
+  const laid = addTile(q, r, item, true);
+  lastMove.transforms = [];
+  if (!laid.opt) discover(laid.type + laid.v, 1500);
+  let turned = 0;
+  for (const [da, db] of DIRS) {
+    const n = map.get(key(q + da, r + db));
+    if (!n || n.opt || (RBY[n.type + n.v] && RBY[n.type + n.v].special)) continue; // Besonderes bleibt, was es ist, auch wenn Jahreszeit oder Nacht vorüber sind
+    const nv = variantFor(n.q, n.r, n.type, n.opt, n.seed);
+    if (nv === n.v) continue;
+    lastMove.transforms.push([n, n.v]);
+    transformTile(n, nv, 0.45 + turned * 0.16);
+    const [nx, nz] = pos(n.q, n.r),
+      R = RBY[n.type + nv];
+    const bonus = R && R.special ? 25 : R && R.rare ? 15 : 5;
+    if (mode !== 'zen') score += bonus;
+    if (R) {
+      popup(nx, 0.75, nz, mode === 'zen' ? R.name : R.name + ' +' + bonus, true, 600 + turned * 160);
+      discover(R.id, 1700 + turned * 900);
+    }
+    turned++;
+  }
+  const ns = neighbours(q, r),
+    nb = ns.length,
+    distinct = new Set(ns.map(n => n.type)).size,
+    size = groupSize(q, r);
+  const zen = mode === 'zen',
+    C = cfg();
+  if (!zen) {
+    score += g;
+    remaining--;
+  }
+  placed++;
+  const [x, z] = pos(q, r);
+  let extra = '',
+    py = 1.0,
+    bonusHit = false;
+  if (g > 0 && !zen) popup(x, 0.5, z, '+' + g, false, 420);
+  if (nb === 6 && !zen) {
+    bonusHit = true;
+    if (C.bonus) {
+      remaining += 1;
+      score += 10;
+      popup(x, py, z, 'Lücke gefüllt · +1 Kachel', true, 700);
+      extra += ' Lücke gefüllt, 1 Bonuskachel.';
+    } else {
+      score += 30;
+      popup(x, py, z, 'Lücke gefüllt · +30', true, 700);
+      extra += ' Lücke gefüllt, 30 Punkte.';
+    }
+    py += 0.45;
+  }
+  quests.forEach((qu, i) => {
+    const hit = questHit(qu, item.type, g, nb, distinct, size);
+    if (qu.kind === 'area' && item.type === qu.type) qu.p = Math.max(qu.p, size);
+    if (qu.kind === 'count' && item.type === qu.type) qu.p++;
+    if (!hit) return;
+    questsDone++;
+    bonusHit = true;
+    fresh.add(i);
+    if (C.bonus) {
+      remaining += 1;
+      score += 30;
+      popup(x, py, z, '★ +1 Kachel', true, 700 + i * 250);
+      celebrate(qu.text, '+1 Kachel · +30 Punkte', 500 + i * 900);
+      extra += ` Auftrag erfüllt: ${qu.text}, 1 Bonuskachel.`;
+    } else {
+      score += 60;
+      popup(x, py, z, '★ +60', true, 700 + i * 250);
+      celebrate(qu.text, '+60 Punkte', 500 + i * 900);
+      extra += ` Auftrag erfüllt: ${qu.text}, 60 Punkte.`;
+    }
+    py += 0.45;
+    quests[i] = null;
+    quests[i] = genQuest();
+  });
+  sfxPlace(item.type, zen ? 0 : g, bonusHit);
+  fill();
+  hover = null;
+  kb = -1;
+  $('hint').hidden = true;
+  if (remaining <= 0) finish();
+  refreshFrontier();
+  hud();
+  showPreview(over ? null : queue[0]);
+  if (!over && !demo)
+    $('say').textContent = zen ? `${T.name} gelegt.` : `${T.name} gelegt, ${g} Punkte.${extra} Noch ${remaining} Kacheln.`;
+}
+function settle() {
+  for (const a of anims) {
+    a.g.position.y = 0;
+    a.wg.position.y = 0;
+    for (const rg of a.ranges) {
+      rg.p.im.instanceMatrix.array.set(rg.base, rg.s * 16);
+      rg.p.touch(rg.s, rg.s + rg.base.length / 16);
+    }
+  }
+  anims = [];
+}
+function undo() {
+  const m = lastMove;
+  if (!m) return;
+  settle();
+  if (m.transforms && m.transforms.length) {
+    // Nachbarn hatten sich verwandelt: zurückstellen und die Insel neu aufbauen
+    for (const [n, ov] of m.transforms) n.v = ov;
+    tiles.pop();
+    map.delete(key(m.q, m.r));
+    rebuildAll();
+  } else {
+    MAIN.pools.forEach((p, i) => {
+      p.im.count = m.counts[i];
+    });
+    for (const g of MAIN.groups.splice(m.groups)) {
+      MAIN.root.remove(g);
+      g.traverse(o => {
+        if (o.geometry) o.geometry.dispose();
+      });
+    }
+    for (const s of smoke.splice(m.smoke)) scene.remove(s.m);
+    flies.base.length = m.flies;
+    flies.p.geometry.setDrawRange(0, m.flies);
+    LIGHTS.forEach((l, i) => {
+      l.userData.free = m.lights[i];
+    });
+    animated.blades.length = m.blades;
+    animated.boats.length = m.boats;
+    setGlow(m.glow);
+    tiles.pop();
+    map.delete(key(m.q, m.r));
+  }
+  score = m.score;
+  remaining = m.remaining;
+  placed = m.placed;
+  over = false;
+  controls.autoRotate = settings.spin && !RM;
+  dialP = 0;
+  quests = m.quests;
+  questsDone = m.questsDone;
+  questSt.s = m.qs;
+  queue.unshift(m.item);
+  if (mode === 'zen') {
+    queue.length = 1;
+    zenType = m.item.type;
+  }
+  lastMove = null;
+  hover = null;
+  kb = -1;
+  refreshFrontier();
+  hud();
+  showPreview(queue[0]);
+  sfxUi('undo');
+  $('say').textContent = 'Letzte Kachel zurückgenommen.';
+}
+function swap() {
+  if (over || queue.length < 2) return;
+  [queue[0], queue[1]] = [queue[1], queue[0]];
+  hover = null;
+  kb = -1;
+  refreshFrontier();
+  hud();
+  showPreview(queue[0]);
+  sfxUi('swap');
+  $('say').textContent = `${TYPES[queue[0].type].name} gewählt.`;
+}
+function finish() {
+  over = true;
+  const old = stats.bestBy[mode] || 0,
+    record = score > old,
+    tripFrom = stats.journey || 0;
+  stats.journey = tripFrom + score;
+  stats.bestBy[mode] = Math.max(old, score);
+  stats.best = Math.max(stats.best, score);
+  stats.games++;
+  stats.quests += questsDone;
+  if (mode === 'daily') {
+    const t = today();
+    if (stats.dailyDate !== t) {
+      stats.dailyDate = t;
+      stats.dailyBest = 0;
+    }
+    stats.dailyBest = Math.max(stats.dailyBest, score);
+    if (stats.lastDaily !== t) {
+      stats.streak = stats.lastDaily === dayBefore(t) ? stats.streak + 1 : 1;
+      stats.lastDaily = t;
+    }
+  }
+  saveStats();
+  renderEnd(record, true, tripFrom);
+  setTimeout(keepIsland, 1200); // erst wenn die letzte Kachel liegt und die Markierungen weg sind
+  $('say').textContent = `Insel vollendet mit ${score} Punkten.`;
+  controls.autoRotate = !RM;
+  sfxEnd();
+}
+let countTimer = 0;
