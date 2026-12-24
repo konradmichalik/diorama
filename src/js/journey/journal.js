@@ -14,14 +14,15 @@ const recipe = R =>
 /* Die Abschlusskarte erzählt in ruhigen Zeilen nacheinander, was die Insel gebracht hat: Etappe, Entdeckungen, Meilensteine.
    Jede Zeile bekommt ihren Einsatz als --d; ohne Animation stehen alle sofort da. */
 function actRow(kind, glyph, title, note, at) {
-  const row = document.createElement(kind === 'miles' ? 'div' : 'button'),
+  const tap = kind === 'stage' || kind === 'finds', // nur diese beiden Zeilen führen irgendwohin
+    row = document.createElement(tap ? 'button' : 'div'),
     ico = document.createElement('i'),
     main = document.createElement('span'),
     b = document.createElement('b'),
     sm = document.createElement('small');
   row.className = 'act';
   row.dataset.act = kind;
-  if (kind !== 'miles') row.type = 'button';
+  if (tap) row.type = 'button';
   row.style.setProperty('--d', at.toFixed(2) + 's');
   ico.className = 'actIco';
   ico.textContent = glyph;
@@ -105,6 +106,18 @@ function renderActs(start) {
     rows.push(row);
     at += STEP + (news.length ? 0.35 : 0);
   }
+  if (gameMeet) {
+    rows.push(
+      actRow(
+        'meet',
+        '☺',
+        `Begegnung: ${gameMeet.name}`,
+        `${meetCount()} von ${Object.keys(ENCOUNTERS).length} Begegnungen` + (gameMeet.bonus ? ` · +${gameMeet.bonus} Punkte` : ''),
+        at
+      )
+    );
+    at += STEP;
+  }
   if (gameMiles.length) {
     const row = actRow(
       'miles',
@@ -122,7 +135,7 @@ function renderActs(start) {
 }
 $('acts').addEventListener('click', e => {
   const row = e.target.closest('.act');
-  if (!row || row.dataset.act === 'miles') return;
+  if (!row || row.tagName !== 'BUTTON') return;
   if (row.dataset.act === 'finds' && row.news && row.news.length) showFinds(row.news);
   else openJournal();
 });

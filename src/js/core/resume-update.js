@@ -19,7 +19,8 @@ const snap = () => ({
   runBase,
   shared,
   camp,
-  campHit
+  campHit,
+  meet: meetDone
 });
 // Service Worker nur in der veröffentlichten Fassung: er hält Spiel, Bibliothek und Schriften für den Start ohne Netz vor
 if (VERSION !== 'dev' && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

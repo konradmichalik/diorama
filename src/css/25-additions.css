@@ -167,3 +167,24 @@
     padding: 5px 12px;
   }
 }
+/* Sammlung der Begegnungen im Meilenstein-Dialog */
+.mile.meets b {
+  display: block;
+  margin-bottom: 8px;
+}
+.meetList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.miles .meetList span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px dashed rgba(243, 239, 226, 0.3);
+  font-size: calc(12px * var(--ts));
+  color: #c3d3d1;
+}
+.miles .meetList span.met {
+  border: 1px solid rgba(233, 196, 106, 0.55);
+  color: #fbf8ee;
+}

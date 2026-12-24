@@ -69,6 +69,23 @@ function openMiles() {
       return row;
     })
   );
+  // die Sammlung der Begegnungen: wen man schon getroffen hat, die anderen bleiben ein Fragezeichen
+  const meets = document.createElement('div'),
+    mh = document.createElement('b'),
+    ml = document.createElement('div');
+  meets.className = 'mile meets';
+  mh.textContent = `Begegnungen · ${meetCount()} von ${Object.keys(ENCOUNTERS).length}`;
+  ml.className = 'meetList';
+  for (const t of Object.keys(ENCOUNTERS)) {
+    const chip = document.createElement('span'),
+      n = (stats.meet && stats.meet[t]) || 0;
+    chip.className = n ? 'met' : '';
+    chip.textContent = n ? `${ENCOUNTERS[t].name}${n > 1 ? ' ×' + n : ''}` : '?';
+    chip.title = n ? TYPES[t].name : 'Noch nicht begegnet';
+    ml.append(chip);
+  }
+  meets.append(mh, ml);
+  $('milesList').append(meets);
   $('milesBox').hidden = false;
   $('milesClose').focus();
 }

@@ -40,7 +40,7 @@ loads three.js and the fonts from a CDN and registers no service worker.
 | `js/scene/` | Materials, instancing pools, props, buildings, light, seasons shader, atmosphere, thumbnails, quality levels |
 | `js/tiles/` | How each tile looks: base, variants, rare, special and desert tiles, and `buildTile` |
 | `js/data/` | Plain data: landscapes and modes, reactions (discoveries), journey islands and stages, milestones |
-| `js/game/` | Rules and state: bag, quests, discoveries, board, seasons, scoring, frontier, game flow, the rule of the running island, storm mode |
+| `js/game/` | Rules and state: bag, quests, discoveries, board, seasons, scoring, frontier, game flow, the rule of the running island, storm mode, encounters |
 | `js/journey/` | Campaign logic, the journey map, milestones and the rows of the result card |
 | `js/ui/` | HUD and result card, menu, dialogs, tutorial, tips, input, photo mode, sharing, backup |
 | `js/audio/` | Generated music and sounds |
@@ -77,6 +77,8 @@ both go through it; seasons, the bag and the time of day read it from there.
 - **New landscape**: `TYPES` in `data/types-modes.js`, a cap colour, variants and
   builders as in `tiles/desert.js`, and its scoring in `game/scoring.js`.
 - **Texts of the introduction**: `TUT` in `ui/tutorial.js`.
+- **New encounter**: an entry in `ENCOUNTERS` in `game/encounter.js`, keyed by landscape. The file also holds
+  when the figure appears, how it is built and what a tap gives; `ui/input.js` asks `meetTap` before it places a tile.
 
 The river (`tiles/river.js`) is the one tile whose shape depends on its
 neighbours: `construct` in `game/board.js` passes the sides that touch a river

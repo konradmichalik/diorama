@@ -69,6 +69,9 @@ function start(data) {
       riverGame = data.mode !== 'daily' && riverOpen();
       camp = data.mode === 'camp' && data.camp && STAGES[data.camp.type] ? { type: data.camp.type, i: data.camp.i | 0 } : null;
       campHit = !!data.campHit;
+      meetDone = !!data.meet;
+      gameMeet = null;
+      meetAt = meetDone || data.mode === 'zen' ? Infinity : (data.placed | 0) + 2;
       if (data.mode === 'camp' && !camp) data.mode = 'free';
       if (camp) MODES.camp.name = `${destOf(camp.type).name} · Etappe ${camp.i + 1}`;
       mode = MODES[data.mode] ? data.mode : 'free';

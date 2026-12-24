@@ -114,3 +114,21 @@ window.__movers = () =>
 window.__blades = () =>
   animated.blades.map(b => [+b.rotation.z.toFixed(2), +b.matrixWorld.elements[0].toFixed(3), b.matrixAutoUpdate, T.toFixed(1)]);
 window.__mode = m => endIntro(m);
+window.__meet = () =>
+  meetFig
+    ? { type: meetFig.type, at: toScreen(meetFig.x, meetFig.y + 0.18 * MEET_SIZE, meetFig.z), gone: !!meetFig.gone }
+    : { none: 1, meetAt, meetDone, placed };
+window.__meetNow = () => {
+  meetAt = 0;
+  if (!meetFig && !meetDone) meetSpawn();
+};
+window.__meetDbg = () =>
+  meetFig
+    ? [
+        meetFig.group.parent === scene,
+        meetFig.group.visible,
+        meetFig.group.position.toArray(),
+        meetFig.group.children.length,
+        scene.children.length
+      ]
+    : null;

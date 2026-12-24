@@ -41,6 +41,7 @@ canvas.addEventListener('pointerup', ev => {
     dt = performance.now() - down.t;
   down = null;
   if (moved > 8 || dt > 500) return;
+  if (meetTap(ev)) return;
   const c = cellAt(ev);
   if (c) place(c.q, c.r);
 });
@@ -59,6 +60,7 @@ canvas.addEventListener(
   { passive: true }
 );
 canvas.addEventListener('keydown', ev => {
+  if (ev.key === 'g' && meetGreet()) return; // G wie grüßen: die Begegnung ohne Zeiger
   const cells = kbCells();
   if (!cells.length) return;
   if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') kb = (kb + 1) % cells.length;
