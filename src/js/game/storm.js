@@ -1,6 +1,7 @@
 /* ---------- Stürmische Insel: in festen Abständen reißt ein Sturm die ungeschützteste Randkachel fort ---------- */
 const STORM_EVERY = 6,
-  STORM_COST = 25; // Punkte, die eine fortgerissene Kachel kostet
+  STORM_COST = 25, // Punkte, die eine fortgerissene Kachel kostet
+  STORM_SAFE = 30; // Lohn, wenn der Sturm nichts zu fassen bekommt
 const stormIn = () => STORM_EVERY - (placed % STORM_EVERY);
 // Berge und Wälder brechen den Wind
 const sheltered = t => {
@@ -42,8 +43,10 @@ function storm() {
   const t = stormVictim();
   if (settings.sound && audio()) noise(ac.currentTime + 0.05, 1.1, 0.22, sfxBus, 'bandpass', 420, 180, 0.8);
   if (!t) {
-    celebrate('Der Sturm zieht vorbei', 'Alles liegt geschützt', 300, 'Stürmische Insel', '≋');
-    $('say').textContent = 'Der Sturm zieht vorbei, nichts geht verloren.';
+    score += STORM_SAFE;
+    hud();
+    celebrate('Der Sturm zieht vorbei', `Alles liegt geschützt · +${STORM_SAFE} Punkte`, 300, 'Stürmische Insel', '≋');
+    $('say').textContent = `Der Sturm zieht vorbei, nichts geht verloren. ${STORM_SAFE} Punkte dazu.`;
     return;
   }
   const [x, z] = pos(t.q, t.r),

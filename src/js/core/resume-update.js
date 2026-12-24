@@ -82,9 +82,18 @@ $('updateLater').addEventListener('click', () => {
 });
 $('checkUpdate').addEventListener('click', () => checkUpdate(true));
 $('versionNote').textContent = VERSION === 'dev' ? '' : 'Version ' + VERSION;
+/* iOS beendet die App im Hintergrund ohne Vorwarnung: die laufende Insel wird beim Verlassen gesichert und beim nächsten Start fortgesetzt */
+function keepRunning() {
+  try {
+    if (!demo && !over && !tut && placed > 0) localStorage.setItem('diorama-resume', JSON.stringify(snap()));
+    else localStorage.removeItem('diorama-resume');
+  } catch (e) {}
+}
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) checkUpdate(false);
+  if (document.hidden) keepRunning();
+  else checkUpdate(false);
 });
+addEventListener('pagehide', keepRunning);
 setInterval(() => checkUpdate(false), 20 * 60 * 1000);
 setTimeout(() => checkUpdate(false), 4000);
 const hot = window.claude && window.claude.hot;

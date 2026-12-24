@@ -55,7 +55,7 @@ const MODES = {
     quests: 3,
     bonus: true,
     medals: [700, 500, 300],
-    hint: 'Alle 6 Kacheln zieht ein Sturm auf. Er reißt die Kachel fort, die am weitesten ins Freie ragt. Berge und Wälder brechen den Wind: Eine Kachel neben einem Berg oder neben zwei Wäldern bleibt liegen, ebenso der Ankerplatz. Jede verlorene Kachel kostet 25 Punkte. Wer kompakt baut, verliert wenig.'
+    hint: 'Alle 6 Kacheln zieht ein Sturm auf. Er reißt die Kachel fort, die am weitesten ins Freie ragt. Berge und Wälder brechen den Wind: Eine Kachel neben einem Berg oder neben zwei Wäldern bleibt liegen, ebenso der Ankerplatz. Jede verlorene Kachel kostet 25 Punkte. Findet der Sturm nichts, gibt es 30 Punkte dazu.'
   },
   seasons: {
     hidden: true,

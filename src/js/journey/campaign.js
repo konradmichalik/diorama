@@ -25,7 +25,7 @@ const GOALS = {
   // ein einzelner Zug mit vielen Punkten
   move: { text: g => `Ein Zug mit ${g[2]} Punkten`, have: () => campMove },
   // mehrere Landschaften, jede mit einem zusammenhängenden Gebiet ab vier Kacheln
-  lands: { text: g => `${g[2]} Landschaften mit Gebiet ab 4`, have: () => typesNow().filter(t => largest(t) >= 4).length }
+  lands: { text: g => `${g[2]} Landschaften mit Gebiet ab 3`, have: () => typesNow().filter(t => largest(t) >= 3).length }
 };
 const goalText = g => GOALS[g[0]].text(g);
 const goalHave = g => GOALS[g[0]].have(g);

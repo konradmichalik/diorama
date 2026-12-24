@@ -4147,7 +4147,7 @@ const MODES = {
     quests: 3,
     bonus: true,
     medals: [700, 500, 300],
-    hint: 'Alle 6 Kacheln zieht ein Sturm auf. Er reißt die Kachel fort, die am weitesten ins Freie ragt. Berge und Wälder brechen den Wind: Eine Kachel neben einem Berg oder neben zwei Wäldern bleibt liegen, ebenso der Ankerplatz. Jede verlorene Kachel kostet 25 Punkte. Wer kompakt baut, verliert wenig.'
+    hint: 'Alle 6 Kacheln zieht ein Sturm auf. Er reißt die Kachel fort, die am weitesten ins Freie ragt. Berge und Wälder brechen den Wind: Eine Kachel neben einem Berg oder neben zwei Wäldern bleibt liegen, ebenso der Ankerplatz. Jede verlorene Kachel kostet 25 Punkte. Findet der Sturm nichts, gibt es 30 Punkte dazu.'
   },
   seasons: {
     hidden: true,
@@ -5291,7 +5291,8 @@ function finish() {
 let countTimer = 0;
 /* ---------- Stürmische Insel: in festen Abständen reißt ein Sturm die ungeschützteste Randkachel fort ---------- */
 const STORM_EVERY = 6,
-  STORM_COST = 25; // Punkte, die eine fortgerissene Kachel kostet
+  STORM_COST = 25, // Punkte, die eine fortgerissene Kachel kostet
+  STORM_SAFE = 30; // Lohn, wenn der Sturm nichts zu fassen bekommt
 const stormIn = () => STORM_EVERY - (placed % STORM_EVERY);
 // Berge und Wälder brechen den Wind
 const sheltered = t => {
@@ -5333,8 +5334,10 @@ function storm() {
   const t = stormVictim();
   if (settings.sound && audio()) noise(ac.currentTime + 0.05, 1.1, 0.22, sfxBus, 'bandpass', 420, 180, 0.8);
   if (!t) {
-    celebrate('Der Sturm zieht vorbei', 'Alles liegt geschützt', 300, 'Stürmische Insel', '≋');
-    $('say').textContent = 'Der Sturm zieht vorbei, nichts geht verloren.';
+    score += STORM_SAFE;
+    hud();
+    celebrate('Der Sturm zieht vorbei', `Alles liegt geschützt · +${STORM_SAFE} Punkte`, 300, 'Stürmische Insel', '≋');
+    $('say').textContent = `Der Sturm zieht vorbei, nichts geht verloren. ${STORM_SAFE} Punkte dazu.`;
     return;
   }
   const [x, z] = pos(t.q, t.r),
@@ -6148,8 +6151,8 @@ const STAGES = {
     { night: true, goal: ['find', 'Glühwürmchenhain', 10] }
   ],
   wiese: [
-    { season: 'summer', goal: ['count', 'wiese', 11] },
-    { season: 'winter', goal: ['quests', '', 3] },
+    { season: 'summer', goal: ['area', 'wiese', 8] },
+    { season: 'winter', goal: ['quests', '', 2] },
     { season: 'spring', goal: ['lands', '', 3] }
   ],
   feld: [
@@ -6158,7 +6161,7 @@ const STAGES = {
     { season: 'autumn', goal: ['move', '', 70] }
   ],
   dorf: [
-    { season: 'spring', goal: ['count', 'dorf', 10] },
+    { season: 'spring', goal: ['area', 'dorf', 8] },
     { season: 'summer', goal: ['score', '', 450] },
     { night: true, goal: ['find', 'Laternenfest', 7] }
   ],
@@ -6170,7 +6173,7 @@ const STAGES = {
   wasser: [
     { season: 'summer', goal: ['area', 'wasser', 7] },
     { season: 'autumn', goal: ['find', 'Regatta', 5] },
-    { season: 'winter', goal: ['find', 'Eisfischer', 3] }
+    { season: 'winter', goal: ['score', '', 520] }
   ],
   wueste: [
     { season: 'summer', goal: ['area', 'wueste', 5] },
@@ -6228,7 +6231,7 @@ const GOALS = {
   // ein einzelner Zug mit vielen Punkten
   move: { text: g => `Ein Zug mit ${g[2]} Punkten`, have: () => campMove },
   // mehrere Landschaften, jede mit einem zusammenhängenden Gebiet ab vier Kacheln
-  lands: { text: g => `${g[2]} Landschaften mit Gebiet ab 4`, have: () => typesNow().filter(t => largest(t) >= 4).length }
+  lands: { text: g => `${g[2]} Landschaften mit Gebiet ab 3`, have: () => typesNow().filter(t => largest(t) >= 3).length }
 };
 const goalText = g => GOALS[g[0]].text(g);
 const goalHave = g => GOALS[g[0]].have(g);
@@ -8591,7 +8594,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '560e6183';
+const VERSION = 'fcb169f3';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })),
   queue,
@@ -8674,9 +8677,18 @@ $('updateLater').addEventListener('click', () => {
 });
 $('checkUpdate').addEventListener('click', () => checkUpdate(true));
 $('versionNote').textContent = VERSION === 'dev' ? '' : 'Version ' + VERSION;
+/* iOS beendet die App im Hintergrund ohne Vorwarnung: die laufende Insel wird beim Verlassen gesichert und beim nächsten Start fortgesetzt */
+function keepRunning() {
+  try {
+    if (!demo && !over && !tut && placed > 0) localStorage.setItem('diorama-resume', JSON.stringify(snap()));
+    else localStorage.removeItem('diorama-resume');
+  } catch (e) {}
+}
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) checkUpdate(false);
+  if (document.hidden) keepRunning();
+  else checkUpdate(false);
 });
+addEventListener('pagehide', keepRunning);
 setInterval(() => checkUpdate(false), 20 * 60 * 1000);
 setTimeout(() => checkUpdate(false), 4000);
 const hot = window.claude && window.claude.hot;
