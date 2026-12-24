@@ -18,7 +18,7 @@
   border-radius: 9px;
 }
 .findPics.many figcaption {
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--ts));
   max-width: 96px;
 }
 @media (max-width: 420px) {

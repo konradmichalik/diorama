@@ -33,9 +33,9 @@ const MODES = {
     medals: [750, 550, 350]
   },
   daily: {
-    need: 2,
+    need: 1,
     name: 'Insel des Tages',
-    info: 'Für alle dieselben Kacheln und Aufträge',
+    info: 'Für alle dieselben Kacheln und Aufträge, jeden Tag mit einer anderen Sonderregel',
     deck: 26,
     quests: 3,
     bonus: true,

@@ -13,6 +13,19 @@ let T = 0,
   lastSel = null,
   fc2 = 0;
 const soft = { x: 0, z: 0, r: 1.6 };
+let woke = true,
+  lastActive = 0;
+for (const type of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'])
+  addEventListener(
+    type,
+    () => {
+      woke = true;
+    },
+    { passive: true, capture: true }
+  );
+on('placed', () => {
+  woke = true;
+});
 function frame() {
   const f0 = performance.now(),
     raw = clock.getDelta(),
@@ -39,15 +52,15 @@ function frame() {
   flush(MAIN);
 
   /* Tageszeit folgt dem Stapel */
-  if (!over)
+  if (!over) {
+    const rule = gameRule();
     dayMax =
-      mode === 'camp' && camp
-        ? STAGES[camp.type][camp.i].night
-          ? ZEN_U[3]
-          : 0.3
-        : mode === 'seasons'
+      rule && rule.night
+        ? ZEN_U[3]
+        : mode === 'seasons' || (rule && (rule.season || mode === 'camp'))
           ? 0.3
           : Math.max(dayMax, 0.06 + 0.84 * (placed / Math.max(1, placed + remaining)));
+  }
   stepLook(dt);
   const target = photo && photoDay !== null ? ZEN_U[photoDay] : over ? 1 : mode === 'zen' ? ZEN_U[zenDay] : dayMax,
     dayMoving = Math.abs(target - uDay) > 0.002;
@@ -155,7 +168,14 @@ function frame() {
     fp.needsUpdate = true;
   }
   /* ohne Fokus (etwa in einem Fenster neben dem Chat) reicht jedes zweite Bild */
-  if ((document.hasFocus() || fc2++ & 1) && (!settings.cap30 || now - lastDraw > 0.031)) {
+  /* Akku: ruht das Spiel einige Sekunden, genügen 30 Bilder, nach einer Minute 15; jede Berührung weckt es sofort */
+  if (woke || anims.length || lookBusy) {
+    lastActive = now;
+    woke = false;
+  }
+  const rest = now - lastActive,
+    gap = rest > 60 ? 0.062 : rest > 6 || settings.cap30 ? 0.031 : 0;
+  if ((document.hasFocus() || fc2++ & 1) && now - lastDraw > gap) {
     renderer.render(scene, camera);
     lastDraw = now;
     dbg.calls = renderer.info.render.calls;

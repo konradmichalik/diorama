@@ -29,7 +29,7 @@
 }
 #coachText {
   margin: 0;
-  font: 500 15px/1.45 var(--font-body);
+  font: 500 calc(15px * var(--ts))/1.45 var(--font-body);
 }
 .coachRow {
   display: flex;
@@ -38,7 +38,7 @@
   margin-top: 6px;
 }
 #coachStep {
-  font: 700 10.5px/1 var(--font-body);
+  font: 700 calc(11px * var(--ts))/1 var(--font-body);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #8a6a1e;
@@ -47,7 +47,7 @@
   background: none;
   border: 0;
   padding: 6px 2px;
-  font: 600 13px/1 var(--font-body);
+  font: 600 calc(13px * var(--ts))/1 var(--font-body);
   color: #3e5a61;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -58,7 +58,7 @@
     top: calc(206px + var(--so));
   }
   #coachText {
-    font-size: 14px;
+    font-size: calc(14px * var(--ts));
   }
 }
 @media (orientation: landscape) and (max-height: 520px) {

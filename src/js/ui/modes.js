@@ -52,7 +52,9 @@ function modeButtons(box, onPick, skip) {
         ic.className = 'mIcon';
         ic.innerHTML = MODEICON[m] || '';
         i.textContent =
-          MODES[m].info + (m === 'daily' && stats.dailyDate === today() ? ` · Heute ${stats.dailyBest}` : bst ? ` · Bestwert ${bst}` : '');
+          m === 'daily'
+            ? `Heute: ${dailyRule(todayNumber()).label}` + (stats.dailyDate === today() ? ` · gespielt mit ${stats.dailyBest} Punkten` : '')
+            : MODES[m].info + (bst ? ` · Bestwert ${bst}` : '');
         b.title = MODES[m].info;
         b.append(ic, l, i);
         b.addEventListener('click', () => onPick(m, l));

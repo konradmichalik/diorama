@@ -92,7 +92,8 @@ function shade(hex, rand, spread) {
 }
 const WHITEC = col('#ffffff');
 /* ---------- Ereignisse: Spielteile melden, was geschehen ist, andere hören zu ---------- */
-// 'newGame' vor dem Aufbau einer Insel, 'placed' nach jedem gelegten Feld mit dem Stand davor
+// 'newGame' vor dem Aufbau einer Insel, 'placed' nach jedem gelegten Feld mit dem Stand davor,
+// 'finished' am Ende einer Insel, bevor der Fortschritt gespeichert wird
 const listeners = {};
 const on = (name, fn) => (listeners[name] = listeners[name] || []).push(fn);
 const emit = (name, detail) => {
@@ -3850,9 +3851,9 @@ const MODES = {
     medals: [750, 550, 350]
   },
   daily: {
-    need: 2,
+    need: 1,
     name: 'Insel des Tages',
-    info: 'Für alle dieselben Kacheln und Aufträge',
+    info: 'Für alle dieselben Kacheln und Aufträge, jeden Tag mit einer anderen Sonderregel',
     deck: 26,
     quests: 3,
     bonus: true,
@@ -3942,6 +3943,7 @@ const settings = {
   tilt: false,
   quality: 'auto',
   cap30: false,
+  big: false,
   fps: false,
   autoLevel: -1
 };
@@ -4002,6 +4004,46 @@ function next(st) {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
+/* ---------- Sonderregel der laufenden Insel: Etappen der Reise und die Insel des Tages spielen in fester Jahreszeit oder bei Nacht und bevorzugen eine Landschaft ---------- */
+const DAILY_SKIES = ['spring', 'summer', 'autumn', 'winter', 'night', null];
+const DAILY_MORE = ['wald', 'feld', 'wasser', 'wiese', 'dorf', 'berg', null, null];
+const MORE_NAMES = {
+  wald: 'mehr Wald',
+  feld: 'mehr Felder',
+  wasser: 'mehr Wasser',
+  wiese: 'mehr Wiesen',
+  dorf: 'mehr Dörfer',
+  berg: 'mehr Berge'
+};
+const dailyRules = new Map();
+// Die Regel des Tages folgt allein aus dem Datum, damit sie für alle gleich ist
+function dailyRule(day) {
+  if (dailyRules.has(day)) return dailyRules.get(day);
+  const h = Math.imul(day ^ 0x5bd1e995, 2654435761) >>> 0,
+    sky = DAILY_SKIES[h % DAILY_SKIES.length],
+    more = DAILY_MORE[(h >>> 8) % DAILY_MORE.length],
+    S = sky && sky !== 'night' ? SEASONS.find(x => x.key === sky) : null,
+    parts = [sky === 'night' ? 'Nacht' : S ? `${S.name}: ${S.note}` : '', more ? MORE_NAMES[more] : ''].filter(Boolean),
+    rule = {
+      season: S ? sky : null,
+      night: sky === 'night',
+      more,
+      short:
+        [sky === 'night' ? '☾ Nacht' : S ? `${S.glyph} ${S.name}` : '', more ? MORE_NAMES[more] : ''].filter(Boolean).join(' · ') ||
+        'ohne Sonderregel',
+      label: parts.join(' · ') || 'ohne Sonderregel'
+    };
+  dailyRules.set(day, rule);
+  return rule;
+}
+const todayNumber = () => parseInt(today().replace(/-/g, ''), 10);
+function gameRule() {
+  if (mode === 'camp' && camp) {
+    const st = STAGES[camp.type][camp.i];
+    return { season: st.season || null, night: !!st.night, more: camp.type };
+  }
+  return mode === 'daily' ? dailyRule(runBase) : null;
+}
 /* ---------- Kachelbeutel: gemischte Ziehung ohne lange Serien ---------- */
 /* Kacheln kommen aus einem gemischten Beutel statt aus reinem Würfeln: in je 12 Kacheln steckt jede Landschaft, und nie liegt dreimal dieselbe hintereinander */
 const BAGMIX = ['wald', 'wald', 'wald', 'feld', 'feld', 'wasser', 'wasser', 'wiese', 'wiese', 'dorf', 'dorf', 'berg'];
@@ -4011,7 +4053,8 @@ let bag = [],
 function freshBag() {
   const b = BAGMIX.slice();
   if (desertGame) b.push('wueste');
-  if (mode === 'camp' && camp) for (let k = 0; k < 5; k++) b.push(camp.type);
+  const more = (gameRule() || {}).more;
+  if (more) for (let k = 0; k < 5; k++) b.push(more);
   for (let i = b.length - 1; i > 0; i--) {
     const j = Math.floor(next(tileSt) * (i + 1)),
       t = b[i];
@@ -4146,7 +4189,7 @@ function variantFor(q, r, type, opt, seed, all) {
       cnt: { wald: 0, wiese: 0, feld: 0, dorf: 0, berg: 0, wasser: 0, wueste: 0 },
       kinds: near.size,
       season: S ? S.key : '',
-      night: nightK > 0.55
+      night: !!(gameRule() || {}).night || nightK > 0.55
     };
   for (const n of ns) {
     info.has[n.type] = true;
@@ -4307,9 +4350,7 @@ const SEASONS = [
 const seasonAt = n =>
   mode === 'seasons'
     ? SEASONS[Math.floor(Math.max(0, n) / SLEN) % 4]
-    : mode === 'camp' && camp && STAGES[camp.type][camp.i].season
-      ? SEASONS.find(S => S.key === STAGES[camp.type][camp.i].season)
-      : null;
+    : (rule => (rule && rule.season ? SEASONS.find(S => S.key === rule.season) : null))(gameRule());
 /* Das Aussehen der Jahreszeit: Schnee, Laub und Blüten malt das Material (siehe addSeason), der Wechsel läuft als Welle über die Insel; Wasser und Flocken blenden weich über */
 const LOOK0 = { water: [0.247, 0.627, 0.808], rough: 0.24, snow: 0, leaves: 0 };
 /* Wasser: etwas rauer und mit flacheren Wellen, sonst zerfällt der Glanz von Mond und Sonne aus der Nähe in ein Raster heller Punkte */
@@ -4642,8 +4683,7 @@ function newGame(m, fixedBase) {
   mode = MODES[m] ? m : 'free';
   zenDay = 0;
   zenType = 'wald';
-  const base =
-    fixedBase !== undefined ? fixedBase : mode === 'daily' ? parseInt(today().replace(/-/g, ''), 10) : Math.floor(Math.random() * 2 ** 31);
+  const base = fixedBase !== undefined ? fixedBase : mode === 'daily' ? todayNumber() : Math.floor(Math.random() * 2 ** 31);
   runBase = base;
   shared = fixedBase !== undefined;
   tileSt.s = Math.imul(base, 2654435761) | 0;
@@ -4669,8 +4709,8 @@ function newGame(m, fixedBase) {
   if (mode === 'camp' && camp) {
     addTile(-1, 0, newItem(camp.type));
     addTile(-1, 1, newItem(camp.type));
-    if (STAGES[camp.type][camp.i].night) dayMax = uDay = ZEN_U[3];
   }
+  if ((gameRule() || {}).night) dayMax = uDay = ZEN_U[3];
   for (let k = 0; k < cfg().quests; k++) quests.push(genQuest());
   fill();
   refreshFrontier();
@@ -4897,6 +4937,7 @@ function finish() {
       stats.lastDaily = t;
     }
   }
+  emit('finished', { record });
   saveStats();
   renderEnd(record, true, tripFrom);
   setTimeout(keepIsland, 1200); // erst wenn die letzte Kachel liegt und die Markierungen weg sind
@@ -5490,7 +5531,9 @@ function modeButtons(box, onPick, skip) {
         ic.className = 'mIcon';
         ic.innerHTML = MODEICON[m] || '';
         i.textContent =
-          MODES[m].info + (m === 'daily' && stats.dailyDate === today() ? ` · Heute ${stats.dailyBest}` : bst ? ` · Bestwert ${bst}` : '');
+          m === 'daily'
+            ? `Heute: ${dailyRule(todayNumber()).label}` + (stats.dailyDate === today() ? ` · gespielt mit ${stats.dailyBest} Punkten` : '')
+            : MODES[m].info + (bst ? ` · Bestwert ${bst}` : '');
         b.title = MODES[m].info;
         b.append(ic, l, i);
         b.addEventListener('click', () => onPick(m, l));
@@ -5666,37 +5709,37 @@ const STAGES = {
   wald: [
     { season: 'spring', goal: ['area', 'wald', 7] },
     { season: 'autumn', goal: ['score', '', 420] },
-    { night: true, goal: ['turns', '', 3] }
+    { night: true, goal: ['find', 'Glühwürmchenhain', 10] }
   ],
   wiese: [
     { season: 'summer', goal: ['count', 'wiese', 11] },
     { season: 'winter', goal: ['score', '', 400] },
-    { season: 'spring', goal: ['turns', '', 3] }
+    { season: 'spring', goal: ['lands', '', 3] }
   ],
   feld: [
     { season: 'summer', goal: ['area', 'feld', 7] },
     { season: 'spring', goal: ['score', '', 420] },
-    { season: 'autumn', goal: ['turns', '', 4] }
+    { season: 'autumn', goal: ['move', '', 70] }
   ],
   dorf: [
     { season: 'spring', goal: ['count', 'dorf', 10] },
     { season: 'summer', goal: ['score', '', 420] },
-    { night: true, goal: ['turns', '', 2] }
+    { night: true, goal: ['find', 'Laternenfest', 7] }
   ],
   berg: [
     { season: 'winter', goal: ['area', 'berg', 5] },
     { season: 'summer', goal: ['score', '', 420] },
-    { night: true, goal: ['turns', '', 4] }
+    { night: true, goal: ['quests', '', 4] }
   ],
   wasser: [
     { season: 'summer', goal: ['area', 'wasser', 7] },
     { season: 'autumn', goal: ['score', '', 450] },
-    { season: 'winter', goal: ['turns', '', 3] }
+    { season: 'winter', goal: ['find', 'Eisfischer', 3] }
   ],
   wueste: [
     { season: 'summer', goal: ['area', 'wueste', 5] },
     { season: 'spring', goal: ['score', '', 420] },
-    { night: true, goal: ['turns', '', 2] }
+    { night: true, goal: ['find', 'Oase', 3] }
   ]
 };
 MODES.camp = {
@@ -5708,9 +5751,24 @@ MODES.camp = {
   hidden: true,
   hint: 'Eine Etappe der Reise: Die Kacheln dieses Reiseziels kommen häufiger. Erreichst du das Ziel oben links, ist die Etappe geschafft, auch wenn die Insel noch nicht fertig ist.'
 };
+/* ---------- MILESTONES: Ziele über alle Inseln hinweg, je drei Stufen ---------- */
+// `have` liest den Stand aus dem gespeicherten Fortschritt; `unit` beschreibt, was gezählt wird
+const MILESTONES = [
+  { id: 'isles', name: 'Inselbauer', unit: 'Inseln vollendet', steps: [5, 25, 100], have: () => stats.games || 0 },
+  { id: 'tiles', name: 'Kachelleger', unit: 'Kacheln gelegt', steps: [100, 500, 2000], have: () => (stats.ms && stats.ms.tiles) || 0 },
+  { id: 'quests', name: 'Auftragsbuch', unit: 'Aufträge erfüllt', steps: [20, 100, 400], have: () => stats.quests || 0 },
+  { id: 'finds', name: 'Entdecker', unit: 'Entdeckungen gemacht', steps: [10, 25, 43], have: () => foundCount() },
+  { id: 'stages', name: 'Weltreisender', unit: 'Etappen geschafft', steps: [3, 12, 21], have: () => stagesDone() },
+  { id: 'best', name: 'Punktejäger', unit: 'Punkte auf einer Insel', steps: [500, 750, 1000], have: () => stats.best || 0 },
+  { id: 'move', name: 'Großer Wurf', unit: 'Punkte in einem Zug', steps: [30, 45, 60], have: () => (stats.ms && stats.ms.move) || 0 },
+  { id: 'area', name: 'Weites Land', unit: 'Kacheln im größten Gebiet', steps: [8, 12, 16], have: () => (stats.ms && stats.ms.area) || 0 },
+  { id: 'daily', name: 'Tagesgast', unit: 'Inseln des Tages gespielt', steps: [3, 10, 30], have: () => (stats.ms && stats.ms.daily) || 0 },
+  { id: 'streak', name: 'Treue Seele', unit: 'Tage in Folge', steps: [3, 7, 14], have: () => (stats.ms && stats.ms.streak) || 0 }
+];
 /* ---------- Die Reise im Spiel: Etappen starten, Ziele prüfen, Entdeckungen freischalten ---------- */
 let camp = null,
-  campHit = false;
+  campHit = false,
+  campMove = 0; // bester einzelner Zug dieser Etappe
 function campDone(t, i) {
   return !!(stats.camp && stats.camp[t] && stats.camp[t][i]);
 }
@@ -5723,24 +5781,34 @@ function can(R) {
 } // die ersten sechs Verwandlungen gibt es immer, alles Weitere öffnet die Reise
 const stageNow = () => (camp ? STAGES[camp.type][camp.i] : null);
 const destOf = t => DEST.find(d => d.type === t);
-function goalText(g) {
-  const N = g[1] ? TYPES[g[1]].name : '';
-  return g[0] === 'area'
-    ? `${N}-Gebiet mit ${g[2]}`
-    : g[0] === 'count'
-      ? `${g[2]}× ${N} auf der Insel`
-      : g[0] === 'score'
-        ? `${g[2]} Punkte`
-        : `${g[2]} Aufträge erfüllen`;
-}
-function goalHave(g) {
-  return g[0] === 'area'
-    ? largest(g[1])
-    : g[0] === 'count'
-      ? tiles.filter(t => t.type === g[1]).length
-      : g[0] === 'score'
-        ? score
-        : questsDone;
+// Zielarten einer Etappe: [Art, Landschaft oder Entdeckung, Menge]
+const GOALS = {
+  area: { text: g => `${TYPES[g[1]].name}-Gebiet mit ${g[2]}`, have: g => largest(g[1]) },
+  count: { text: g => `${g[2]}× ${TYPES[g[1]].name} auf der Insel`, have: g => tiles.filter(t => t.type === g[1]).length },
+  score: { text: g => `${g[2]} Punkte`, have: () => score },
+  quests: { text: g => `${g[2]} Aufträge erfüllen`, have: () => questsDone },
+  // eine bestimmte Entdeckung mehrfach auf der Insel
+  find: { text: g => `${g[2]}× ${g[1]}`, have: g => tiles.filter(t => (RBY[t.type + t.v] || {}).name === g[1]).length },
+  // ein einzelner Zug mit vielen Punkten
+  move: { text: g => `Ein Zug mit ${g[2]} Punkten`, have: () => campMove },
+  // mehrere Landschaften, jede mit einem zusammenhängenden Gebiet ab vier Kacheln
+  lands: { text: g => `${g[2]} Landschaften mit Gebiet ab 4`, have: () => typesNow().filter(t => largest(t) >= 4).length }
+};
+const goalText = g => GOALS[g[0]].text(g);
+const goalHave = g => GOALS[g[0]].have(g);
+// Erklärung zum Ziel der Etappe: was zählt, wie weit man ist und wie es gelingt
+function goalHelp(g) {
+  const R = g[0] === 'find' ? REACTIONS.find(x => x.name === g[1]) : null,
+    how = {
+      area: 'Ein Gebiet sind gleiche Kacheln, die sich berühren.',
+      count: 'Es zählt jede Kachel dieser Landschaft, egal wo sie liegt.',
+      score: 'Passende Nachbarn, Entdeckungen und erfüllte Aufträge bringen Punkte.',
+      quests: 'Felder mit ★ erfüllen einen der Aufträge oben.',
+      find: R ? `Dazu braucht es: ${R.how || `${TYPES[R.type].name} neben ${TYPES[R.near].name}`}.` : '',
+      move: 'Es zählt alles, was ein einzelner Zug bringt: Nachbarn, Entdeckungen und Aufträge zusammen.',
+      lands: 'Ein Gebiet sind gleiche Kacheln, die sich berühren. Gebraucht werden mehrere Landschaften mit je einem solchen Gebiet.'
+    }[g[0]];
+  return `Ziel: ${goalText(g)}. Stand: ${Math.min(goalHave(g), g[2])} von ${g[2]}. ${how}`;
 }
 const stageSky = st => (st.night ? ['☾', 'Nacht'] : (S => [S.glyph, S.name])(SEASONS.find(S => S.key === st.season)));
 function startStage(type, i) {
@@ -5785,6 +5853,7 @@ on('placed', ({ q, r, before }) => {
     }
   }
   if (mode !== 'camp' || !camp) return;
+  campMove = Math.max(campMove, score - before.score);
   if (placed === 3)
     tipOnce(
       'swap',
@@ -5811,6 +5880,9 @@ on('placed', ({ q, r, before }) => {
     celebrate('Etappe geschafft', won, 900, MODES.camp.name, '★');
   }
   hud();
+});
+on('newGame', () => {
+  campMove = 0;
 });
 /* ---------- Diorama teilen: Bild aus der laufenden Szene, Link und QR-Code ---------- */
 const GAME_URL = 'https://konradmichalik.github.io/diorama/',
@@ -6041,6 +6113,82 @@ $('shareClose').addEventListener('click', () => {
 });
 $('openShare').addEventListener('click', openShare);
 $('introShare').addEventListener('click', openShare);
+/* ---------- Meilensteine: zählen über alle Inseln mit und melden jede neu erreichte Stufe ---------- */
+const mileTier = M => M.steps.filter(n => M.have() >= n).length;
+const mileTiers = () => Object.fromEntries(MILESTONES.map(M => [M.id, mileTier(M)]));
+const TIER_NAMES = ['', 'Bronze', 'Silber', 'Gold'];
+function mileStats() {
+  if (!stats.ms || typeof stats.ms !== 'object') stats.ms = {};
+  return stats.ms;
+}
+// merkt sich die zuletzt gesehenen Stufen und feiert, was seither dazugekommen ist
+let mileSeen = null;
+on('newGame', () => {
+  mileSeen = mileTiers();
+});
+function mileCheck(delay) {
+  if (!mileSeen) mileSeen = mileTiers();
+  let k = 0;
+  for (const M of MILESTONES) {
+    const now = mileTier(M);
+    if (now <= (mileSeen[M.id] || 0)) continue;
+    mileSeen[M.id] = now;
+    celebrate(M.name, `${TIER_NAMES[now]} · ${M.steps[now - 1]} ${M.unit}`, delay + 700 * k++, 'Meilenstein', '✦');
+  }
+}
+on('placed', ({ before }) => {
+  if (demo || tutGame) return;
+  const ms = mileStats();
+  ms.tiles = (ms.tiles || 0) + 1;
+  ms.move = Math.max(ms.move || 0, score - before.score);
+  mileCheck(900);
+});
+on('finished', () => {
+  if (tutGame) return;
+  const ms = mileStats();
+  ms.area = Math.max(ms.area || 0, ...ORDER.map(t => largest(t)), desertGame ? largest('wueste') : 0);
+  if (mode === 'daily') ms.daily = (ms.daily || 0) + 1;
+  ms.streak = Math.max(ms.streak || 0, stats.streak || 0);
+  mileCheck(2600);
+});
+function openMiles() {
+  menu.hidden = true;
+  const done = MILESTONES.reduce((n, M) => n + mileTier(M), 0);
+  $('milesLead').textContent = `${done} von ${MILESTONES.length * 3} Stufen erreicht. Gezählt wird über alle Inseln hinweg.`;
+  $('milesList').replaceChildren(
+    ...MILESTONES.map(M => {
+      const row = document.createElement('div'),
+        head = document.createElement('div'),
+        name = document.createElement('b'),
+        pips = document.createElement('span'),
+        bar = document.createElement('div'),
+        fill = document.createElement('i'),
+        note = document.createElement('small'),
+        have = M.have(),
+        tier = mileTier(M),
+        goal = M.steps[Math.min(tier, 2)];
+      row.className = 'mile' + (tier === 3 ? ' full' : '');
+      head.className = 'mileHead';
+      name.textContent = M.name;
+      pips.className = 'milePips';
+      pips.textContent = '✦'.repeat(tier) + '✧'.repeat(3 - tier);
+      pips.setAttribute('aria-label', tier ? `Stufe ${TIER_NAMES[tier]}` : 'noch keine Stufe');
+      bar.className = 'mileBar';
+      fill.style.width = Math.min(100, (have / goal) * 100) + '%';
+      note.textContent = tier === 3 ? `${have} ${M.unit} · alle Stufen erreicht` : `${Math.min(have, goal)} von ${goal} ${M.unit}`;
+      bar.append(fill);
+      head.append(name, pips);
+      row.append(head, bar, note);
+      return row;
+    })
+  );
+  $('milesBox').hidden = false;
+  $('milesClose').focus();
+}
+$('openMiles').addEventListener('click', openMiles);
+$('milesClose').addEventListener('click', () => {
+  $('milesBox').hidden = true;
+});
 /* ---------- Anzeigen oben und der Ergebnisschirm ---------- */
 function renderEnd(record, animate, tripFrom) {
   const ms = (cfg().medals || []).map((v, i) => [MEDAL_NAMES[i], v]),
@@ -6207,16 +6355,26 @@ function hud() {
       ? (st => `${stageSky(st)[0]} ${goalText(st.goal)} · ${campHit ? '✓' : Math.min(goalHave(st.goal), st.goal[2]) + '/' + st.goal[2]}`)(
           stageNow()
         )
-      : S
-        ? `${S.glyph} ${S.name} · ${TYPES[S.type].name} ×2 · noch ${SLEN - (placed % SLEN)}`
-        : cfg().name;
+      : mode === 'daily'
+        ? `Insel des Tages · ${dailyRule(runBase).short}`
+        : S
+          ? `${S.glyph} ${S.name} · ${TYPES[S.type].name} ×2 · noch ${SLEN - (placed % SLEN)}`
+          : cfg().name;
+  const rule = gameRule();
   tag.addEventListener('click', () =>
     showInfo(
       cfg().name,
-      cfg().hint || cfg().info + '. ' + HINT,
-      S
-        ? `Jetzt ist ${S.name}: ${S.note}. Noch ${SLEN - (placed % SLEN)} ${SLEN - (placed % SLEN) === 1 ? 'Kachel' : 'Kacheln'} bis zur nächsten Jahreszeit.`
-        : '',
+      mode === 'camp' && camp ? goalHelp(stageNow().goal) : cfg().hint || cfg().info + '. ' + HINT,
+      rule
+        ? [
+            rule.night ? 'Diese Insel spielt bei Nacht.' : S ? `Hier ist ${S.name}: ${S.note}.` : '',
+            rule.more ? `${TYPES[rule.more].name} kommt häufiger.` : ''
+          ]
+            .filter(Boolean)
+            .join(' ')
+        : S
+          ? `Jetzt ist ${S.name}: ${S.note}. Noch ${SLEN - (placed % SLEN)} ${SLEN - (placed % SLEN) === 1 ? 'Kachel' : 'Kacheln'} bis zur nächsten Jahreszeit.`
+          : '',
       shared ? 'Diese Insel wurde über einen Code gestartet: gleiche Kacheln, gleiche Aufträge.' : ''
     )
   );
@@ -6283,6 +6441,12 @@ function hud() {
 function startIntro() {
   $('introJournal').textContent = 'Reisekarte';
   $('introNext').textContent = nextText();
+  // Grund zum Wiederkommen: die Insel des Tages mit ihrer Regel, ob sie heute schon gespielt ist und die Serie
+  $('introDaily').hidden = !modeOpen('daily');
+  $('introDaily').textContent =
+    `Insel des Tages · ${dailyRule(todayNumber()).short} · ` +
+    (stats.dailyDate === today() ? `heute ${stats.dailyBest} Punkte` : 'heute noch offen') +
+    (stats.streak > 1 && (stats.lastDaily === today() || stats.lastDaily === dayBefore(today())) ? ` · Serie ${stats.streak} Tage` : '');
   $('introModesBtn').textContent = Object.keys(MODES).filter(modeOpen).length > 1 ? 'Freie Insel und mehr' : 'Freie Insel';
   demo = true;
   document.body.classList.add('intro-on');
@@ -6309,6 +6473,7 @@ function endIntro(m) {
   newGame(m);
   startMusic();
 }
+$('introDaily').addEventListener('click', () => endIntro('daily'));
 /* ---------- Ton: alles wird im Browser erzeugt, es gibt keine Audiodateien ---------- */
 let ac = null,
   sfxBus = null,
@@ -6639,7 +6804,14 @@ canvas.addEventListener('keydown', ev => {
     return;
   } else return;
   ev.preventDefault();
-  $('say').textContent = `Feld ${kb + 1} von ${cells.length}, ${cells[kb].g} Punkte.`;
+  const around = [
+    ...new Set(
+      neighbours(cells[kb].q, cells[kb].r)
+        .filter(Boolean)
+        .map(t => TYPES[t.type].name)
+    )
+  ];
+  $('say').textContent = `Feld ${kb + 1} von ${cells.length}, ${cells[kb].g} Punkte, neben ${around.join(', ') || 'nichts'}.`;
 });
 addEventListener('keydown', ev => {
   if (ev.key === 'Escape') {
@@ -6665,6 +6837,7 @@ function menuInfo() {
   $('journeyLbl').textContent = journeyLabel();
   $('openPhoto').hidden = !stats.games || demo;
   $('openGallery').hidden = !(Array.isArray(stats.gallery) && stats.gallery.length);
+  $('openMiles').hidden = !stats.games;
   $('menuModes').querySelector('span').textContent =
     Object.keys(MODES).filter(modeOpen).length > 1 ? 'Freie Insel und mehr' : 'Freie Insel';
   $('codeNow').textContent = islandCode();
@@ -6785,6 +6958,7 @@ for (const [id, k] of [
   ['setSound', 'sound'],
   ['setMusic', 'music'],
   ['setNumbers', 'numbers'],
+  ['setBig', 'big'],
   ['setSpin', 'spin'],
   ['setBlur', 'tilt'],
   ['setCap', 'cap30'],
@@ -6824,6 +6998,109 @@ $('resetStats').addEventListener('click', ev => {
   } catch (e) {}
   resetArmed = 0;
   b.textContent = 'Gelöscht';
+});
+/* ---------- Spielstand sichern: der Fortschritt liegt nur im Browser, also lässt er sich als Datei mitnehmen ---------- */
+const BACKUP_KEYS = ['diorama-stats', 'diorama-settings'];
+const saveNote = text => {
+  $('saveNote').textContent = text;
+};
+// Der Browser darf lokale Daten sonst nach einiger Zeit verwerfen; gefragt wird erst, wenn es etwas zu verlieren gibt.
+async function keepStorage() {
+  try {
+    if (!navigator.storage || !navigator.storage.persist) return false;
+    return (await navigator.storage.persisted()) || (await navigator.storage.persist());
+  } catch (e) {
+    return false;
+  }
+}
+async function storageNote() {
+  const safe = await keepStorage();
+  const home = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  saveNote(
+    safe || home
+      ? 'Reise, Entdeckungen und Inseln liegen in diesem Browser. Eine Datei schützt sie beim Gerätewechsel.'
+      : 'Reise, Entdeckungen und Inseln liegen nur in diesem Browser und können nach längerer Pause verloren gehen. Sichere sie als Datei oder leg das Spiel auf den Home-Bildschirm.'
+  );
+}
+function backupData() {
+  const data = { app: 'diorama', format: 1, saved: new Date().toISOString(), store: {} };
+  for (const k of BACKUP_KEYS) {
+    try {
+      const v = localStorage.getItem(k);
+      if (v) data.store[k] = JSON.parse(v);
+    } catch (e) {}
+  }
+  return data;
+}
+function readBackup(text) {
+  let data = null;
+  try {
+    data = JSON.parse(text);
+  } catch (e) {}
+  const s = data && data.app === 'diorama' && data.store && data.store['diorama-stats'];
+  return s && typeof s === 'object' && !Array.isArray(s) ? data : null;
+}
+$('saveOut').addEventListener('click', async () => {
+  const name = `diorama-spielstand-${today()}.json`;
+  const blob = new Blob([JSON.stringify(backupData())], { type: 'application/json' });
+  try {
+    const file = new File([blob], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Diorama Spielstand' });
+      saveNote('Spielstand geteilt. Leg die Datei an einem sicheren Ort ab.');
+      return;
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  saveNote(`Gesichert als ${name}.`);
+});
+let pendingBackup = null;
+$('saveIn').addEventListener('click', () => {
+  if (pendingBackup) {
+    // zweiter Tipp: der gelesene Stand ersetzt den jetzigen
+    try {
+      for (const k of BACKUP_KEYS) if (pendingBackup.store[k]) localStorage.setItem(k, JSON.stringify(pendingBackup.store[k]));
+      localStorage.removeItem('diorama-resume');
+    } catch (e) {
+      saveNote('Der Spielstand ließ sich nicht speichern.');
+      return;
+    }
+    location.reload();
+    return;
+  }
+  $('saveFile').click();
+});
+$('saveFile').addEventListener('change', async ev => {
+  const file = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  if (!file) return;
+  const data = readBackup(await file.text());
+  if (!data) {
+    saveNote('Das ist keine Diorama-Sicherung.');
+    return;
+  }
+  const s = data.store['diorama-stats'];
+  pendingBackup = data;
+  $('saveIn').textContent = 'Jetzt ersetzen';
+  saveNote(
+    `Gefunden: ${Object.keys(s.found || {}).length} Entdeckungen, ${s.games || 0} Inseln, gesichert am ${String(data.saved || '').slice(0, 10)}. Der jetzige Spielstand wird ersetzt.`
+  );
+  setTimeout(() => {
+    pendingBackup = null;
+    $('saveIn').textContent = 'Wiederherstellen';
+  }, 8000);
+});
+$('openSettings').addEventListener('click', storageNote);
+$('introSettings').addEventListener('click', storageNote);
+// nach der ersten fertigen Insel gibt es etwas zu verlieren
+on('finished', () => {
+  keepStorage();
 });
 /* ---------- Debug-Panel: misst jedes Bild, zeigt den Verlauf und führt ein Protokoll zum Kopieren ---------- */
 const DN = 180;
@@ -7177,6 +7454,7 @@ function applySettings() {
   } else stopMusic();
   document.body.classList.toggle('no-numbers', !settings.numbers);
   document.body.classList.toggle('tilt', !!settings.tilt);
+  document.body.classList.toggle('big', !!settings.big);
   if (!demo && !over) controls.autoRotate = settings.spin && !RM;
   if (settings.quality !== appliedQuality) {
     // nur wenn die Grafikstufe selbst gewählt wurde, nicht bei jedem anderen Schalter
@@ -7193,6 +7471,7 @@ function applySettings() {
     ['setSound', 'sound'],
     ['setMusic', 'music'],
     ['setNumbers', 'numbers'],
+    ['setBig', 'big'],
     ['setSpin', 'spin'],
     ['setBlur', 'tilt'],
     ['setCap', 'cap30'],
@@ -7271,6 +7550,19 @@ let T = 0,
   lastSel = null,
   fc2 = 0;
 const soft = { x: 0, z: 0, r: 1.6 };
+let woke = true,
+  lastActive = 0;
+for (const type of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'])
+  addEventListener(
+    type,
+    () => {
+      woke = true;
+    },
+    { passive: true, capture: true }
+  );
+on('placed', () => {
+  woke = true;
+});
 function frame() {
   const f0 = performance.now(),
     raw = clock.getDelta(),
@@ -7297,15 +7589,15 @@ function frame() {
   flush(MAIN);
 
   /* Tageszeit folgt dem Stapel */
-  if (!over)
+  if (!over) {
+    const rule = gameRule();
     dayMax =
-      mode === 'camp' && camp
-        ? STAGES[camp.type][camp.i].night
-          ? ZEN_U[3]
-          : 0.3
-        : mode === 'seasons'
+      rule && rule.night
+        ? ZEN_U[3]
+        : mode === 'seasons' || (rule && (rule.season || mode === 'camp'))
           ? 0.3
           : Math.max(dayMax, 0.06 + 0.84 * (placed / Math.max(1, placed + remaining)));
+  }
   stepLook(dt);
   const target = photo && photoDay !== null ? ZEN_U[photoDay] : over ? 1 : mode === 'zen' ? ZEN_U[zenDay] : dayMax,
     dayMoving = Math.abs(target - uDay) > 0.002;
@@ -7413,7 +7705,14 @@ function frame() {
     fp.needsUpdate = true;
   }
   /* ohne Fokus (etwa in einem Fenster neben dem Chat) reicht jedes zweite Bild */
-  if ((document.hasFocus() || fc2++ & 1) && (!settings.cap30 || now - lastDraw > 0.031)) {
+  /* Akku: ruht das Spiel einige Sekunden, genügen 30 Bilder, nach einer Minute 15; jede Berührung weckt es sofort */
+  if (woke || anims.length || lookBusy) {
+    lastActive = now;
+    woke = false;
+  }
+  const rest = now - lastActive,
+    gap = rest > 60 ? 0.062 : rest > 6 || settings.cap30 ? 0.031 : 0;
+  if ((document.hasFocus() || fc2++ & 1) && now - lastDraw > gap) {
     renderer.render(scene, camera);
     lastDraw = now;
     dbg.calls = renderer.info.render.calls;
@@ -7781,7 +8080,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '69fe16c2';
+const VERSION = '5df0e477';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })),
   queue,
@@ -7803,6 +8102,12 @@ const snap = () => ({
   camp,
   campHit
 });
+// Service Worker nur in der veröffentlichten Fassung: er hält Spiel, Bibliothek und Schriften für den Start ohne Netz vor
+if (VERSION !== 'dev' && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
 let newBuild = '';
 function checkUpdate(manual) {
   const note = $('versionNote');

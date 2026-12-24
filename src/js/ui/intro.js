@@ -2,6 +2,12 @@
 function startIntro() {
   $('introJournal').textContent = 'Reisekarte';
   $('introNext').textContent = nextText();
+  // Grund zum Wiederkommen: die Insel des Tages mit ihrer Regel, ob sie heute schon gespielt ist und die Serie
+  $('introDaily').hidden = !modeOpen('daily');
+  $('introDaily').textContent =
+    `Insel des Tages · ${dailyRule(todayNumber()).short} · ` +
+    (stats.dailyDate === today() ? `heute ${stats.dailyBest} Punkte` : 'heute noch offen') +
+    (stats.streak > 1 && (stats.lastDaily === today() || stats.lastDaily === dayBefore(today())) ? ` · Serie ${stats.streak} Tage` : '');
   $('introModesBtn').textContent = Object.keys(MODES).filter(modeOpen).length > 1 ? 'Freie Insel und mehr' : 'Freie Insel';
   demo = true;
   document.body.classList.add('intro-on');
@@ -28,3 +34,4 @@ function endIntro(m) {
   newGame(m);
   startMusic();
 }
+$('introDaily').addEventListener('click', () => endIntro('daily'));

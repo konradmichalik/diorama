@@ -76,13 +76,16 @@ with sync_playwright() as pw:
     step("Inselseite zeigt drei Etappen und Entdeckungen", page.evaluate("() => document.querySelectorAll('.jrStage').length === 3 && document.querySelectorAll('.jrFind').length > 0"))
     click("jrBack")
     click("jrClose")
-    for opener, box, closer in [("openSettings", "settings", "settingsClose"), ("openShare", "shareBox", "shareClose"), ("menuModes", "modesBox", "mbClose"), ("openGallery", "galleryBox", "galClose")]:
+    dialogs = [("openSettings", "settings", "settingsClose"), ("openShare", "shareBox", "shareClose"), ("menuModes", "modesBox", "mbClose"), ("openGallery", "galleryBox", "galClose"), ("openMiles", "milesBox", "milesClose")]
+    for opener, box, closer in dialogs:
         click("menuBtn")
         click(opener)
         page.wait_for_timeout(700)
         # ohne freigeschaltete Spielarten führt der Menüpunkt direkt auf die freie Insel
         step(f"Dialog {box} öffnet", not hidden(box) or (box == "modesBox" and state()["mode"] == "free"))
         click(closer)
+    step("Meilensteine zählen gelegte Kacheln", page.evaluate("() => (JSON.parse(localStorage.getItem('diorama-stats')).ms || {}).tiles > 0"))
+    step("Einstellungen bieten Sichern und Große Schrift", page.evaluate("() => !!document.getElementById('saveOut') && !!document.getElementById('setBig')"))
     click("menuBtn")
     click("openPhoto")
     page.wait_for_timeout(900)

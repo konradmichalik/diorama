@@ -1,28 +1,28 @@
 .jrKicker {
   margin: 0 0 4px;
-  font: 700 10.5px/1.2 var(--font-body);
+  font: 700 calc(11px * var(--ts))/1.2 var(--font-body);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--sun);
 }
 .settings.journal h2 {
   margin: 0;
-  font: 800 34px/1 var(--font-display);
+  font: 800 calc(34px * var(--ts))/1 var(--font-display);
   color: var(--paper);
 }
 .settings.journal h2 span {
-  font: 500 14px/1 var(--font-body);
+  font: 500 calc(14px * var(--ts))/1 var(--font-body);
   color: #c9d8d6;
   margin-left: 4px;
 }
 #jrCount {
   margin: 6px 0 10px;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   color: #c9d8d6;
 }
 #jrNext {
   margin: 9px 0 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   line-height: 1.4;
   color: #e4eeec;
 }
@@ -37,7 +37,7 @@
 }
 .findPics figcaption {
   margin-top: 5px;
-  font: 600 12px/1.2 var(--font-body);
+  font: 600 calc(12px * var(--ts))/1.2 var(--font-body);
   color: #3e5a61;
 }
 .settings.journal .foot {

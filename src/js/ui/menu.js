@@ -5,6 +5,7 @@ function menuInfo() {
   $('journeyLbl').textContent = journeyLabel();
   $('openPhoto').hidden = !stats.games || demo;
   $('openGallery').hidden = !(Array.isArray(stats.gallery) && stats.gallery.length);
+  $('openMiles').hidden = !stats.games;
   $('menuModes').querySelector('span').textContent =
     Object.keys(MODES).filter(modeOpen).length > 1 ? 'Freie Insel und mehr' : 'Freie Insel';
   $('codeNow').textContent = islandCode();

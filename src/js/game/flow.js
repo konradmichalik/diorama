@@ -36,8 +36,7 @@ function newGame(m, fixedBase) {
   mode = MODES[m] ? m : 'free';
   zenDay = 0;
   zenType = 'wald';
-  const base =
-    fixedBase !== undefined ? fixedBase : mode === 'daily' ? parseInt(today().replace(/-/g, ''), 10) : Math.floor(Math.random() * 2 ** 31);
+  const base = fixedBase !== undefined ? fixedBase : mode === 'daily' ? todayNumber() : Math.floor(Math.random() * 2 ** 31);
   runBase = base;
   shared = fixedBase !== undefined;
   tileSt.s = Math.imul(base, 2654435761) | 0;
@@ -63,8 +62,8 @@ function newGame(m, fixedBase) {
   if (mode === 'camp' && camp) {
     addTile(-1, 0, newItem(camp.type));
     addTile(-1, 1, newItem(camp.type));
-    if (STAGES[camp.type][camp.i].night) dayMax = uDay = ZEN_U[3];
   }
+  if ((gameRule() || {}).night) dayMax = uDay = ZEN_U[3];
   for (let k = 0; k < cfg().quests; k++) quests.push(genQuest());
   fill();
   refreshFrontier();
@@ -291,6 +290,7 @@ function finish() {
       stats.lastDaily = t;
     }
   }
+  emit('finished', { record });
   saveStats();
   renderEnd(record, true, tripFrom);
   setTimeout(keepIsland, 1200); // erst wenn die letzte Kachel liegt und die Markierungen weg sind

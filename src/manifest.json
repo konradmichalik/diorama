@@ -24,7 +24,8 @@
     "css/21-journey-map.css",
     "css/22-share.css",
     "css/23-landscape-phone.css",
-    "css/24-tutorial.css"
+    "css/24-tutorial.css",
+    "css/25-additions.css"
   ],
   "js": [
     "js/core/setup.js",
@@ -53,6 +54,7 @@
     "js/scene/thumbnails.js",
     "js/data/types-modes.js",
     "js/game/state.js",
+    "js/game/rule.js",
     "js/game/bag.js",
     "js/game/quests.js",
     "js/game/discoveries.js",
@@ -69,8 +71,10 @@
     "js/ui/modes.js",
     "js/ui/tutorial.js",
     "js/data/journey.js",
+    "js/data/milestones.js",
     "js/journey/campaign.js",
     "js/ui/share.js",
+    "js/journey/milestones.js",
     "js/ui/hud.js",
     "js/ui/intro.js",
     "js/audio/sound.js",
@@ -78,6 +82,7 @@
     "js/ui/menu.js",
     "js/ui/controls.js",
     "js/ui/settings.js",
+    "js/ui/backup.js",
     "js/dev/debug-panel.js",
     "js/scene/quality.js",
     "js/core/viewport.js",

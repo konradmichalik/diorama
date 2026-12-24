@@ -117,6 +117,7 @@ if (tiles.length !== 90 || over) throw new Error('Zen soll 90 Kacheln ohne Ende 
 }
 {
   const val = c => c.g + (c.bonus ? 28 : 0);
+  const hard = [];
   for (const d of DEST)
     for (let i = 0; i < 3; i++) {
       stats.camp = stats.camp || {};
@@ -175,8 +176,9 @@ if (tiles.length !== 90 || over) throw new Error('Zen soll 90 Kacheln ohne Ende 
         res.random
       );
       // jede Etappe muss für einen einfachen, gezielten Spieler regelmäßig erreichbar sein
-      if (parseInt(res.aim) + parseInt(res.greedy) < 8) throw new Error(`Etappe ${d.type} ${i + 1} ist kaum zu schaffen`);
+      if (parseInt(res.aim) + parseInt(res.greedy) < 8) hard.push(`${d.type} ${i + 1}`);
     }
+  if (hard.length) throw new Error('Etappen kaum zu schaffen: ' + hard.join(', '));
   console.log(
     'missing',
     REACTIONS.filter(R => !isFound(R))

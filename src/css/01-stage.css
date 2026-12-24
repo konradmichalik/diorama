@@ -51,7 +51,7 @@
   color: var(--ink);
   border-radius: 999px;
   padding: 2px 9px;
-  font: 700 13px/1.4 var(--font-display);
+  font: 700 calc(13px * var(--ts))/1.4 var(--font-display);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   will-change: transform;
@@ -71,7 +71,7 @@
 .pop {
   position: absolute;
   transform: translate(-50%, -50%);
-  font: 800 28px/1 var(--font-display);
+  font: 800 calc(28px * var(--ts))/1 var(--font-display);
   color: #fff;
   text-shadow:
     0 2px 0 rgba(15, 40, 48, 0.9),
@@ -80,7 +80,7 @@
   animation: rise 1.6s ease-out forwards;
 }
 .pop.big {
-  font-size: 20px;
+  font-size: calc(20px * var(--ts));
   color: var(--sun);
 }
 @keyframes rise {
@@ -107,6 +107,6 @@
   justify-content: center;
   padding: 24px;
   text-align: center;
-  font-size: 17px;
+  font-size: calc(17px * var(--ts));
   line-height: 1.5;
 }

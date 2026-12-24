@@ -21,6 +21,12 @@ const snap = () => ({
   camp,
   campHit
 });
+// Service Worker nur in der veröffentlichten Fassung: er hält Spiel, Bibliothek und Schriften für den Start ohne Netz vor
+if (VERSION !== 'dev' && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
 let newBuild = '';
 function checkUpdate(manual) {
   const note = $('versionNote');

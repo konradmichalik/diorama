@@ -18,9 +18,7 @@ const SEASONS = [
 const seasonAt = n =>
   mode === 'seasons'
     ? SEASONS[Math.floor(Math.max(0, n) / SLEN) % 4]
-    : mode === 'camp' && camp && STAGES[camp.type][camp.i].season
-      ? SEASONS.find(S => S.key === STAGES[camp.type][camp.i].season)
-      : null;
+    : (rule => (rule && rule.season ? SEASONS.find(S => S.key === rule.season) : null))(gameRule());
 /* Das Aussehen der Jahreszeit: Schnee, Laub und Blüten malt das Material (siehe addSeason), der Wechsel läuft als Welle über die Insel; Wasser und Flocken blenden weich über */
 const LOOK0 = { water: [0.247, 0.627, 0.808], rough: 0.24, snow: 0, leaves: 0 };
 /* Wasser: etwas rauer und mit flacheren Wellen, sonst zerfällt der Glanz von Mond und Sonne aus der Nähe in ein Raster heller Punkte */

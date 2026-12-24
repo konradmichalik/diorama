@@ -1,0 +1,65 @@
+/* Spielstand sichern: zwei Knöpfe nebeneinander */
+.opt.col .row2 {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* lange Namen in den Sammelfeldern brechen um, statt überzustehen */
+.jrFind * {
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+/* Startschirm: Zeile zur Insel des Tages */
+.introDaily {
+  display: block;
+  margin: 10px auto 0;
+  font-size: calc(13px * var(--ts));
+  color: #e9c46a;
+}
+/* Meilensteine */
+.milesLead {
+  margin: 0 0 12px;
+  font-size: calc(13.5px * var(--ts));
+  color: rgba(243, 239, 226, 0.75);
+}
+.miles {
+  display: grid;
+  gap: 10px;
+}
+.mile {
+  padding: 10px 12px;
+  border: 1px solid rgba(243, 239, 226, 0.12);
+  border-radius: 12px;
+}
+.mile.full {
+  border-color: rgba(233, 196, 106, 0.5);
+}
+.mileHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font: 700 calc(15px * var(--ts)) / 1.2 var(--font-body);
+}
+.milePips {
+  color: #e9c46a;
+  letter-spacing: 0.12em;
+}
+.mileBar {
+  height: 6px;
+  margin: 8px 0 6px;
+  border-radius: 3px;
+  background: rgba(243, 239, 226, 0.14);
+  overflow: hidden;
+}
+.mileBar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #e9c46a;
+}
+.mile small {
+  font-size: calc(12.5px * var(--ts));
+  color: rgba(243, 239, 226, 0.75);
+}

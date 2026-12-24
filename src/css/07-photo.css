@@ -27,7 +27,7 @@
   }
   #photoBar button {
     padding: 0 11px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ts));
   }
   #photoBar #photoTake {
     padding: 0 14px;
@@ -39,7 +39,7 @@
   border: 1px solid rgba(243, 239, 226, 0.22);
   background: transparent;
   color: #f3efe2;
-  font: 600 14px/1 var(--font-body);
+  font: 600 calc(14px * var(--ts))/1 var(--font-body);
   padding: 0 16px;
   cursor: pointer;
 }
@@ -116,14 +116,14 @@
 #cardNote {
   margin: 0;
   min-height: 1.3em;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   color: #c9d8d6;
   text-align: center;
 }
 /* Galerie im Reisetagebuch */
 #jrIslesEmpty {
   margin: 0 0 10px;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ts));
   font-style: italic;
-  color: #6f7c78;
+  color: #b8c7c6;
 }

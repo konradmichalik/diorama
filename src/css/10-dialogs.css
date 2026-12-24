@@ -26,7 +26,7 @@
   border-radius: 12px;
   padding: 10px 12px;
   font-weight: 600;
-  font-size: 15px;
+  font-size: calc(15px * var(--ts));
   text-align: left;
   min-height: 44px;
 }
@@ -36,12 +36,12 @@
 }
 .menu small {
   font-weight: 400;
-  font-size: 12px;
+  font-size: calc(12px * var(--ts));
   color: var(--ink-soft);
 }
 .menu p {
   margin: 4px 6px;
-  font-size: 12px;
+  font-size: calc(12px * var(--ts));
   line-height: 1.4;
   color: var(--ink-soft);
 }
@@ -60,7 +60,7 @@
   border-radius: 12px;
   padding: 9px 12px;
   font-weight: 600;
-  font-size: 15px;
+  font-size: calc(15px * var(--ts));
   text-align: left;
   min-height: 44px;
 }
@@ -70,7 +70,7 @@
 }
 .modeBtn small {
   font-weight: 400;
-  font-size: 12px;
+  font-size: calc(12px * var(--ts));
   line-height: 1.3;
   color: var(--ink-soft);
 }
@@ -113,7 +113,7 @@
 }
 .settings h2 {
   margin: 0 0 10px;
-  font: 800 24px/1.1 var(--font-display);
+  font: 800 calc(24px * var(--ts))/1.1 var(--font-display);
 }
 .opt {
   display: flex;
@@ -124,13 +124,13 @@
   border-top: 1px solid var(--line);
 }
 .opt span {
-  font-size: 15px;
+  font-size: calc(15px * var(--ts));
   font-weight: 600;
   line-height: 1.3;
 }
 .opt small {
   display: block;
-  font-size: 12px;
+  font-size: calc(12px * var(--ts));
   font-weight: 400;
   color: var(--ink-soft);
 }
@@ -168,7 +168,7 @@
   gap: 8px;
 }
 .opt.col > small {
-  font-size: 12px;
+  font-size: calc(12px * var(--ts));
   line-height: 1.4;
   color: var(--ink-soft);
 }
@@ -194,7 +194,7 @@
   padding: 10px 12px;
   z-index: 6;
   font:
-    12px/1.5 ui-monospace,
+    calc(12px * var(--ts))/1.5 ui-monospace,
     SFMono-Regular,
     Menlo,
     Consolas,
@@ -207,7 +207,7 @@
   margin-bottom: 6px;
 }
 .dbgHead b {
-  font-size: 22px;
+  font-size: calc(22px * var(--ts));
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -252,7 +252,7 @@
   height: 120px;
   margin-top: 8px;
   font:
-    11px/1.4 ui-monospace,
+    calc(11px * var(--ts))/1.4 ui-monospace,
     Menlo,
     monospace;
   background: #0e1a20;
@@ -269,14 +269,14 @@
     bottom: auto;
     top: 150px;
     width: 262px;
-    font-size: 10.5px;
+    font-size: calc(11px * var(--ts));
   }
 }
 .seg button {
   border: 0;
   background: transparent;
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   font-weight: 600;
   min-height: 36px;
 }

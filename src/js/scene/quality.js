@@ -138,6 +138,7 @@ function applySettings() {
   } else stopMusic();
   document.body.classList.toggle('no-numbers', !settings.numbers);
   document.body.classList.toggle('tilt', !!settings.tilt);
+  document.body.classList.toggle('big', !!settings.big);
   if (!demo && !over) controls.autoRotate = settings.spin && !RM;
   if (settings.quality !== appliedQuality) {
     // nur wenn die Grafikstufe selbst gewählt wurde, nicht bei jedem anderen Schalter
@@ -154,6 +155,7 @@ function applySettings() {
     ['setSound', 'sound'],
     ['setMusic', 'music'],
     ['setNumbers', 'numbers'],
+    ['setBig', 'big'],
     ['setSpin', 'spin'],
     ['setBlur', 'tilt'],
     ['setCap', 'cap30'],

@@ -76,6 +76,7 @@
   <button id="openPhoto"><span>Fotomodus</span><small>Die Insel ohne Anzeigen, als Postkarte zum Teilen</small></button>
   <button id="openShare"><span>Diorama weiterempfehlen</span><small>Einladung mit Bild, Link und QR-Code</small></button>
   <button id="openGallery"><span>Meine Inseln</span><small>Bilder deiner vollendeten Inseln</small></button>
+  <button id="openMiles"><span>Meilensteine</span><small>Was du über alle Inseln hinweg erreicht hast</small></button>
   <button id="openTut"><span id="openTutLbl">Ankunft wiederholen</span><small>Die ersten Schritte in einer Minute</small></button>
   <button id="openSettings"><span>Einstellungen</span><small>Musik, Geräusche, Grafik und Hilfen</small></button>
   <div class="codeBox" hidden>
@@ -109,6 +110,12 @@
     <p id="jrMsg" aria-live="polite"></p>
   </div>
   <div class="foot"><button class="btn" id="jrClose">Schließen</button></div>
+</div>
+<div class="settings" id="milesBox" role="dialog" aria-labelledby="milesTitle" hidden>
+  <h2 id="milesTitle">Meilensteine</h2>
+  <p class="milesLead" id="milesLead"></p>
+  <div class="miles" id="milesList"></div>
+  <div class="foot"><button class="btn" id="milesClose">Fertig</button></div>
 </div>
 <div class="settings" id="galleryBox" role="dialog" aria-labelledby="galTitle" hidden>
   <h2 id="galTitle">Meine Inseln</h2>
@@ -163,6 +170,7 @@
   <div class="opt"><span id="lMusic">Musik<small>Ruhige Hintergrundmusik, nachts leiser gestimmt</small></span><button class="sw" id="setMusic" role="switch" aria-checked="true" aria-labelledby="lMusic"></button></div>
   <div class="opt"><span id="lSound">Geräusche<small>Aufsetzen der Kacheln, Punkte und Aufträge</small></span><button class="sw" id="setSound" role="switch" aria-checked="true" aria-labelledby="lSound"></button></div>
   <div class="opt"><span id="lNum">Punkte auf den Feldern<small>Aus ist kniffliger: du rechnest selbst</small></span><button class="sw" id="setNumbers" role="switch" aria-checked="true" aria-labelledby="lNum"></button></div>
+  <div class="opt"><span id="lBig">Große Schrift<small>Alle Texte und Knöpfe etwas größer</small></span><button class="sw" id="setBig" role="switch" aria-checked="false" aria-labelledby="lBig"></button></div>
   <div class="opt"><span id="lSpin">Insel dreht sich<small>Langsame Drehung während der Partie</small></span><button class="sw" id="setSpin" role="switch" aria-checked="false" aria-labelledby="lSpin"></button></div>
   <div class="opt"><span id="lBlur">Miniatur-Unschärfe<small>Weiche Ränder, kostet spürbar Leistung</small></span><button class="sw" id="setBlur" role="switch" aria-checked="false" aria-labelledby="lBlur"></button></div>
   <div class="opt col"><span>Grafikstufe</span>
@@ -171,6 +179,9 @@
   </div>
   <div class="opt"><span id="lCap">Auf 30 Bilder begrenzen<small>Gleichmäßiger und sparsamer, wenn 60 nicht gehalten werden</small></span><button class="sw" id="setCap" role="switch" aria-checked="false" aria-labelledby="lCap"></button></div>
   <div class="opt"><span id="lFps">Debug-Panel<small>Bildrate, Bildzeiten, Zeichenaufrufe und ein Protokoll zum Kopieren (Umschalt + D)</small></span><button class="sw" id="setFps" role="switch" aria-checked="false" aria-labelledby="lFps"></button></div>
+  <div class="opt col"><span>Spielstand<small id="saveNote" aria-live="polite">Reise, Entdeckungen und Inseln liegen nur in diesem Browser.</small></span>
+    <div class="row2"><button class="btn quiet" id="saveOut">Als Datei sichern</button><button class="btn quiet" id="saveIn">Wiederherstellen</button><input type="file" id="saveFile" accept=".json,application/json" hidden></div>
+  </div>
   <div class="opt"><span id="versionNote" aria-live="polite"></span><button class="btn quiet" id="checkUpdate">Nach Aktualisierung suchen</button></div>
   <div class="foot"><button class="btn quiet" id="resetStats">Rekorde löschen</button><button class="btn" id="settingsClose">Fertig</button></div>
 </div>
@@ -227,6 +238,7 @@
     </div>
     <p class="introNext" id="introNext"></p>
     <div class="row second"><button class="btn quiet" id="introModesBtn">Freie Insel</button></div>
+    <button class="textlink introDaily" id="introDaily" hidden></button>
     <div class="introLinks"><button class="textlink" id="introJournal">Reisekarte</button><button class="textlink" id="introShare">Einladen</button><button class="textlink" id="introSettings">Einstellungen</button></div>
   </div>
 </div>

@@ -22,11 +22,28 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Diorama">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Schriften liegen im Repo, damit das Spiel ohne Netz startet (nur in der Fassung für GitHub Pages) */
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url('fonts/figtree-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('fonts/bricolage-grotesque-latin-opsz-normal.woff2') format('woff2');
+}
+</style>
 <style>
 /* Layout: Vollbild-3D-Szene. Die Anzeigen sind Spielteile: Punkte auf einer Sechseck-Marke, der Stapel als Sonnenbogen, Aufträge als Zettel, unten die dunkle Ablage mit der nächsten Kachel. Eine feste Bildwelt, daher bewusst ein Thema. */
 :root {
+  /* Faktor für alle Schriftgrößen; die Einstellung „Große Schrift“ hebt ihn an */
+  --ts: 1;
   color-scheme: light;
   --ink: #14323b;
   --ink-2: #1e4550;
@@ -85,6 +102,10 @@ canvas:focus-visible {
     transition: none !important;
   }
 }
+
+body.big {
+  --ts: 1.15;
+}
 #stage {
   position: absolute;
   inset: 0;
@@ -138,7 +159,7 @@ canvas:focus-visible {
   color: var(--ink);
   border-radius: 999px;
   padding: 2px 9px;
-  font: 700 13px/1.4 var(--font-display);
+  font: 700 calc(13px * var(--ts))/1.4 var(--font-display);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   will-change: transform;
@@ -158,7 +179,7 @@ canvas:focus-visible {
 .pop {
   position: absolute;
   transform: translate(-50%, -50%);
-  font: 800 28px/1 var(--font-display);
+  font: 800 calc(28px * var(--ts))/1 var(--font-display);
   color: #fff;
   text-shadow:
     0 2px 0 rgba(15, 40, 48, 0.9),
@@ -167,7 +188,7 @@ canvas:focus-visible {
   animation: rise 1.6s ease-out forwards;
 }
 .pop.big {
-  font-size: 20px;
+  font-size: calc(20px * var(--ts));
   color: var(--sun);
 }
 @keyframes rise {
@@ -194,7 +215,7 @@ canvas:focus-visible {
   justify-content: center;
   padding: 24px;
   text-align: center;
-  font-size: 17px;
+  font-size: calc(17px * var(--ts));
   line-height: 1.5;
 }
 #loader {
@@ -212,7 +233,7 @@ canvas:focus-visible {
 }
 #loader .wordmark {
   font:
-    600 40px/1 'Bricolage Grotesque',
+    600 calc(40px * var(--ts))/1 'Bricolage Grotesque',
     'Avenir Next',
     'Segoe UI',
     sans-serif;
@@ -221,7 +242,7 @@ canvas:focus-visible {
 #loader p {
   margin-top: 14px;
   letter-spacing: 0.08em;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   opacity: 0.6;
   animation: ldBreath 2.4s ease-in-out infinite;
 }
@@ -336,7 +357,7 @@ canvas:focus-visible {
 }
 #loader p {
   margin: 0;
-  font: 600 15px/1.4 var(--font-body);
+  font: 600 calc(15px * var(--ts))/1.4 var(--font-body);
   letter-spacing: 0.02em;
   opacity: 0.8;
 }
@@ -388,7 +409,7 @@ body:has(#fail:not([hidden])) #loader {
   place-items: center;
   background: var(--sun);
   color: var(--ink);
-  font-size: 24px;
+  font-size: calc(24px * var(--ts));
   clip-path: var(--hex);
   animation: sealSpin 0.8s cubic-bezier(0.2, 0.9, 0.25, 1.2) both;
 }
@@ -399,16 +420,16 @@ body:has(#fail:not([hidden])) #loader {
   line-height: 1.25;
 }
 .cheerText small {
-  font: 700 10px/1.2 var(--font-body);
+  font: 700 calc(11px * var(--ts))/1.2 var(--font-body);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--sun);
 }
 .cheerText b {
-  font: 700 15px/1.25 var(--font-display);
+  font: 700 calc(15px * var(--ts))/1.25 var(--font-display);
 }
 .cheerText span {
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ts));
   color: #d7e4e2;
 }
 .cheer .burst {
@@ -517,7 +538,7 @@ body:has(#fail:not([hidden])) #loader {
   .cheer .seal {
     width: 38px;
     height: 43px;
-    font-size: 20px;
+    font-size: calc(20px * var(--ts));
   }
   .cheer .burst {
     left: 25px;
@@ -540,7 +561,7 @@ body:has(#fail:not([hidden])) #loader {
   clip-path: var(--hex);
   background: linear-gradient(160deg, #ffe58a, #e9b93a);
   color: #7a5a12;
-  font-size: 30px;
+  font-size: calc(30px * var(--ts));
   overflow: hidden;
 }
 .medal.silver {
@@ -571,14 +592,14 @@ body:has(#fail:not([hidden])) #loader {
   line-height: 1;
 }
 .doneNum output {
-  font: 800 44px/1 var(--font-display);
+  font: 800 calc(44px * var(--ts))/1 var(--font-display);
   color: var(--sun);
   font-variant-numeric: tabular-nums;
   display: inline-block;
 }
 .doneNum span {
   margin-top: 3px;
-  font: 600 11px/1 var(--font-body);
+  font: 600 calc(11px * var(--ts))/1 var(--font-body);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--paper-soft);
@@ -594,7 +615,7 @@ body:has(#fail:not([hidden])) #loader {
   background: var(--ink-2);
   border-radius: 999px;
   padding: 5px 12px;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   color: #d7e4e2;
 }
 .doneStats b {
@@ -731,10 +752,10 @@ body:has(#fail:not([hidden])) #loader {
   .medal {
     width: 46px;
     height: 52px;
-    font-size: 22px;
+    font-size: calc(22px * var(--ts));
   }
   .doneNum output {
-    font-size: 32px;
+    font-size: calc(32px * var(--ts));
   }
   .doneTop {
     gap: 10px;
@@ -746,7 +767,7 @@ body:has(#fail:not([hidden])) #loader {
   }
   .doneStats span {
     padding: 3px 9px;
-    font-size: 12px;
+    font-size: calc(12px * var(--ts));
   }
 }
 .introLinks {
@@ -765,7 +786,7 @@ body:has(#fail:not([hidden])) #loader {
   border-radius: 14px;
   color: #d7e4e2;
   font: inherit;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ts));
   font-weight: 400;
   line-height: 1.35;
   text-align: left;
@@ -804,7 +825,7 @@ body:has(#fail:not([hidden])) #loader {
   clip-path: var(--hex);
   background: var(--sun);
   color: var(--ink);
-  font: 800 12px/1 var(--font-display);
+  font: 800 calc(12px * var(--ts))/1 var(--font-display);
 }
 .done.anim .trip {
   animation: fadeUp 0.5s ease-out 1.7s both;
@@ -827,29 +848,29 @@ body:has(#fail:not([hidden])) #loader {
 }
 .jrKicker {
   margin: 0 0 4px;
-  font: 700 10.5px/1.2 var(--font-body);
+  font: 700 calc(11px * var(--ts))/1.2 var(--font-body);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--sun);
 }
 .settings.journal h2 {
   margin: 0;
-  font: 800 34px/1 var(--font-display);
+  font: 800 calc(34px * var(--ts))/1 var(--font-display);
   color: var(--paper);
 }
 .settings.journal h2 span {
-  font: 500 14px/1 var(--font-body);
+  font: 500 calc(14px * var(--ts))/1 var(--font-body);
   color: #c9d8d6;
   margin-left: 4px;
 }
 #jrCount {
   margin: 6px 0 10px;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   color: #c9d8d6;
 }
 #jrNext {
   margin: 9px 0 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   line-height: 1.4;
   color: #e4eeec;
 }
@@ -864,7 +885,7 @@ body:has(#fail:not([hidden])) #loader {
 }
 .findPics figcaption {
   margin-top: 5px;
-  font: 600 12px/1.2 var(--font-body);
+  font: 600 calc(12px * var(--ts))/1.2 var(--font-body);
   color: #3e5a61;
 }
 .settings.journal .foot {
@@ -906,7 +927,7 @@ body:has(#fail:not([hidden])) #loader {
 .findCard h2 {
   position: relative;
   margin: 10px 0 6px;
-  font: 800 26px/1.15 var(--font-display);
+  font: 800 calc(26px * var(--ts))/1.15 var(--font-display);
   color: var(--ink);
   text-wrap: balance;
 }
@@ -914,7 +935,7 @@ body:has(#fail:not([hidden])) #loader {
   position: relative;
   margin: 0 auto;
   max-width: 32ch;
-  font-size: 15.5px;
+  font-size: calc(15.5px * var(--ts));
   line-height: 1.5;
   font-style: italic;
   color: #3e5a61;
@@ -922,7 +943,7 @@ body:has(#fail:not([hidden])) #loader {
 .findNote {
   position: relative;
   margin: 10px 0 14px;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ts));
   color: #6f7c78;
 }
 .findPics {
@@ -970,7 +991,7 @@ body:has(#fail:not([hidden])) #loader {
   border-color: var(--sun);
   color: var(--ink);
   font-weight: 700;
-  font-size: 16px;
+  font-size: calc(16px * var(--ts));
   padding: 12px 26px;
   box-shadow: 0 4px 0 #d9a52a;
 }
@@ -1051,7 +1072,7 @@ body:has(#fail:not([hidden])) #loader {
     height: 97px;
   }
   .findCard h2 {
-    font-size: 21px;
+    font-size: calc(21px * var(--ts));
     margin: 6px 0 4px;
   }
   .findNote {
@@ -1064,7 +1085,7 @@ body:has(#fail:not([hidden])) #loader {
     padding: 10px 16px 8px;
   }
   .settings.journal h2 {
-    font-size: 24px;
+    font-size: calc(24px * var(--ts));
   }
   #jrNext {
     display: none;
@@ -1109,7 +1130,7 @@ body:has(#fail:not([hidden])) #loader {
   }
   #photoBar button {
     padding: 0 11px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ts));
   }
   #photoBar #photoTake {
     padding: 0 14px;
@@ -1121,7 +1142,7 @@ body:has(#fail:not([hidden])) #loader {
   border: 1px solid rgba(243, 239, 226, 0.22);
   background: transparent;
   color: #f3efe2;
-  font: 600 14px/1 var(--font-body);
+  font: 600 calc(14px * var(--ts))/1 var(--font-body);
   padding: 0 16px;
   cursor: pointer;
 }
@@ -1198,16 +1219,16 @@ body:has(#fail:not([hidden])) #loader {
 #cardNote {
   margin: 0;
   min-height: 1.3em;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   color: #c9d8d6;
   text-align: center;
 }
 /* Galerie im Reisetagebuch */
 #jrIslesEmpty {
   margin: 0 0 10px;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ts));
   font-style: italic;
-  color: #6f7c78;
+  color: #b8c7c6;
 }
 .jrIsles {
   display: flex;
@@ -1245,13 +1266,13 @@ body:has(#fail:not([hidden])) #loader {
 }
 .jrIsles b {
   display: block;
-  font: 800 15px/1.2 var(--font-display);
+  font: 800 calc(15px * var(--ts))/1.2 var(--font-display);
   color: #14323b;
 }
 .jrIsles small {
   display: block;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: calc(11px * var(--ts));
   line-height: 1.3;
   color: #6f7c78;
 }
@@ -1263,7 +1284,7 @@ body:has(#fail:not([hidden])) #loader {
   border-radius: 999px;
   background: transparent;
   color: #14323b;
-  font: 600 12px/1 var(--font-body);
+  font: 600 calc(12px * var(--ts))/1 var(--font-body);
   cursor: pointer;
 }
 .jrIsles button:hover {
@@ -1288,14 +1309,14 @@ body:has(#fail:not([hidden])) #loader {
 }
 .done #doneName {
   margin: 0 0 2px;
-  font: 600 11px/1.2 var(--font-body);
+  font: 600 calc(11px * var(--ts))/1.2 var(--font-body);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--paper-soft);
 }
 .now #curReact {
   margin: 3px 0 0;
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--ts));
   line-height: 1.3;
   color: var(--paper-soft);
 }
@@ -1304,7 +1325,7 @@ body:has(#fail:not([hidden])) #loader {
   align-items: center;
   gap: 5px;
   margin: 0 0 4px !important;
-  font: 600 11.5px/1.2 var(--font-body) !important;
+  font: 600 calc(11.5px * var(--ts))/1.2 var(--font-body) !important;
   font-style: normal !important;
   letter-spacing: 0.02em;
   color: #6f7c78 !important;
@@ -1328,7 +1349,7 @@ body:has(#fail:not([hidden])) #loader {
   color: var(--paper);
   border-radius: 999px;
   padding: 6px 8px 6px 16px;
-  font-size: 14px;
+  font-size: calc(14px * var(--ts));
   font-weight: 600;
   white-space: nowrap;
   box-shadow:
@@ -1351,7 +1372,7 @@ body:has(#fail:not([hidden])) #loader {
   padding: 6px 10px;
 }
 #versionNote {
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   color: var(--ink-soft);
 }
 .hud {
@@ -1410,7 +1431,7 @@ body:has(#fail:not([hidden])) #loader {
 }
 .marke small {
   display: block;
-  font: 600 10px/1 var(--font-body);
+  font: 600 calc(11px * var(--ts))/1 var(--font-body);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--paper-soft);
@@ -1418,7 +1439,7 @@ body:has(#fail:not([hidden])) #loader {
 }
 .marke output {
   display: block;
-  font: 800 30px/1 var(--font-display);
+  font: 800 calc(30px * var(--ts))/1 var(--font-display);
   font-variant-numeric: tabular-nums;
   color: var(--sun);
 }
@@ -1451,7 +1472,7 @@ body:has(#fail:not([hidden])) #loader {
 }
 .quests .tag {
   align-self: flex-start;
-  font: 700 12px/1.2 var(--font-body);
+  font: 700 calc(12px * var(--ts))/1.2 var(--font-body);
   color: var(--ink);
   background: var(--sun);
   border-radius: 999px;
@@ -1521,7 +1542,7 @@ body:has(#fail:not([hidden])) #loader {
   border-radius: 4px 12px 12px 4px;
   border-left: 5px solid var(--sun);
   padding: 7px 11px 8px;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   font-weight: 500;
   line-height: 1.3;
   box-shadow: 0 3px 0 rgba(20, 50, 59, 0.18);
@@ -1554,7 +1575,7 @@ button.quest::after {
   height: 16px;
   border-radius: 50%;
   background: rgba(20, 50, 59, 0.12);
-  font: 700 11px/16px var(--font-body);
+  font: 700 calc(11px * var(--ts))/16px var(--font-body);
   text-align: center;
 }
 button.quest:hover {
@@ -1585,7 +1606,7 @@ button.quest .qBody {
   place-items: center;
   clip-path: var(--hex);
   background: var(--sun);
-  font: 800 14px/1 var(--font-display);
+  font: 800 calc(14px * var(--ts))/1 var(--font-display);
   color: var(--ink);
 }
 button.tag {
@@ -1611,7 +1632,7 @@ button.tag {
 }
 .codeBox p {
   margin: 0 0 6px;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ts));
   color: var(--ink-soft);
 }
 .codeBox b {
@@ -1624,7 +1645,7 @@ button.tag {
   min-height: 32px;
   padding: 4px 12px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   font-weight: 600;
 }
 #codeForm {
@@ -1639,7 +1660,7 @@ button.tag {
   border-radius: 999px;
   padding: 4px 12px;
   font: inherit;
-  font-size: 14px;
+  font-size: calc(14px * var(--ts));
   background: #fff;
   color: var(--ink);
 }
@@ -1652,14 +1673,14 @@ button.tag {
 }
 #questInfo p {
   margin: 0 0 10px;
-  font-size: 15px;
+  font-size: calc(15px * var(--ts));
   line-height: 1.5;
 }
 #questInfo #qiProg {
   font-weight: 600;
 }
 #questInfo #qiReward {
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ts));
   color: var(--ink-soft);
 }
 #questInfo .foot {
@@ -1712,7 +1733,7 @@ button.tag {
   border-radius: 12px;
   padding: 10px 12px;
   font-weight: 600;
-  font-size: 15px;
+  font-size: calc(15px * var(--ts));
   text-align: left;
   min-height: 44px;
 }
@@ -1722,12 +1743,12 @@ button.tag {
 }
 .menu small {
   font-weight: 400;
-  font-size: 12px;
+  font-size: calc(12px * var(--ts));
   color: var(--ink-soft);
 }
 .menu p {
   margin: 4px 6px;
-  font-size: 12px;
+  font-size: calc(12px * var(--ts));
   line-height: 1.4;
   color: var(--ink-soft);
 }
@@ -1746,7 +1767,7 @@ button.tag {
   border-radius: 12px;
   padding: 9px 12px;
   font-weight: 600;
-  font-size: 15px;
+  font-size: calc(15px * var(--ts));
   text-align: left;
   min-height: 44px;
 }
@@ -1756,7 +1777,7 @@ button.tag {
 }
 .modeBtn small {
   font-weight: 400;
-  font-size: 12px;
+  font-size: calc(12px * var(--ts));
   line-height: 1.3;
   color: var(--ink-soft);
 }
@@ -1799,7 +1820,7 @@ button.tag {
 }
 .settings h2 {
   margin: 0 0 10px;
-  font: 800 24px/1.1 var(--font-display);
+  font: 800 calc(24px * var(--ts))/1.1 var(--font-display);
 }
 .opt {
   display: flex;
@@ -1810,13 +1831,13 @@ button.tag {
   border-top: 1px solid var(--line);
 }
 .opt span {
-  font-size: 15px;
+  font-size: calc(15px * var(--ts));
   font-weight: 600;
   line-height: 1.3;
 }
 .opt small {
   display: block;
-  font-size: 12px;
+  font-size: calc(12px * var(--ts));
   font-weight: 400;
   color: var(--ink-soft);
 }
@@ -1854,7 +1875,7 @@ button.tag {
   gap: 8px;
 }
 .opt.col > small {
-  font-size: 12px;
+  font-size: calc(12px * var(--ts));
   line-height: 1.4;
   color: var(--ink-soft);
 }
@@ -1880,7 +1901,7 @@ button.tag {
   padding: 10px 12px;
   z-index: 6;
   font:
-    12px/1.5 ui-monospace,
+    calc(12px * var(--ts))/1.5 ui-monospace,
     SFMono-Regular,
     Menlo,
     Consolas,
@@ -1893,7 +1914,7 @@ button.tag {
   margin-bottom: 6px;
 }
 .dbgHead b {
-  font-size: 22px;
+  font-size: calc(22px * var(--ts));
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -1938,7 +1959,7 @@ button.tag {
   height: 120px;
   margin-top: 8px;
   font:
-    11px/1.4 ui-monospace,
+    calc(11px * var(--ts))/1.4 ui-monospace,
     Menlo,
     monospace;
   background: #0e1a20;
@@ -1955,14 +1976,14 @@ button.tag {
     bottom: auto;
     top: 150px;
     width: 262px;
-    font-size: 10.5px;
+    font-size: calc(11px * var(--ts));
   }
 }
 .seg button {
   border: 0;
   background: transparent;
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   font-weight: 600;
   min-height: 36px;
 }
@@ -2046,19 +2067,19 @@ button.tag {
   min-width: 0;
 }
 .now small {
-  font: 600 10px/1 var(--font-body);
+  font: 600 calc(11px * var(--ts))/1 var(--font-body);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--paper-soft);
 }
 .now h2 {
   margin: 3px 0 0;
-  font: 800 24px/1.05 var(--font-display);
+  font: 800 calc(24px * var(--ts))/1.05 var(--font-display);
   color: var(--sun);
 }
 .now p {
   margin: 4px 0 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--ts));
   line-height: 1.35;
   color: #d7e4e2;
 }
@@ -2066,7 +2087,7 @@ button.tag {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 12px;
+  font-size: calc(12px * var(--ts));
   color: var(--paper-soft);
 }
 .swap {
@@ -2079,7 +2100,7 @@ button.tag {
   border: 1px solid rgba(251, 248, 238, 0.22);
   border-radius: 14px;
   padding: 6px 10px 7px;
-  font-size: 11px;
+  font-size: calc(11px * var(--ts));
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2098,7 +2119,7 @@ button.tag {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: calc(14px * var(--ts));
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -2132,7 +2153,7 @@ button.tag {
   border: 1px solid rgba(251, 248, 238, 0.22);
   border-radius: 12px;
   padding: 6px 8px;
-  font-size: 14px;
+  font-size: calc(14px * var(--ts));
   font-weight: 600;
   color: var(--paper);
 }
@@ -2154,7 +2175,7 @@ button.tag {
   margin: 9px 0 0;
   padding-top: 8px;
   border-top: 1px solid rgba(251, 248, 238, 0.16);
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   line-height: 1.4;
   color: #d7e4e2;
 }
@@ -2164,18 +2185,18 @@ button.tag {
 }
 .done h2 {
   margin: 0;
-  font: 800 26px/1.15 var(--font-display);
+  font: 800 calc(26px * var(--ts))/1.15 var(--font-display);
   color: var(--sun);
   text-wrap: balance;
 }
 .done p {
   margin: 6px 0 0;
-  font-size: 15px;
+  font-size: calc(15px * var(--ts));
   line-height: 1.4;
   color: #d7e4e2;
 }
 .done #doneMeta {
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   color: var(--paper-soft);
 }
 .done .row {
@@ -2212,7 +2233,7 @@ button.tag {
     height: 72px;
   }
   .now h2 {
-    font-size: 20px;
+    font-size: calc(20px * var(--ts));
   }
   .play {
     gap: 8px;
@@ -2222,7 +2243,7 @@ button.tag {
     height: 78px;
   }
   .marke output {
-    font-size: 24px;
+    font-size: calc(24px * var(--ts));
   }
   .bogen {
     width: 108px;
@@ -2256,7 +2277,7 @@ button.tag {
 }
 .kicker {
   margin: 0;
-  font: 600 11px/1 var(--font-body);
+  font: 600 calc(11px * var(--ts))/1 var(--font-body);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--ink-soft);
@@ -2277,7 +2298,7 @@ button.tag {
 .lead {
   margin: 0 auto;
   max-width: 30ch;
-  font-size: 15px;
+  font-size: calc(15px * var(--ts));
   color: var(--ink-soft);
   line-height: 1.45;
   color: var(--ink);
@@ -2295,7 +2316,7 @@ button.tag {
   background: #f1eddd;
   border-radius: 14px;
   padding: 10px 8px 11px;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ts));
   line-height: 1.3;
   font-weight: 500;
 }
@@ -2337,7 +2358,7 @@ button.tag {
   margin-top: 16px;
 }
 .intro .btn {
-  font-size: 16px;
+  font-size: calc(16px * var(--ts));
   padding: 13px 24px;
 }
 .intro .btn.go {
@@ -2354,7 +2375,7 @@ button.tag {
   margin-top: 6px;
   background: none;
   border: 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--ts));
   font-weight: 600;
   color: var(--ink-soft);
   text-decoration: underline;
@@ -2417,19 +2438,19 @@ html.alone {
     padding: 8px 12px 10px;
   }
   .now p {
-    font-size: 13px;
+    font-size: calc(13px * var(--ts));
   }
   .hint {
-    font-size: 12px;
+    font-size: calc(12px * var(--ts));
     margin-top: 7px;
     padding-top: 6px;
   }
   .zt {
     min-height: 38px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ts));
   }
   .after {
-    font-size: 11px;
+    font-size: calc(11px * var(--ts));
   }
 }
 @media (orientation: landscape) and (max-height: 520px) {
@@ -2454,10 +2475,10 @@ html.alone {
     height: 64px;
   }
   .now h2 {
-    font-size: 19px;
+    font-size: calc(19px * var(--ts));
   }
   .now p {
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ts));
   }
   .after {
     flex-direction: row;
@@ -2476,7 +2497,7 @@ html.alone {
   }
   .zt {
     min-height: 36px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ts));
     padding: 4px 6px;
   }
   .marke {
@@ -2484,7 +2505,7 @@ html.alone {
     height: 72px;
   }
   .marke output {
-    font-size: 22px;
+    font-size: calc(22px * var(--ts));
   }
   .bogen {
     width: 104px;
@@ -2499,7 +2520,7 @@ html.alone {
     gap: 5px;
   }
   .quest {
-    font-size: 12px;
+    font-size: calc(12px * var(--ts));
     padding: 5px 9px 6px;
   }
   .menu {
@@ -2521,7 +2542,7 @@ html.alone {
     border-radius: 20px;
   }
   .introCard p {
-    font-size: 14px;
+    font-size: calc(14px * var(--ts));
     margin-top: 6px;
   }
   .intro .row {
@@ -2534,10 +2555,10 @@ html.alone {
     padding: 2px 0;
   }
   .done h2 {
-    font-size: 20px;
+    font-size: calc(20px * var(--ts));
   }
   .done p {
-    font-size: 13px;
+    font-size: calc(13px * var(--ts));
   }
   .done .row {
     margin-top: 10px;
@@ -2551,7 +2572,7 @@ html.alone {
     bottom: 10px;
     left: max(12px, env(safe-area-inset-left));
     width: 252px;
-    font-size: 10px;
+    font-size: calc(11px * var(--ts));
   }
 }
 /* ---------- Ruhige Oberfläche: dunkles Glas über der Landschaft, eine Akzentfarbe, feine Linien ---------- */
@@ -2619,13 +2640,13 @@ html.alone {
 }
 .wordmark {
   margin: 0;
-  font: 600 42px/1 var(--font-display);
+  font: 600 calc(42px * var(--ts))/1 var(--font-display);
   letter-spacing: 0.06em;
   color: #f3efe2;
 }
 .introCard .lead {
   margin-top: 10px;
-  font-size: 14.5px;
+  font-size: calc(14.5px * var(--ts));
   color: #a9bdbb;
   max-width: 28ch;
 }
@@ -2667,7 +2688,7 @@ html.alone {
   color: #a9bdbb;
   text-decoration: none;
   font-weight: 500;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ts));
 }
 .textlink:hover {
   color: #f3efe2;
@@ -2811,7 +2832,7 @@ html.alone {
   }
   .quest .qShort {
     display: block;
-    font-size: 11.5px;
+    font-size: calc(11.5px * var(--ts));
     font-weight: 600;
     line-height: 1.2;
   }
@@ -2830,7 +2851,7 @@ html.alone {
   .quest b {
     display: block;
     margin: 2px 0 0;
-    font-size: 11px;
+    font-size: calc(11px * var(--ts));
   }
   .qImg {
     width: 40px;
@@ -2841,7 +2862,7 @@ html.alone {
     width: 30px;
     height: 34px;
     margin: 0 0 1px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ts));
   }
 }
 @media (orientation: landscape) and (max-height: 520px) {
@@ -2850,7 +2871,7 @@ html.alone {
     padding: 12px 16px 8px;
   }
   .wordmark {
-    font-size: 30px;
+    font-size: calc(30px * var(--ts));
   }
   .introCard .lead {
     display: none;
@@ -2882,7 +2903,7 @@ html.alone {
   border-radius: 9px;
 }
 .findPics.many figcaption {
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--ts));
   max-width: 96px;
 }
 @media (max-width: 420px) {
@@ -2956,7 +2977,7 @@ html.alone {
 }
 #coachText {
   margin: 0;
-  font: 500 15px/1.45 var(--font-body);
+  font: 500 calc(15px * var(--ts))/1.45 var(--font-body);
 }
 .coachRow {
   display: flex;
@@ -2965,7 +2986,7 @@ html.alone {
   margin-top: 6px;
 }
 #coachStep {
-  font: 700 10.5px/1 var(--font-body);
+  font: 700 calc(11px * var(--ts))/1 var(--font-body);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #8a6a1e;
@@ -2974,7 +2995,7 @@ html.alone {
   background: none;
   border: 0;
   padding: 6px 2px;
-  font: 600 13px/1 var(--font-body);
+  font: 600 calc(13px * var(--ts))/1 var(--font-body);
   color: #3e5a61;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -2985,7 +3006,7 @@ html.alone {
     top: calc(206px + var(--so));
   }
   #coachText {
-    font-size: 14px;
+    font-size: calc(14px * var(--ts));
   }
 }
 @media (orientation: landscape) and (max-height: 520px) {
@@ -3017,7 +3038,7 @@ html.alone {
   border-radius: 999px;
   background: rgba(20, 50, 59, 0.86);
   color: #f3efe2;
-  font: 700 11.5px/1 var(--font-body);
+  font: 700 calc(11.5px * var(--ts))/1 var(--font-body);
   white-space: nowrap;
   cursor: pointer;
   border-bottom: 3px solid var(--dot);
@@ -3054,17 +3075,17 @@ html.alone {
   min-height: 76px;
 }
 .jrStage span {
-  font: 600 10.5px/1.2 var(--font-body);
+  font: 600 calc(11px * var(--ts))/1.2 var(--font-body);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #c9d8d6;
 }
 .jrStage b {
-  font: 700 13.5px/1.2 var(--font-body);
+  font: 700 calc(13.5px * var(--ts))/1.2 var(--font-body);
 }
 .jrStage small {
   margin-top: auto;
-  font: 600 12px/1.2 var(--font-body);
+  font: 600 calc(12px * var(--ts))/1.2 var(--font-body);
   color: #e9c46a;
 }
 .jrStage.free {
@@ -3087,16 +3108,16 @@ html.alone {
     padding: 7px 7px;
   }
   .jrStage b {
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ts));
   }
   .jrStage span {
-    font-size: 9.5px;
+    font-size: calc(11px * var(--ts));
   }
 }
 /* Eine Bildsprache: alles, was über dem Spiel liegt, ist dunkles Glas mit gelbem Akzent */
 .introNext {
   margin: 8px 0 0;
-  font: 600 12.5px/1.3 var(--font-body);
+  font: 600 calc(12.5px * var(--ts))/1.3 var(--font-body);
   color: #c9d8d6;
   text-align: center;
   letter-spacing: 0.02em;
@@ -3112,7 +3133,7 @@ html.alone {
   padding: 16px 18px 12px;
 }
 .settings.journal .jrHead h2 {
-  font: 800 26px/1.1 var(--font-display);
+  font: 800 calc(26px * var(--ts))/1.1 var(--font-display);
   color: #f3efe2;
   margin: 2px 0 4px;
 }
@@ -3120,7 +3141,7 @@ html.alone {
   margin: 0;
 }
 #jrCount {
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   color: #a9bdbb;
 }
 .jrBack {
@@ -3132,7 +3153,7 @@ html.alone {
   color: #f3efe2;
   border-radius: 999px;
   padding: 7px 14px;
-  font: 600 13px/1 var(--font-body);
+  font: 600 calc(13px * var(--ts))/1 var(--font-body);
   cursor: pointer;
 }
 .jrBack[hidden] {
@@ -3148,7 +3169,7 @@ html.alone {
 }
 .jrNext p {
   margin: 0;
-  font: 600 14px/1.35 var(--font-body);
+  font: 600 calc(14px * var(--ts))/1.35 var(--font-body);
   color: #f3efe2;
 }
 .jrNext .btn.go {
@@ -3175,7 +3196,7 @@ html.alone {
 }
 .jrSub {
   margin: 16px 0 8px;
-  font: 700 11px/1 var(--font-body);
+  font: 700 calc(11px * var(--ts))/1 var(--font-body);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #e9c46a;
@@ -3212,7 +3233,7 @@ html.alone {
   aspect-ratio: 1.13;
   border-radius: 8px;
   background: rgba(8, 24, 30, 0.35);
-  font: 800 24px/1 var(--font-display);
+  font: 800 calc(24px * var(--ts))/1 var(--font-display);
   font-style: normal;
   color: #e9c46a;
 }
@@ -3220,7 +3241,7 @@ html.alone {
   color: #6f8684;
 }
 .jrFind span {
-  font: 600 11.5px/1.2 var(--font-body);
+  font: 600 calc(11.5px * var(--ts))/1.2 var(--font-body);
   text-align: center;
   color: #c9d8d6;
 }
@@ -3255,7 +3276,7 @@ html.alone {
 .settings.journal .jrStop h3,
 .settings.journal .jrDetail:not(.open) h3 {
   color: #f3efe2;
-  font-size: 18px;
+  font-size: calc(18px * var(--ts));
 }
 .settings.journal #jrStopText,
 .settings.journal .jrDetail:not(.open) #jrStopText {
@@ -3267,13 +3288,13 @@ html.alone {
 }
 .jrLegend {
   margin: 10px 2px 4px;
-  font-size: 12px;
+  font-size: calc(12px * var(--ts));
   color: #8fa6a4;
 }
 #jrMsg {
   margin: 0;
   padding: 0 14px;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   color: #e9c46a;
 }
 #jrMsg:empty {
@@ -3352,7 +3373,7 @@ html.alone {
   background: transparent;
   color: #f3efe2;
   border-color: rgba(243, 239, 226, 0.28);
-  font-size: 15px;
+  font-size: calc(15px * var(--ts));
   padding: 11px 20px;
 }
 .intro .row.second .btn:hover {
@@ -3366,7 +3387,7 @@ html.alone {
   flex-wrap: nowrap;
 }
 .introLinks .textlink {
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   white-space: nowrap;
 }
 .modesBox .modes {
@@ -3393,7 +3414,7 @@ html.alone {
   grid-column: 2;
 }
 .modesBox .modeBtn .mName {
-  font-size: 16px;
+  font-size: calc(16px * var(--ts));
 }
 .modesBox .mIcon {
   width: 30px;
@@ -3479,14 +3500,14 @@ html.alone {
 }
 .jrStop h3 {
   margin: 2px 0 4px;
-  font: 800 21px/1.15 var(--font-display);
+  font: 800 calc(21px * var(--ts))/1.15 var(--font-display);
   color: #14323b;
 }
 .jrDetail:not(.open) h3 {
   color: #8a8370;
 }
 #jrStopText {
-  font-size: 14px;
+  font-size: calc(14px * var(--ts));
   line-height: 1.45;
   color: #3e5a61;
   font-style: italic;
@@ -3570,18 +3591,18 @@ html.alone {
 }
 .shareText h2 {
   margin: 0 0 4px;
-  font: 700 22px/1.15 var(--font-display);
+  font: 700 calc(22px * var(--ts))/1.15 var(--font-display);
 }
 .shareText p {
   margin: 0;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--ts));
   line-height: 1.45;
   color: #a9bdbb;
 }
 .shareText #shareUrl {
   margin-top: 6px;
   font:
-    600 13px/1.3 ui-monospace,
+    600 calc(13px * var(--ts))/1.3 ui-monospace,
     Menlo,
     monospace;
   color: #e9c46a;
@@ -3612,7 +3633,7 @@ html.alone {
 #shareMsg {
   margin: 8px 6px 0;
   min-height: 1.2em;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   color: #c9d8d6;
 }
 #shareMsg:empty {
@@ -3656,7 +3677,7 @@ html.alone {
     padding: 8px 16px 6px;
   }
   .settings.journal .jrHead h2 {
-    font-size: 19px;
+    font-size: calc(19px * var(--ts));
     margin: 0;
   }
   .settings.journal .jrKicker {
@@ -3683,6 +3704,71 @@ body.tut-early .quests {
     top: calc(112px + var(--so));
     bottom: auto;
   }
+}
+/* Spielstand sichern: zwei Knöpfe nebeneinander */
+.opt.col .row2 {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* lange Namen in den Sammelfeldern brechen um, statt überzustehen */
+.jrFind * {
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+/* Startschirm: Zeile zur Insel des Tages */
+.introDaily {
+  display: block;
+  margin: 10px auto 0;
+  font-size: calc(13px * var(--ts));
+  color: #e9c46a;
+}
+/* Meilensteine */
+.milesLead {
+  margin: 0 0 12px;
+  font-size: calc(13.5px * var(--ts));
+  color: rgba(243, 239, 226, 0.75);
+}
+.miles {
+  display: grid;
+  gap: 10px;
+}
+.mile {
+  padding: 10px 12px;
+  border: 1px solid rgba(243, 239, 226, 0.12);
+  border-radius: 12px;
+}
+.mile.full {
+  border-color: rgba(233, 196, 106, 0.5);
+}
+.mileHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font: 700 calc(15px * var(--ts)) / 1.2 var(--font-body);
+}
+.milePips {
+  color: #e9c46a;
+  letter-spacing: 0.12em;
+}
+.mileBar {
+  height: 6px;
+  margin: 8px 0 6px;
+  border-radius: 3px;
+  background: rgba(243, 239, 226, 0.14);
+  overflow: hidden;
+}
+.mileBar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #e9c46a;
+}
+.mile small {
+  font-size: calc(12.5px * var(--ts));
+  color: rgba(243, 239, 226, 0.75);
 }
 </style>
 </head>
@@ -3737,6 +3823,7 @@ body.tut-early .quests {
   <button id="openPhoto"><span>Fotomodus</span><small>Die Insel ohne Anzeigen, als Postkarte zum Teilen</small></button>
   <button id="openShare"><span>Diorama weiterempfehlen</span><small>Einladung mit Bild, Link und QR-Code</small></button>
   <button id="openGallery"><span>Meine Inseln</span><small>Bilder deiner vollendeten Inseln</small></button>
+  <button id="openMiles"><span>Meilensteine</span><small>Was du über alle Inseln hinweg erreicht hast</small></button>
   <button id="openTut"><span id="openTutLbl">Ankunft wiederholen</span><small>Die ersten Schritte in einer Minute</small></button>
   <button id="openSettings"><span>Einstellungen</span><small>Musik, Geräusche, Grafik und Hilfen</small></button>
   <div class="codeBox" hidden>
@@ -3770,6 +3857,12 @@ body.tut-early .quests {
     <p id="jrMsg" aria-live="polite"></p>
   </div>
   <div class="foot"><button class="btn" id="jrClose">Schließen</button></div>
+</div>
+<div class="settings" id="milesBox" role="dialog" aria-labelledby="milesTitle" hidden>
+  <h2 id="milesTitle">Meilensteine</h2>
+  <p class="milesLead" id="milesLead"></p>
+  <div class="miles" id="milesList"></div>
+  <div class="foot"><button class="btn" id="milesClose">Fertig</button></div>
 </div>
 <div class="settings" id="galleryBox" role="dialog" aria-labelledby="galTitle" hidden>
   <h2 id="galTitle">Meine Inseln</h2>
@@ -3824,6 +3917,7 @@ body.tut-early .quests {
   <div class="opt"><span id="lMusic">Musik<small>Ruhige Hintergrundmusik, nachts leiser gestimmt</small></span><button class="sw" id="setMusic" role="switch" aria-checked="true" aria-labelledby="lMusic"></button></div>
   <div class="opt"><span id="lSound">Geräusche<small>Aufsetzen der Kacheln, Punkte und Aufträge</small></span><button class="sw" id="setSound" role="switch" aria-checked="true" aria-labelledby="lSound"></button></div>
   <div class="opt"><span id="lNum">Punkte auf den Feldern<small>Aus ist kniffliger: du rechnest selbst</small></span><button class="sw" id="setNumbers" role="switch" aria-checked="true" aria-labelledby="lNum"></button></div>
+  <div class="opt"><span id="lBig">Große Schrift<small>Alle Texte und Knöpfe etwas größer</small></span><button class="sw" id="setBig" role="switch" aria-checked="false" aria-labelledby="lBig"></button></div>
   <div class="opt"><span id="lSpin">Insel dreht sich<small>Langsame Drehung während der Partie</small></span><button class="sw" id="setSpin" role="switch" aria-checked="false" aria-labelledby="lSpin"></button></div>
   <div class="opt"><span id="lBlur">Miniatur-Unschärfe<small>Weiche Ränder, kostet spürbar Leistung</small></span><button class="sw" id="setBlur" role="switch" aria-checked="false" aria-labelledby="lBlur"></button></div>
   <div class="opt col"><span>Grafikstufe</span>
@@ -3832,6 +3926,9 @@ body.tut-early .quests {
   </div>
   <div class="opt"><span id="lCap">Auf 30 Bilder begrenzen<small>Gleichmäßiger und sparsamer, wenn 60 nicht gehalten werden</small></span><button class="sw" id="setCap" role="switch" aria-checked="false" aria-labelledby="lCap"></button></div>
   <div class="opt"><span id="lFps">Debug-Panel<small>Bildrate, Bildzeiten, Zeichenaufrufe und ein Protokoll zum Kopieren (Umschalt + D)</small></span><button class="sw" id="setFps" role="switch" aria-checked="false" aria-labelledby="lFps"></button></div>
+  <div class="opt col"><span>Spielstand<small id="saveNote" aria-live="polite">Reise, Entdeckungen und Inseln liegen nur in diesem Browser.</small></span>
+    <div class="row2"><button class="btn quiet" id="saveOut">Als Datei sichern</button><button class="btn quiet" id="saveIn">Wiederherstellen</button><input type="file" id="saveFile" accept=".json,application/json" hidden></div>
+  </div>
   <div class="opt"><span id="versionNote" aria-live="polite"></span><button class="btn quiet" id="checkUpdate">Nach Aktualisierung suchen</button></div>
   <div class="foot"><button class="btn quiet" id="resetStats">Rekorde löschen</button><button class="btn" id="settingsClose">Fertig</button></div>
 </div>
@@ -3888,14 +3985,15 @@ body.tut-early .quests {
     </div>
     <p class="introNext" id="introNext"></p>
     <div class="row second"><button class="btn quiet" id="introModesBtn">Freie Insel</button></div>
+    <button class="textlink introDaily" id="introDaily" hidden></button>
     <div class="introLinks"><button class="textlink" id="introJournal">Reisekarte</button><button class="textlink" id="introShare">Einladen</button><button class="textlink" id="introSettings">Einstellungen</button></div>
   </div>
 </div>
 <p class="sr" id="say" aria-live="polite" aria-atomic="true"></p>
 
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="game.js?v=69fe16c2"></script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="game.js?v=5df0e477"></script>
 </body>
 </html>

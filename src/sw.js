@@ -1,0 +1,46 @@
+// Service Worker: hält das Spiel für den Start ohne Netz vor. Die Versionskennung setzt das Bauskript ein.
+const VERSION = '/*BUILD*/';
+const CACHE = 'diorama-' + VERSION;
+const FILES = /*FILES*/ [];
+
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then(cache => cache.addAll(FILES))
+      .then(() => self.skipWaiting())
+  );
+});
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('diorama-') && k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== location.origin) return;
+  // die Versionsabfrage muss immer die echte Antwort sehen
+  if (url.pathname.endsWith('/version.json')) return;
+  if (request.mode === 'navigate') {
+    // Seite: erst das Netz, damit Aktualisierungen ankommen; ohne Netz die vorgehaltene Fassung
+    event.respondWith(fetch(request).catch(() => caches.match('index.html', { cacheName: CACHE })));
+    return;
+  }
+  event.respondWith(
+    caches.match(request, { cacheName: CACHE }).then(
+      hit =>
+        hit ||
+        fetch(request).then(response => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then(cache => cache.put(request, copy));
+          }
+          return response;
+        })
+    )
+  );
+});

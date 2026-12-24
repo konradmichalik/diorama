@@ -62,14 +62,14 @@
 }
 .jrStop h3 {
   margin: 2px 0 4px;
-  font: 800 21px/1.15 var(--font-display);
+  font: 800 calc(21px * var(--ts))/1.15 var(--font-display);
   color: #14323b;
 }
 .jrDetail:not(.open) h3 {
   color: #8a8370;
 }
 #jrStopText {
-  font-size: 14px;
+  font-size: calc(14px * var(--ts));
   line-height: 1.45;
   color: #3e5a61;
   font-style: italic;

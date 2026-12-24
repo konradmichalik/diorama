@@ -12,7 +12,7 @@ function variantFor(q, r, type, opt, seed, all) {
       cnt: { wald: 0, wiese: 0, feld: 0, dorf: 0, berg: 0, wasser: 0, wueste: 0 },
       kinds: near.size,
       season: S ? S.key : '',
-      night: nightK > 0.55
+      night: !!(gameRule() || {}).night || nightK > 0.55
     };
   for (const n of ns) {
     info.has[n.type] = true;

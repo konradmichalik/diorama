@@ -12,6 +12,7 @@ for (const [id, k] of [
   ['setSound', 'sound'],
   ['setMusic', 'music'],
   ['setNumbers', 'numbers'],
+  ['setBig', 'big'],
   ['setSpin', 'spin'],
   ['setBlur', 'tilt'],
   ['setCap', 'cap30'],

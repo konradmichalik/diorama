@@ -15,7 +15,7 @@
   clip-path: var(--hex);
   background: linear-gradient(160deg, #ffe58a, #e9b93a);
   color: #7a5a12;
-  font-size: 30px;
+  font-size: calc(30px * var(--ts));
   overflow: hidden;
 }
 .medal.silver {
@@ -46,14 +46,14 @@
   line-height: 1;
 }
 .doneNum output {
-  font: 800 44px/1 var(--font-display);
+  font: 800 calc(44px * var(--ts))/1 var(--font-display);
   color: var(--sun);
   font-variant-numeric: tabular-nums;
   display: inline-block;
 }
 .doneNum span {
   margin-top: 3px;
-  font: 600 11px/1 var(--font-body);
+  font: 600 calc(11px * var(--ts))/1 var(--font-body);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--paper-soft);
@@ -69,7 +69,7 @@
   background: var(--ink-2);
   border-radius: 999px;
   padding: 5px 12px;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   color: #d7e4e2;
 }
 .doneStats b {
@@ -206,10 +206,10 @@
   .medal {
     width: 46px;
     height: 52px;
-    font-size: 22px;
+    font-size: calc(22px * var(--ts));
   }
   .doneNum output {
-    font-size: 32px;
+    font-size: calc(32px * var(--ts));
   }
   .doneTop {
     gap: 10px;
@@ -221,7 +221,7 @@
   }
   .doneStats span {
     padding: 3px 9px;
-    font-size: 12px;
+    font-size: calc(12px * var(--ts));
   }
 }
 .introLinks {
@@ -240,7 +240,7 @@
   border-radius: 14px;
   color: #d7e4e2;
   font: inherit;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ts));
   font-weight: 400;
   line-height: 1.35;
   text-align: left;
@@ -279,7 +279,7 @@
   clip-path: var(--hex);
   background: var(--sun);
   color: var(--ink);
-  font: 800 12px/1 var(--font-display);
+  font: 800 calc(12px * var(--ts))/1 var(--font-display);
 }
 .done.anim .trip {
   animation: fadeUp 0.5s ease-out 1.7s both;

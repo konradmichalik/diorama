@@ -7,7 +7,7 @@
   background: transparent;
   color: #f3efe2;
   border-color: rgba(243, 239, 226, 0.28);
-  font-size: 15px;
+  font-size: calc(15px * var(--ts));
   padding: 11px 20px;
 }
 .intro .row.second .btn:hover {
@@ -21,7 +21,7 @@
   flex-wrap: nowrap;
 }
 .introLinks .textlink {
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   white-space: nowrap;
 }
 .modesBox .modes {
@@ -48,7 +48,7 @@
   grid-column: 2;
 }
 .modesBox .modeBtn .mName {
-  font-size: 16px;
+  font-size: calc(16px * var(--ts));
 }
 .modesBox .mIcon {
   width: 30px;

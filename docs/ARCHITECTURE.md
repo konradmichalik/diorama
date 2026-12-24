@@ -1,7 +1,8 @@
 # Architecture
 
-Diorama is a single-page browser game without a framework. three.js r147 comes
-from a CDN; everything else is in this repository.
+Diorama is a single-page browser game without a framework. three.js r147 and
+the fonts are vendored in `vendor/` and `fonts/`, so the published game makes no
+requests to other hosts.
 
 ## Build model
 
@@ -16,9 +17,11 @@ a `const` or function defined in one file is visible in every other file.
   shows up at once as a `ReferenceError` in `npm test -- --quick`.
 - There are no imports. To find a name, search for it in `src/js`.
 
-The build writes `index.html`, `game.js` and `version.json` into the repository
-root, because GitHub Pages serves the root. `--single <file>` produces one
-self-contained HTML file instead.
+The build writes `index.html`, `game.js`, `sw.js` and `version.json` into the
+repository root, because GitHub Pages serves the root. `sw.js` is generated from
+`src/sw.js` with the build id and the list of files to keep for offline use.
+`--single <file>` produces one self-contained HTML file instead; that variant
+loads three.js and the fonts from a CDN and registers no service worker.
 
 ## Layout of `src/`
 
@@ -46,7 +49,11 @@ self-contained HTML file instead.
 4. `hud()` in `ui/hud.js` redraws the displays; `finish()` ends the island.
 
 Events are the way to react to the game from outside the flow (`core/events.js`):
-`on('placed', fn)` and `on('newGame', fn)`.
+`on('newGame', fn)`, `on('placed', fn)` and `on('finished', fn)`.
+
+`gameRule()` in `game/rule.js` returns the special rule of the running island
+(fixed season, night, a favoured landscape). Journey stages and the daily island
+both go through it; seasons, the bag and the time of day read it from there.
 
 ## Common changes
 
@@ -55,12 +62,17 @@ Events are the way to react to the game from outside the flow (`core/events.js`)
   special one has a `key` and a builder registered with `rare(type, key, builder)`
   in `tiles/rare.js` or `tiles/special.js`.
 - **New stage goal or island**: `DEST` and `STAGES` in `data/journey.js`;
-  goal kinds are interpreted by `goalText` and `goalHave` in `journey/campaign.js`.
+  goal kinds live in `GOALS` in `journey/campaign.js` (text, progress, help).
+- **New milestone**: one entry in `MILESTONES` in `data/milestones.js`.
+- **Daily rules**: `DAILY_SKIES` and `DAILY_MORE` in `game/rule.js`.
 - **New landscape**: `TYPES` in `data/types-modes.js`, a cap colour, variants and
   builders as in `tiles/desert.js`, and its scoring in `game/scoring.js`.
 - **Texts of the introduction**: `TUT` in `ui/tutorial.js`.
 
 ## Styles
+
+Font sizes are written as `calc(Npx * var(--ts))`, so the "large text" setting
+can scale all of them. Keep that form for new rules.
 
 The CSS files keep the order in which the styles grew. `13-glass-theme.css` and
 `18-glass-unified.css` restyle earlier rules, so a property can be set in a base

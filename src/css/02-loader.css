@@ -13,7 +13,7 @@
 }
 #loader .wordmark {
   font:
-    600 40px/1 'Bricolage Grotesque',
+    600 calc(40px * var(--ts))/1 'Bricolage Grotesque',
     'Avenir Next',
     'Segoe UI',
     sans-serif;
@@ -22,7 +22,7 @@
 #loader p {
   margin-top: 14px;
   letter-spacing: 0.08em;
-  font-size: 13px;
+  font-size: calc(13px * var(--ts));
   opacity: 0.6;
   animation: ldBreath 2.4s ease-in-out infinite;
 }
@@ -137,7 +137,7 @@
 }
 #loader p {
   margin: 0;
-  font: 600 15px/1.4 var(--font-body);
+  font: 600 calc(15px * var(--ts))/1.4 var(--font-body);
   letter-spacing: 0.02em;
   opacity: 0.8;
 }

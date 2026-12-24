@@ -32,8 +32,17 @@ if (single) {
   writeFileSync(single, html);
   console.log('single', single, html.length);
 } else {
+  // Fassung für GitHub Pages: Bibliothek und Schriften kommen aus dem Repo, ein Service Worker hält alles vor
+  const CDN = 'https://cdn.jsdelivr.net/npm/three@0.147.0/';
+  const local = page
+    .replace(CDN + 'build/three.min.js', 'vendor/three.min.js')
+    .replace(CDN + 'examples/js/controls/OrbitControls.js', 'vendor/OrbitControls.js')
+    .replace(/<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">\n/, '')
+    .replace(/<link href="https:\/\/fonts\.googleapis\.com[^>]*>\n/, () => `<style>\n${read('src/fonts.css')}</style>\n`);
+  if (local.includes('cdn.jsdelivr.net') || local.includes('fonts.googleapis.com'))
+    throw new Error('fremde Adressen sind noch in der Seite');
   const version = createHash('sha1')
-    .update(game + page)
+    .update(game + local + read('src/sw.js'))
     .digest('hex')
     .slice(0, 8);
   const marker = /\/\*VERSION\*\/\s*'dev'/;
@@ -43,9 +52,26 @@ if (single) {
   writeFileSync(join(root, 'game.js'), `/* ${note} */\n` + stamped);
   writeFileSync(
     join(root, 'index.html'),
-    page
+    local
       .replace('<!DOCTYPE html>\n', `<!DOCTYPE html>\n<!-- ${note} -->\n`)
       .replace('<!--GAME-->', () => `<script src="game.js?v=${version}"></script>`)
+  );
+  const files = [
+    './',
+    'index.html',
+    `game.js?v=${version}`,
+    'vendor/three.min.js',
+    'vendor/OrbitControls.js',
+    'fonts/figtree-latin-wght-normal.woff2',
+    'fonts/bricolage-grotesque-latin-opsz-normal.woff2',
+    'manifest.webmanifest',
+    'favicon.png',
+    'apple-touch-icon.png',
+    'icon-192.png'
+  ];
+  writeFileSync(
+    join(root, 'sw.js'),
+    `// ${note}\n` + read('src/sw.js').replace('/*BUILD*/', version).replace('/*FILES*/ []', JSON.stringify(files))
   );
   writeFileSync(join(root, 'version.json'), JSON.stringify({ build: version }) + '\n');
   console.log('version', version);

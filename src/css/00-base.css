@@ -1,5 +1,7 @@
 /* Layout: Vollbild-3D-Szene. Die Anzeigen sind Spielteile: Punkte auf einer Sechseck-Marke, der Stapel als Sonnenbogen, Aufträge als Zettel, unten die dunkle Ablage mit der nächsten Kachel. Eine feste Bildwelt, daher bewusst ein Thema. */
 :root {
+  /* Faktor für alle Schriftgrößen; die Einstellung „Große Schrift“ hebt ihn an */
+  --ts: 1;
   color-scheme: light;
   --ink: #14323b;
   --ink-2: #1e4550;
@@ -57,4 +59,8 @@ canvas:focus-visible {
     animation: none !important;
     transition: none !important;
   }
+}
+
+body.big {
+  --ts: 1.15;
 }

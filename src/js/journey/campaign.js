@@ -1,6 +1,7 @@
 /* ---------- Die Reise im Spiel: Etappen starten, Ziele prüfen, Entdeckungen freischalten ---------- */
 let camp = null,
-  campHit = false;
+  campHit = false,
+  campMove = 0; // bester einzelner Zug dieser Etappe
 function campDone(t, i) {
   return !!(stats.camp && stats.camp[t] && stats.camp[t][i]);
 }
@@ -13,24 +14,34 @@ function can(R) {
 } // die ersten sechs Verwandlungen gibt es immer, alles Weitere öffnet die Reise
 const stageNow = () => (camp ? STAGES[camp.type][camp.i] : null);
 const destOf = t => DEST.find(d => d.type === t);
-function goalText(g) {
-  const N = g[1] ? TYPES[g[1]].name : '';
-  return g[0] === 'area'
-    ? `${N}-Gebiet mit ${g[2]}`
-    : g[0] === 'count'
-      ? `${g[2]}× ${N} auf der Insel`
-      : g[0] === 'score'
-        ? `${g[2]} Punkte`
-        : `${g[2]} Aufträge erfüllen`;
-}
-function goalHave(g) {
-  return g[0] === 'area'
-    ? largest(g[1])
-    : g[0] === 'count'
-      ? tiles.filter(t => t.type === g[1]).length
-      : g[0] === 'score'
-        ? score
-        : questsDone;
+// Zielarten einer Etappe: [Art, Landschaft oder Entdeckung, Menge]
+const GOALS = {
+  area: { text: g => `${TYPES[g[1]].name}-Gebiet mit ${g[2]}`, have: g => largest(g[1]) },
+  count: { text: g => `${g[2]}× ${TYPES[g[1]].name} auf der Insel`, have: g => tiles.filter(t => t.type === g[1]).length },
+  score: { text: g => `${g[2]} Punkte`, have: () => score },
+  quests: { text: g => `${g[2]} Aufträge erfüllen`, have: () => questsDone },
+  // eine bestimmte Entdeckung mehrfach auf der Insel
+  find: { text: g => `${g[2]}× ${g[1]}`, have: g => tiles.filter(t => (RBY[t.type + t.v] || {}).name === g[1]).length },
+  // ein einzelner Zug mit vielen Punkten
+  move: { text: g => `Ein Zug mit ${g[2]} Punkten`, have: () => campMove },
+  // mehrere Landschaften, jede mit einem zusammenhängenden Gebiet ab vier Kacheln
+  lands: { text: g => `${g[2]} Landschaften mit Gebiet ab 4`, have: () => typesNow().filter(t => largest(t) >= 4).length }
+};
+const goalText = g => GOALS[g[0]].text(g);
+const goalHave = g => GOALS[g[0]].have(g);
+// Erklärung zum Ziel der Etappe: was zählt, wie weit man ist und wie es gelingt
+function goalHelp(g) {
+  const R = g[0] === 'find' ? REACTIONS.find(x => x.name === g[1]) : null,
+    how = {
+      area: 'Ein Gebiet sind gleiche Kacheln, die sich berühren.',
+      count: 'Es zählt jede Kachel dieser Landschaft, egal wo sie liegt.',
+      score: 'Passende Nachbarn, Entdeckungen und erfüllte Aufträge bringen Punkte.',
+      quests: 'Felder mit ★ erfüllen einen der Aufträge oben.',
+      find: R ? `Dazu braucht es: ${R.how || `${TYPES[R.type].name} neben ${TYPES[R.near].name}`}.` : '',
+      move: 'Es zählt alles, was ein einzelner Zug bringt: Nachbarn, Entdeckungen und Aufträge zusammen.',
+      lands: 'Ein Gebiet sind gleiche Kacheln, die sich berühren. Gebraucht werden mehrere Landschaften mit je einem solchen Gebiet.'
+    }[g[0]];
+  return `Ziel: ${goalText(g)}. Stand: ${Math.min(goalHave(g), g[2])} von ${g[2]}. ${how}`;
 }
 const stageSky = st => (st.night ? ['☾', 'Nacht'] : (S => [S.glyph, S.name])(SEASONS.find(S => S.key === st.season)));
 function startStage(type, i) {
@@ -75,6 +86,7 @@ on('placed', ({ q, r, before }) => {
     }
   }
   if (mode !== 'camp' || !camp) return;
+  campMove = Math.max(campMove, score - before.score);
   if (placed === 3)
     tipOnce(
       'swap',
@@ -101,4 +113,7 @@ on('placed', ({ q, r, before }) => {
     celebrate('Etappe geschafft', won, 900, MODES.camp.name, '★');
   }
   hud();
+});
+on('newGame', () => {
+  campMove = 0;
 });

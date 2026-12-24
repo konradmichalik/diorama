@@ -31,7 +31,7 @@
 .findCard h2 {
   position: relative;
   margin: 10px 0 6px;
-  font: 800 26px/1.15 var(--font-display);
+  font: 800 calc(26px * var(--ts))/1.15 var(--font-display);
   color: var(--ink);
   text-wrap: balance;
 }
@@ -39,7 +39,7 @@
   position: relative;
   margin: 0 auto;
   max-width: 32ch;
-  font-size: 15.5px;
+  font-size: calc(15.5px * var(--ts));
   line-height: 1.5;
   font-style: italic;
   color: #3e5a61;
@@ -47,7 +47,7 @@
 .findNote {
   position: relative;
   margin: 10px 0 14px;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ts));
   color: #6f7c78;
 }
 .findPics {
@@ -95,7 +95,7 @@
   border-color: var(--sun);
   color: var(--ink);
   font-weight: 700;
-  font-size: 16px;
+  font-size: calc(16px * var(--ts));
   padding: 12px 26px;
   box-shadow: 0 4px 0 #d9a52a;
 }
@@ -176,7 +176,7 @@
     height: 97px;
   }
   .findCard h2 {
-    font-size: 21px;
+    font-size: calc(21px * var(--ts));
     margin: 6px 0 4px;
   }
   .findNote {
@@ -189,7 +189,7 @@
     padding: 10px 16px 8px;
   }
   .settings.journal h2 {
-    font-size: 24px;
+    font-size: calc(24px * var(--ts));
   }
   #jrNext {
     display: none;

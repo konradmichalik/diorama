@@ -164,16 +164,26 @@ function hud() {
       ? (st => `${stageSky(st)[0]} ${goalText(st.goal)} · ${campHit ? '✓' : Math.min(goalHave(st.goal), st.goal[2]) + '/' + st.goal[2]}`)(
           stageNow()
         )
-      : S
-        ? `${S.glyph} ${S.name} · ${TYPES[S.type].name} ×2 · noch ${SLEN - (placed % SLEN)}`
-        : cfg().name;
+      : mode === 'daily'
+        ? `Insel des Tages · ${dailyRule(runBase).short}`
+        : S
+          ? `${S.glyph} ${S.name} · ${TYPES[S.type].name} ×2 · noch ${SLEN - (placed % SLEN)}`
+          : cfg().name;
+  const rule = gameRule();
   tag.addEventListener('click', () =>
     showInfo(
       cfg().name,
-      cfg().hint || cfg().info + '. ' + HINT,
-      S
-        ? `Jetzt ist ${S.name}: ${S.note}. Noch ${SLEN - (placed % SLEN)} ${SLEN - (placed % SLEN) === 1 ? 'Kachel' : 'Kacheln'} bis zur nächsten Jahreszeit.`
-        : '',
+      mode === 'camp' && camp ? goalHelp(stageNow().goal) : cfg().hint || cfg().info + '. ' + HINT,
+      rule
+        ? [
+            rule.night ? 'Diese Insel spielt bei Nacht.' : S ? `Hier ist ${S.name}: ${S.note}.` : '',
+            rule.more ? `${TYPES[rule.more].name} kommt häufiger.` : ''
+          ]
+            .filter(Boolean)
+            .join(' ')
+        : S
+          ? `Jetzt ist ${S.name}: ${S.note}. Noch ${SLEN - (placed % SLEN)} ${SLEN - (placed % SLEN) === 1 ? 'Kachel' : 'Kacheln'} bis zur nächsten Jahreszeit.`
+          : '',
       shared ? 'Diese Insel wurde über einen Code gestartet: gleiche Kacheln, gleiche Aufträge.' : ''
     )
   );

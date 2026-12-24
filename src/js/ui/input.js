@@ -69,7 +69,14 @@ canvas.addEventListener('keydown', ev => {
     return;
   } else return;
   ev.preventDefault();
-  $('say').textContent = `Feld ${kb + 1} von ${cells.length}, ${cells[kb].g} Punkte.`;
+  const around = [
+    ...new Set(
+      neighbours(cells[kb].q, cells[kb].r)
+        .filter(Boolean)
+        .map(t => TYPES[t.type].name)
+    )
+  ];
+  $('say').textContent = `Feld ${kb + 1} von ${cells.length}, ${cells[kb].g} Punkte, neben ${around.join(', ') || 'nichts'}.`;
 });
 addEventListener('keydown', ev => {
   if (ev.key === 'Escape') {

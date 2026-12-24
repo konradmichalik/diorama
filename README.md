@@ -18,7 +18,9 @@ no assets to load. The in-game text is German.
 - **Journey**: seven islands with three stages each, set in different seasons or at night; every stage has its own goal.
 - **Discoveries**: landscapes react to their neighbours and turn into 43 variants, some rare, some bound to a season or the night.
 - **Quests**: several are active at once; a fulfilled quest scores and refills the tile stack.
-- **Free play**: a free island, a daily island with the same tiles for everyone, and a zen mode without score.
+- **Free play**: a free island, a zen mode without score, and a daily island with the same tiles for everyone and a different rule each day.
+- **Milestones**: ten long-term goals with three tiers, counted across all islands.
+- **Offline and backup**: three.js and the fonts ship with the game; progress can be saved to a file and restored.
 - **Living miniature**: real-time 3D you can rotate and zoom, with wind, water, seasons and a day that passes with the stack.
 - **Generated audio**: ambient music and a placement sound per landscape, synthesised with the Web Audio API.
 - **Device-aware**: lighter geometry on touch devices, and the resolution drops when frames get slow.
@@ -28,7 +30,7 @@ no assets to load. The in-game text is German.
 ### Requirements
 
 - A browser with WebGL
-- Internet access: three.js r147 and the fonts load from a CDN
+- Internet access for the first visit; after that a service worker keeps the game available offline
 
 ### Online
 
@@ -70,10 +72,10 @@ A star on a cell marks a move that fulfils a quest or closes a gap.
 | --- | --- |
 | Die Reise | Seven islands, three stages each, with a goal per stage; unlocks discoveries and the desert |
 | Freie Insel | 26 random tiles, quests bring more |
-| Insel des Tages | Same tiles and quests for everyone on a given date |
+| Insel des Tages | Same tiles and quests for everyone on a given date, with a daily rule such as night, a season or more of one landscape |
 | Zen | No score and no end; pick every tile and the time of day |
 
-Records, medals and settings are kept in the browser's local storage.
+Progress and settings are kept in the browser's local storage. The settings offer a backup file and a larger text size.
 
 ## 🧑‍💻 Development
 

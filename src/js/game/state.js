@@ -28,6 +28,7 @@ const settings = {
   tilt: false,
   quality: 'auto',
   cap30: false,
+  big: false,
   fps: false,
   autoLevel: -1
 };
