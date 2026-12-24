@@ -99,3 +99,24 @@
     grid-column: 2;
   }
 }
+/* lebendige Karte: eine Zeichenfläche in Größe des sichtbaren Ausschnitts, sie wandert beim Schieben mit */
+#jrLive {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+#jrLive[hidden] {
+  display: none;
+}
+/* die Vorschau in der Ablage teilt sich den Zeichner mit der Karte und zeigt solange nichts */
+.trip-live #cur {
+  visibility: hidden;
+}
+/* der Name des Spiels bleibt auch als Dachzeile klein geschrieben */
+#jrKicker {
+  text-transform: none;
+  letter-spacing: 0.06em;
+}

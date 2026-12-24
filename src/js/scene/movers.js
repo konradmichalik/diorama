@@ -24,7 +24,7 @@ const MOVES = {
 };
 // alles, was `build` in die Instanzlisten legt, bewegt sich später gemeinsam nach dem Muster `spec.kind`
 function moving(spec, build) {
-  if (!W.main || RM || !CUR.movers) return build(); // Vorschaubilder und „Bewegung reduzieren“ bleiben ruhig
+  if ((!W.main && !W.live) || RM || !CUR.movers) return build(); // Vorschaubilder und „Bewegung reduzieren“ bleiben ruhig
   const starts = W.pools.map(p => p.im.count);
   build();
   const ranges = [];
@@ -33,9 +33,10 @@ function moving(spec, build) {
   });
   CUR.movers.push(Object.assign({ ranges, ph: Math.random() * TAU }, spec));
 }
-function stepMovers(t) {
-  if (!movers.length || RM || (TIERS[quality.level] || {}).extras === false) return; // auf der kleinsten Grafikstufe bleibt alles stehen
-  for (const m of movers) {
+function stepMovers(t, list) {
+  list = list || movers;
+  if (!list.length || RM || (TIERS[quality.level] || {}).extras === false) return; // auf der kleinsten Grafikstufe bleibt alles stehen
+  for (const m of list) {
     if (m.owner && anims.includes(m.owner)) continue; // solange die Kachel noch fällt
     const [ox, oy, oz] = MOVES[m.kind](m, t);
     for (const rg of m.ranges) {

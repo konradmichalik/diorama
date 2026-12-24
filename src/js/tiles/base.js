@@ -204,7 +204,7 @@ const BUILD = {
       bl.receiveShadow = true;
       bl.frustumCulled = false;
       blades.add(bl);
-      W.main && animated.blades.push(blades);
+      (W.main ? animated.blades : W.live ? tripLive.blades : []).push(blades);
       for (let i = 0; i < 3; i++) {
         const s = add(new THREE.CylinderGeometry(0.035, 0.04, 0.06, 10), M.hay, -0.14 + i * 0.05, 0.03 + (i === 1 ? 0.05 : 0), 0.14, w);
         if (i === 1) s.position.x = -0.115;
@@ -430,7 +430,7 @@ const BUILD = {
       fl.lineTo(0, 0.026);
       fl.closePath();
       add(new THREE.ShapeGeometry(fl), mat('#C8402F', { side: THREE.DoubleSide }), 0.03, 0.325, 0, b);
-      W.main && animated.boats.push({ b, ph: rand() * 6 });
+      (W.main ? animated.boats : W.live ? tripLive.boats : []).push({ b, ph: rand() * 6 });
       const J = P.clone().multiply(m4(0.6, 0, -0.38, 1, 1, 1, -0.55));
       for (let k = 0; k < 8; k++) part('woodLight', J, -0.13 + k * 0.038, -0.055, 0, 0.032, 0.01, 0.13);
       for (const sx of [-0.13, 0.0, 0.13]) for (const sz of [-0.06, 0.06]) part('timber', J, sx, -0.09, sz, 0.016, 0.12, 0.016);

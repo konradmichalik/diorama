@@ -186,6 +186,7 @@ function frame() {
     gap = rest > 6 || settings.cap30 ? 0.031 : 0;
   if ((document.hasFocus() || fc2++ & 1) && now - lastDraw > gap) {
     renderer.render(scene, camera);
+    tripFrame(T);
     lastDraw = now;
     dbg.calls = renderer.info.render.calls;
     dbg.tris = renderer.info.render.triangles;

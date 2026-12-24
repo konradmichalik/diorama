@@ -142,6 +142,19 @@ $('acts').addEventListener('click', e => {
 /* Die Reisekarte: die Inselkette als schwebender Pfad aus echten Kacheln, in 3D gerendert. Sichtbar sind nur erreichte Inseln und die nächste als nacktes Land; alles dahinter liegt noch im Dunst. */
 let tripMap = { key: '', url: '', isles: [], home: [0, 0] },
   jrArmed = 0;
+/* Die Karte lebt: solange sie offen ist, wird die Inselkette aus einer eigenen Welt laufend neu gezeichnet (Wind, Wasser, Tiere, Mühlen).
+   Das Standbild bleibt als erstes Bild und als Rückfall für „Bewegung reduzieren“ und die kleinste Grafikstufe. */
+const tripLive = { world: null, key: '', movers: [], blades: [], boats: [], on: false, at: 0, cam: null, keep: null, cw: 0, ch: 0 };
+const tripCanLive = () => !!pv && !RM && (TIERS[quality.level] || {}).extras !== false;
+function tripWorldFor() {
+  if (!tripCanLive()) return null;
+  if (!tripLive.world) {
+    tripLive.world = makeWorld(pv.s, 0.42, false);
+    tripLive.world.live = true;
+    tripLive.world.root.visible = false;
+  }
+  return tripLive.world;
+}
 const stagesDone = () => DEST.reduce((a, d) => a + [0, 1, 2].filter(k => campDone(d.type, k)).length, 0);
 function nextStage() {
   for (const d of DEST) {
@@ -173,8 +186,15 @@ function goNext() {
 const renderJourney = plainly(function renderJourney() {
   const shown = DEST.filter((d, i) => reached(d.type) || i === 0 || reached(DEST[i - 1].type)); // erreichte Inseln und die nächste
   const id = REACTIONS.map(R => (isFound(R) ? 1 : 0)).join('') + '|' + shown.map(d => (reached(d.type) ? 1 : 0)).join('');
-  if (tripMap.key === id && tripMap.url) return tripMap;
+  if (tripMap.key === id && tripMap.url && (!tripCanLive() || tripLive.key === id)) return tripMap;
   if (!pv || !thumbWorld) return tripMap;
+  const live = tripWorldFor(),
+    tw = live || thumbWorld; // lebendig: eine eigene Welt, die stehen bleibt; sonst die Bilderwelt, die danach wieder leer ist
+  if (live) {
+    tripLive.movers = [];
+    tripLive.blades = [];
+    tripLive.boats = [];
+  }
   const W = small ? 2600 : 3600,
     H = small ? 650 : 900,
     cv = pv.r.domElement,
@@ -185,7 +205,7 @@ const renderJourney = plainly(function renderJourney() {
   let isles = [],
     home = [0, 0, 0];
   try {
-    clearWorld(thumbWorld);
+    clearWorld(tw);
     // Plätze der Kacheln einer Insel: Mitte, innerer Ring, dann einige des äußeren Rings für Inseln mit mehr Entdeckungen
     const local = [
         pos(0, 0),
@@ -209,16 +229,20 @@ const renderJourney = plainly(function renderJourney() {
       mx = (x0 + x1) / 2;
     const put = (x, z, y, make) => {
       // baut eine Kachel und hebt sie auf ihre Flughöhe
-      const starts = thumbWorld.pools.map(p => p.im.count);
-      make();
-      thumbWorld.pools.forEach((p, n) => {
+      const starts = tw.pools.map(p => p.im.count),
+        built = make();
+      tw.pools.forEach((p, n) => {
         const arr = p.im.instanceMatrix.array;
         for (let k = starts[n]; k < p.im.count; k++) arr[k * 16 + 13] += y;
       });
+      for (const mv of (built && built.movers) || []) {
+        for (const rg of mv.ranges) for (let k = 13; k < rg.base.length; k += 16) rg.base[k] += y; // die Ruhelage wandert mit nach oben
+        tripLive.movers.push(mv);
+      }
       CUR.g.position.y += y;
       CUR.wg.position.y += y;
     };
-    put(h0[0] - mx, h0[1], h0[2], () => buildTile(thumbWorld, { type: 'dorf', opt: 'home', seed: 99 }, h0[0] - mx, h0[1])); // hier beginnt die Reise
+    put(h0[0] - mx, h0[1], h0[2], () => buildTile(tw, { type: 'dorf', opt: 'home', seed: 99 }, h0[0] - mx, h0[1])); // hier beginnt die Reise
     home = [h0[0] - mx, h0[1], h0[2]];
     shown.forEach((d, gi) => {
       const [ix, iz, iy] = isle(gi + 1),
@@ -232,18 +256,16 @@ const renderJourney = plainly(function renderJourney() {
           x = ix + rx - mx,
           z = iz + rz;
         put(x, z, iy, () => {
-          if (open && isFound(R)) buildTile(thumbWorld, { type: R.type, opt: '#' + R.v, seed: 4711 + R.v * 131 + gi * 17 }, x, z);
-          else {
-            useWorld(thumbWorld);
-            baseTile(R.type, x, z, rng(977 + R.v * 53 + gi));
-          }
+          if (open && isFound(R)) return buildTile(tw, { type: R.type, opt: '#' + R.v, seed: 4711 + R.v * 131 + gi * 17 }, x, z);
+          useWorld(tw);
+          baseTile(R.type, x, z, rng(977 + R.v * 53 + gi));
         });
       });
       isles.push([d.type, ix - mx, iz, iy]);
     });
-    flush(thumbWorld);
+    flush(tw);
     pv.w.root.visible = false;
-    thumbWorld.root.visible = true;
+    tw.root.visible = true;
     pv.r.setPixelRatio(1);
     pv.r.setSize(W, H, false);
     pv.cam.aspect = W / H;
@@ -252,6 +274,10 @@ const renderJourney = plainly(function renderJourney() {
     pv.cam.position.set(0.1, 0.56, 0.82).normalize().multiplyScalar(dist);
     pv.cam.lookAt(0, -0.75, 0);
     pv.cam.updateMatrixWorld();
+    if (live) {
+      tripLive.cam = pv.cam.position.clone();
+      tripLive.key = id;
+    }
     if (envMain) {
       waterMat.envMap = pv.env;
       winMat.envMap = pv.env;
@@ -269,10 +295,12 @@ const renderJourney = plainly(function renderJourney() {
       isles: isles.map(([t, x, z, y]) => [t].concat(proj(x, y + 1.7, z - 1.2))),
       home: proj(home[0], home[2] + 1.5, home[1])
     };
-  } catch (e) {}
-  thumbWorld.root.visible = false;
+  } catch (e) {
+    tripLive.key = '';
+  }
+  tw.root.visible = false;
   pv.w.root.visible = true;
-  clearWorld(thumbWorld);
+  if (!live) clearWorld(tw);
   pv.r.setPixelRatio(keepPR);
   pv.r.setSize(keepSize.x, keepSize.y, false);
   pv.cam.aspect = keepAspect;
@@ -286,6 +314,104 @@ const renderJourney = plainly(function renderJourney() {
   }
   return tripMap;
 });
+/* ein Bild der lebendigen Karte: nur der sichtbare Ausschnitt wird gezeichnet und auf die Fläche über dem Standbild kopiert */
+const tripDraw = plainly(function tripDraw(t) {
+  const tl = tripLive,
+    pan = $('jrPan'),
+    inner = pan.firstElementChild,
+    cv = $('jrLive'),
+    vw = pan.clientWidth,
+    vh = inner.clientHeight,
+    total = inner.clientWidth,
+    sl = Math.max(0, Math.min(total - vw, pan.scrollLeft)),
+    dpr = Math.min(small ? 1.5 : 2, window.devicePixelRatio || 1),
+    cw = Math.round(vw * dpr),
+    ch = Math.round(vh * dpr);
+  if (!vw || !vh || !total) return;
+  if (cw !== tl.cw || ch !== tl.ch) {
+    tl.cw = cv.width = cw;
+    tl.ch = cv.height = ch;
+    pv.r.setPixelRatio(1);
+    pv.r.setSize(cw, ch, false);
+  }
+  cv.style.width = vw + 'px';
+  cv.style.left = sl + 'px';
+  const cam = pv.cam,
+    pos0 = cam.position.clone(),
+    aspect0 = cam.aspect;
+  cam.aspect = total / vh;
+  cam.position.copy(tl.cam);
+  cam.lookAt(0, -0.75, 0);
+  cam.setViewOffset(Math.round(total * dpr), ch, Math.round(sl * dpr), 0, cw, ch);
+  stepMovers(t, tl.movers);
+  for (const b of tl.blades) b.rotation.z = -t * 0.9;
+  for (const o of tl.boats) {
+    o.b.position.y = -0.1 + Math.sin(t * 1.6 + o.ph) * 0.006;
+    o.b.rotation.z = Math.sin(t * 1.1 + o.ph) * 0.04;
+  }
+  flush(tl.world);
+  pv.w.root.visible = false;
+  tl.world.root.visible = true;
+  if (envMain) {
+    waterMat.envMap = pv.env;
+    winMat.envMap = pv.env;
+  }
+  pv.r.render(pv.s, cam);
+  const c = cv.getContext('2d');
+  c.clearRect(0, 0, cw, ch);
+  c.drawImage(pv.r.domElement, 0, 0);
+  if (envMain) {
+    waterMat.envMap = envMain;
+    winMat.envMap = envMain;
+  }
+  tl.world.root.visible = false;
+  pv.w.root.visible = true;
+  // die Kamera gehört der Vorschau: nach jedem Bild steht sie wieder, wie sie war
+  cam.clearViewOffset();
+  cam.aspect = aspect0;
+  cam.position.copy(pos0);
+  cam.lookAt(0, 0.12, 0);
+  cam.updateProjectionMatrix();
+});
+function tripStart() {
+  const tl = tripLive;
+  if (tl.on || !tripCanLive() || !tl.world || tl.key !== tripMap.key || !tl.cam) return;
+  tl.keep = { pr: pv.r.getPixelRatio(), size: pv.r.getSize(new THREE.Vector2()) };
+  tl.cw = tl.ch = 0;
+  tl.on = true;
+  tl.at = 0;
+}
+function tripStop() {
+  const tl = tripLive;
+  if (!tl.on) return;
+  tl.on = false;
+  $('jrLive').hidden = true;
+  $('jrPanImg').style.visibility = '';
+  document.body.classList.remove('trip-live');
+  pv.r.setPixelRatio(tl.keep.pr);
+  pv.r.setSize(tl.keep.size.x, tl.keep.size.y, false);
+  showPreview(queue[0]);
+}
+// aus der Bildschleife: höchstens 30 Bilder je Sekunde, und nur solange die Karte wirklich zu sehen ist
+function tripFrame(t) {
+  const tl = tripLive;
+  if (!tl.on) return;
+  if ($('journal').hidden) return tripStop();
+  if ($('jrMapView').hidden) return;
+  const now = performance.now();
+  if (now - tl.at < 31) return;
+  tl.at = now;
+  try {
+    tripDraw(t);
+    if ($('jrLive').hidden) {
+      $('jrLive').hidden = false;
+      $('jrPanImg').style.visibility = 'hidden';
+      document.body.classList.add('trip-live');
+    }
+  } catch (e) {
+    tripStop();
+  }
+}
 /* Schirm 1: die Karte mit den Inseln und dem Knopf zum Weiterreisen */
 function openJournal() {
   menu.hidden = true;
@@ -305,6 +431,7 @@ function openJournal() {
   const m = renderJourney();
   $('jrPanImg').hidden = !m.url;
   if (m.url) $('jrPanImg').src = m.url;
+  tripStart();
   const label = (cls, x, y, text, dot, onTap) => {
     const b = document.createElement('button');
     b.type = 'button';

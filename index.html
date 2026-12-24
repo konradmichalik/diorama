@@ -3648,6 +3648,27 @@ html.alone {
     grid-column: 2;
   }
 }
+/* lebendige Karte: eine Zeichenfläche in Größe des sichtbaren Ausschnitts, sie wandert beim Schieben mit */
+#jrLive {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+#jrLive[hidden] {
+  display: none;
+}
+/* die Vorschau in der Ablage teilt sich den Zeichner mit der Karte und zeigt solange nichts */
+.trip-live #cur {
+  visibility: hidden;
+}
+/* der Name des Spiels bleibt auch als Dachzeile klein geschrieben */
+#jrKicker {
+  text-transform: none;
+  letter-spacing: 0.06em;
+}
 /* Teilen */
 .share {
   position: absolute;
@@ -4084,7 +4105,7 @@ body.tut-early .quests {
   </header>
   <div class="jrScroll">
     <section id="jrMapView" aria-label="Reisekarte">
-      <div class="jrPan" id="jrPan"><div class="jrPanIn"><img id="jrPanImg" alt="Die Inseln der Reise als schwebende Kette"><div id="jrSpots"></div></div></div>
+      <div class="jrPan" id="jrPan"><div class="jrPanIn"><img id="jrPanImg" alt="Die Inseln der Reise als schwebende Kette"><canvas id="jrLive" aria-hidden="true" hidden></canvas><div id="jrSpots"></div></div></div>
       <p class="jrHint">Tippe auf eine Insel für ihre Etappen und Entdeckungen. ● heißt: Etappe geschafft.</p>
       <div class="jrNext"><p id="jrNextText"></p><button type="button" class="btn go" id="jrGo">Weiterreisen</button></div>
     </section>
@@ -4236,6 +4257,6 @@ body.tut-early .quests {
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="game.js?v=d737fbc3"></script>
+<script src="game.js?v=d569a866"></script>
 </body>
 </html>

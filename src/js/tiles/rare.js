@@ -48,7 +48,7 @@ function sailboat(g, x, z, rot, hex, rand) {
   sl.lineTo(-0.15, 0);
   sl.closePath();
   add(new THREE.ShapeGeometry(sl, 8), tint(hex), 0.014, 0.07, 0, b);
-  W.main && animated.boats.push({ b, ph: rand() * 6 });
+  (W.main ? animated.boats : W.live ? tripLive.boats : []).push({ b, ph: rand() * 6 });
 }
 rare('wald', 'urwald', (g, P, cx, cz, rand) => {
   // Urwald: Baumriesen, dichtes Unterholz
@@ -387,7 +387,7 @@ rare('wasser', 'muehle', (g, P, cx, cz, rand) => {
   }
   const ax = add(new THREE.CylinderGeometry(0.016, 0.016, 0.12, 8), M.timber, 0, 0, 0, wheel);
   ax.rotation.x = Math.PI / 2;
-  W.main && animated.blades.push(wheel);
+  (W.main ? animated.blades : W.live ? tripLive.blades : []).push(wheel);
   part('wood', P, 0.1, -0.07, -0.2, 0.5, 0.012, 0.09, 0.2);
   for (const s of [-0.1, 0.12, 0.3]) part('timber', P, s, -0.12, -0.2 - s * 0.2, 0.014, 0.1, 0.014);
 });

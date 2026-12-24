@@ -132,3 +132,12 @@ window.__meetDbg = () =>
         scene.children.length
       ]
     : null;
+window.__trip = () => ({
+  on: tripLive.on,
+  key: tripLive.key === tripMap.key,
+  movers: tripLive.movers.length,
+  blades: tripLive.blades.length,
+  boats: tripLive.boats.length,
+  cw: tripLive.cw,
+  ch: tripLive.ch
+});

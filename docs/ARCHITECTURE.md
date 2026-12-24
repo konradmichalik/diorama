@@ -109,6 +109,19 @@ are collected for that purpose.
 - The fog start follows the camera distance, so the island keeps its colours at
   every zoom level.
 
+## Journey map
+
+`renderJourney` in `journey/journal.js` builds the island chain from real tiles.
+It renders one wide still image, which is the first paint and the fallback for
+"reduce motion" and the lowest quality level. Otherwise the chain is built into
+its own world (`tripLive.world`, flagged `live`) that stays alive while the map
+is open: `tripFrame` is called from the frame loop and draws only the visible
+part of the strip with the preview renderer, at most 30 times a second, onto a
+canvas that follows the scroll position. Movers, mill blades and boats of that
+world are collected in `tripLive`; wind and water run through the shared
+shaders. The preview camera and renderer are borrowed and handed back after
+every frame and when the map closes.
+
 ## Motion
 
 - Wind and flowing water run in shaders (`scene/sway.js`, `addFlow` in `scene/materials.js`) and cost almost nothing.
