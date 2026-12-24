@@ -25,8 +25,7 @@ on('placed', ({ before }) => {
   if (demo || tutGame) return;
   const ms = mileStats();
   ms.tiles = (ms.tiles || 0) + 1;
-  ms.move = Math.max(ms.move || 0, score - before.score);
-  mileCheck(900);
+  ms.move = Math.max(ms.move || 0, score - before.score); // gemeldet wird am Ende der Insel, damit das Spiel ruhig bleibt
 });
 on('finished', () => {
   if (tutGame) return;

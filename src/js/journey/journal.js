@@ -225,7 +225,11 @@ function openJournal() {
         () => openIsle(t)
       )
     );
-    if (open) marks[marks.length - 1].dataset.short = `${d.name.replace('insel', '')} ${dots}`;
+    marks[marks.length - 1].dataset.short = open
+      ? `${d.name.replace('insel', '')} ${dots}`
+      : t === 'wueste'
+        ? '? ? ?'
+        : d.name.replace('insel', '');
   }
   $('jrSpots').replaceChildren(...marks);
   $('jrClose').focus();

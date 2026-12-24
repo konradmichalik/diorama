@@ -39,6 +39,11 @@ let tut = 0,
   tutArmed = 0,
   tutGame = false;
 const tutSeen = { gain: 0, turned: '' };
+// wer die Ankunft gespielt hat, kennt Tauschen und Aufträge schon; diese Tipps kommen dann nicht noch einmal
+function tutLearned() {
+  stats.tut = 1;
+  stats.tips = Object.assign(stats.tips || {}, { swap: 1, quest: 1 });
+}
 function showCoach() {
   const box = $('coach');
   document.body.classList.toggle('tut-early', !!tut && !!TUT[tut - 1].early);
@@ -60,7 +65,7 @@ function endTut() {
     return;
   }
   tut = 0;
-  stats.tut = 1;
+  tutLearned();
   saveStats();
   showCoach();
 }
@@ -116,7 +121,7 @@ on('placed', ({ q, r, before }) => {
     tut++;
     showCoach();
     if (tut === TUT.length) {
-      stats.tut = 1;
+      tutLearned();
       saveStats();
     }
   } else endTut();

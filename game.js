@@ -4025,6 +4025,7 @@ const MODES = {
     need: 1,
     name: 'Insel des Tages',
     info: 'Für alle dieselben Kacheln und Aufträge, jeden Tag mit einer anderen Sonderregel',
+    hint: 'Heute bauen alle dieselbe Insel. Jeden Tag gilt eine andere Sonderregel, sie steht oben links: Tippe darauf für die Erklärung.',
     deck: 26,
     quests: 3,
     bonus: true,
@@ -4902,8 +4903,11 @@ function newGame(m, fixedBase) {
   refreshFrontier();
   hud();
   showPreview(queue[0]);
+  // der lange Hinweis in der Ablage erscheint je Spielart nur beim ersten Mal; Etappen erklären sich über Tipp und Zielanzeige
+  if (!stats.hinted || typeof stats.hinted !== 'object') stats.hinted = {};
   $('hint').textContent = cfg().hint || HINT;
-  $('hint').hidden = false;
+  $('hint').hidden = demo || mode === 'camp' || !!stats.hinted[mode];
+  if (!demo && mode !== 'camp') stats.hinted[mode] = 1;
 }
 function place(q, r) {
   const before = { placed, score, questsDone };
@@ -5430,7 +5434,11 @@ function openJournal() {
         () => openIsle(t)
       )
     );
-    if (open) marks[marks.length - 1].dataset.short = `${d.name.replace('insel', '')} ${dots}`;
+    marks[marks.length - 1].dataset.short = open
+      ? `${d.name.replace('insel', '')} ${dots}`
+      : t === 'wueste'
+        ? '? ? ?'
+        : d.name.replace('insel', '');
   }
   $('jrSpots').replaceChildren(...marks);
   $('jrClose').focus();
@@ -5722,12 +5730,19 @@ function renderGallery() {
 }
 /* ---------- Einmalige Tipps, die im passenden Moment erscheinen ---------- */
 /* Hinweise, die erst erscheinen, wenn etwas zum ersten Mal passiert */
-let tipTimer = 0;
+let tipTimer = 0,
+  tipAt = -9; // Zug, bei dem zuletzt ein Tipp erschien
+on('newGame', () => {
+  tipAt = -9;
+});
 function tipOnce(id, text) {
   if (demo || tut || tutGame || over || !text) return;
+  // zwischen zwei Tipps liegen mindestens drei Züge; was jetzt nicht passt, kommt beim nächsten Anlass
+  if (placed < tipAt + 3) return;
   if (!stats.tips) stats.tips = {};
   if (stats.tips[id]) return;
   stats.tips[id] = 1;
+  tipAt = placed;
   saveStats();
   const box = $('coach');
   $('coachText').textContent = text;
@@ -5866,6 +5881,11 @@ let tut = 0,
   tutArmed = 0,
   tutGame = false;
 const tutSeen = { gain: 0, turned: '' };
+// wer die Ankunft gespielt hat, kennt Tauschen und Aufträge schon; diese Tipps kommen dann nicht noch einmal
+function tutLearned() {
+  stats.tut = 1;
+  stats.tips = Object.assign(stats.tips || {}, { swap: 1, quest: 1 });
+}
 function showCoach() {
   const box = $('coach');
   document.body.classList.toggle('tut-early', !!tut && !!TUT[tut - 1].early);
@@ -5887,7 +5907,7 @@ function endTut() {
     return;
   }
   tut = 0;
-  stats.tut = 1;
+  tutLearned();
   saveStats();
   showCoach();
 }
@@ -5943,7 +5963,7 @@ on('placed', ({ q, r, before }) => {
     tut++;
     showCoach();
     if (tut === TUT.length) {
-      stats.tut = 1;
+      tutLearned();
       saveStats();
     }
   } else endTut();
@@ -6026,8 +6046,8 @@ const MILESTONES = [
   { id: 'quests', name: 'Auftragsbuch', unit: 'Aufträge erfüllt', steps: [20, 100, 400], have: () => stats.quests || 0 },
   { id: 'finds', name: 'Entdecker', unit: 'Entdeckungen gemacht', steps: [10, 25, 46], have: () => foundCount() },
   { id: 'stages', name: 'Weltreisender', unit: 'Etappen geschafft', steps: [3, 12, 21], have: () => stagesDone() },
-  { id: 'best', name: 'Punktejäger', unit: 'Punkte auf einer Insel', steps: [500, 750, 1000], have: () => stats.best || 0 },
-  { id: 'move', name: 'Großer Wurf', unit: 'Punkte in einem Zug', steps: [30, 45, 60], have: () => (stats.ms && stats.ms.move) || 0 },
+  { id: 'best', name: 'Punktejäger', unit: 'Punkte auf einer Insel', steps: [600, 900, 1200], have: () => stats.best || 0 },
+  { id: 'move', name: 'Großer Wurf', unit: 'Punkte in einem Zug', steps: [60, 90, 120], have: () => (stats.ms && stats.ms.move) || 0 },
   { id: 'area', name: 'Weites Land', unit: 'Kacheln im größten Gebiet', steps: [8, 12, 16], have: () => (stats.ms && stats.ms.area) || 0 },
   { id: 'daily', name: 'Tagesgast', unit: 'Inseln des Tages gespielt', steps: [3, 10, 30], have: () => (stats.ms && stats.ms.daily) || 0 },
   { id: 'streak', name: 'Treue Seele', unit: 'Tage in Folge', steps: [3, 7, 14], have: () => (stats.ms && stats.ms.streak) || 0 }
@@ -6063,20 +6083,21 @@ const GOALS = {
 };
 const goalText = g => GOALS[g[0]].text(g);
 const goalHave = g => GOALS[g[0]].have(g);
-// Erklärung zum Ziel der Etappe: was zählt, wie weit man ist und wie es gelingt
-function goalHelp(g) {
-  const R = g[0] === 'find' ? REACTIONS.find(x => x.name === g[1]) : null,
-    how = {
-      area: 'Ein Gebiet sind gleiche Kacheln, die sich berühren.',
-      count: 'Es zählt jede Kachel dieser Landschaft, egal wo sie liegt.',
-      score: 'Passende Nachbarn, Entdeckungen und erfüllte Aufträge bringen Punkte.',
-      quests: 'Felder mit ★ erfüllen einen der Aufträge oben.',
-      find: R ? `Dazu braucht es: ${R.how || `${TYPES[R.type].name} neben ${TYPES[R.near].name}`}.` : '',
-      move: 'Es zählt alles, was ein einzelner Zug bringt: Nachbarn, Entdeckungen und Aufträge zusammen.',
-      lands: 'Ein Gebiet sind gleiche Kacheln, die sich berühren. Gebraucht werden mehrere Landschaften mit je einem solchen Gebiet.'
-    }[g[0]];
-  return `Ziel: ${goalText(g)}. Stand: ${Math.min(goalHave(g), g[2])} von ${g[2]}. ${how}`;
+// wie ein Ziel gelingt, in einem Satz
+function goalHow(g) {
+  const R = g[0] === 'find' ? REACTIONS.find(x => x.name === g[1]) : null;
+  return {
+    area: 'Ein Gebiet sind gleiche Kacheln, die sich berühren.',
+    count: 'Es zählt jede Kachel dieser Landschaft, egal wo sie liegt.',
+    score: 'Passende Nachbarn, Entdeckungen und erfüllte Aufträge bringen Punkte.',
+    quests: 'Felder mit ★ erfüllen einen der Aufträge oben.',
+    find: R ? `Dazu braucht es: ${R.how || `${TYPES[R.type].name} neben ${TYPES[R.near].name}`}.` : '',
+    move: 'Es zählt alles, was ein einzelner Zug bringt: Nachbarn, Entdeckungen und Aufträge zusammen.',
+    lands: 'Ein Gebiet sind gleiche Kacheln, die sich berühren. Gebraucht werden mehrere Landschaften mit je einem solchen Gebiet.'
+  }[g[0]];
 }
+// Erklärung zum Ziel der Etappe: was zählt, wie weit man ist und wie es gelingt
+const goalHelp = g => `Ziel: ${goalText(g)}. Stand: ${Math.min(goalHave(g), g[2])} von ${g[2]}. ${goalHow(g)}`;
 const stageSky = st => (st.night ? ['☾', 'Nacht'] : (S => [S.glyph, S.name])(SEASONS.find(S => S.key === st.season)));
 function startStage(type, i) {
   if (demo) {
@@ -6091,10 +6112,14 @@ function startStage(type, i) {
   MODES.camp.name = `${destOf(type).name} · Etappe ${i + 1}`;
   newGame('camp');
   startMusic();
-  tipOnce(
-    'stage',
-    'Oben links steht das Ziel dieser Etappe. Die Landschaft der Insel kommt hier häufiger, und die ganze Etappe spielt in einer Jahreszeit.'
-  );
+  // beim ersten Mal das Prinzip, später jede neue Zielart einmal
+  const goal = stageNow().goal;
+  if (!(stats.tips && stats.tips.stage))
+    tipOnce(
+      'stage',
+      'Oben links steht das Ziel dieser Etappe; tippe darauf für Stand und Hilfe. Die Landschaft der Insel kommt hier häufiger, und es gilt eine Jahreszeit oder die Nacht.'
+    );
+  else tipOnce('goal-' + goal[0], `Ziel dieser Etappe: ${goalText(goal)}. ${goalHow(goal)}`);
 }
 // nach jedem Zug: einmalige Tipps, dann prüfen, ob das Ziel der Etappe erreicht ist
 on('placed', ({ q, r, before }) => {
@@ -6109,11 +6134,12 @@ on('placed', ({ q, r, before }) => {
       if (!t || t.opt) continue;
       const R = RBY[t.type + variantFor(t.q, t.r, t.type, t.opt, t.seed, true)];
       if (R && !can(R)) {
+        // je einmal: für Entdeckungen ferner Inseln und für seltene der erreichten
         tipOnce(
-          'lock-' + R.isle,
+          reached(R.isle) ? 'lock-rare' : 'lock',
           reached(R.isle)
-            ? `Diese Kachel könnte sich hier in etwas Seltenes verwandeln. Das schaltest du mit Etappe ${R.special ? 2 : 1} der ${destOf(R.isle).name} frei.`
-            : `Diese Kachel könnte sich hier verwandeln. Solche Entdeckungen schaltest du frei, sobald deine Reise die ${destOf(R.isle).name} erreicht.`
+            ? 'Hier könnte etwas Seltenes entstehen. Seltene Entdeckungen einer Insel öffnen sich mit ihrer ersten Etappe, besondere mit der zweiten. Die Reisekarte zeigt, was noch verschlossen ist.'
+            : 'Diese Kachel könnte sich hier verwandeln. Viele Entdeckungen öffnen sich erst, wenn deine Reise ihre Insel erreicht. Die Reisekarte zeigt, welche das sind.'
         );
         break;
       }
@@ -6414,8 +6440,7 @@ on('placed', ({ before }) => {
   if (demo || tutGame) return;
   const ms = mileStats();
   ms.tiles = (ms.tiles || 0) + 1;
-  ms.move = Math.max(ms.move || 0, score - before.score);
-  mileCheck(900);
+  ms.move = Math.max(ms.move || 0, score - before.score); // gemeldet wird am Ende der Insel, damit das Spiel ruhig bleibt
 });
 on('finished', () => {
   if (tutGame) return;
@@ -8399,7 +8424,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = 'a110d294';
+const VERSION = '5ecad18e';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })),
   queue,

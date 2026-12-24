@@ -1,11 +1,18 @@
 /* ---------- Einmalige Tipps, die im passenden Moment erscheinen ---------- */
 /* Hinweise, die erst erscheinen, wenn etwas zum ersten Mal passiert */
-let tipTimer = 0;
+let tipTimer = 0,
+  tipAt = -9; // Zug, bei dem zuletzt ein Tipp erschien
+on('newGame', () => {
+  tipAt = -9;
+});
 function tipOnce(id, text) {
   if (demo || tut || tutGame || over || !text) return;
+  // zwischen zwei Tipps liegen mindestens drei Züge; was jetzt nicht passt, kommt beim nächsten Anlass
+  if (placed < tipAt + 3) return;
   if (!stats.tips) stats.tips = {};
   if (stats.tips[id]) return;
   stats.tips[id] = 1;
+  tipAt = placed;
   saveStats();
   const box = $('coach');
   $('coachText').textContent = text;

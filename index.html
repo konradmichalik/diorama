@@ -3727,6 +3727,14 @@ body.tut-early .quests {
   overflow-wrap: anywhere;
   hyphens: auto;
 }
+
+/* Reisekarte: eine Zeile, die erklärt, was die Schilder bedeuten */
+.jrHint {
+  margin: 0;
+  padding: 8px 14px 0;
+  font-size: calc(12.5px * var(--ts));
+  color: rgba(243, 239, 226, 0.75);
+}
 </style>
 </head>
 <body>
@@ -3800,6 +3808,7 @@ body.tut-early .quests {
   <div class="jrScroll">
     <section id="jrMapView" aria-label="Reisekarte">
       <div class="jrPan" id="jrPan"><div class="jrPanIn"><img id="jrPanImg" alt="Die Inseln der Reise als schwebende Kette"><div id="jrSpots"></div></div></div>
+      <p class="jrHint">Tippe auf eine Insel für ihre Etappen und Entdeckungen. ● heißt: Etappe geschafft.</p>
       <div class="jrNext"><p id="jrNextText"></p><button type="button" class="btn go" id="jrGo">Weiterreisen</button></div>
     </section>
     <section id="jrIsleView" hidden>
@@ -3858,7 +3867,7 @@ body.tut-early .quests {
     <h2 id="findTitle"></h2>
     <p id="findText"></p>
     <p class="findNote">Auf der Reisekarte festgehalten.</p>
-    <div class="findRow"><button class="btn go" id="findNext">Zur Insel</button><button class="btn quiet" id="findBook">Reisekarte</button></div>
+    <div class="findRow"><button class="btn go" id="findNext">Weiter</button><button class="btn quiet" id="findBook">Reisekarte</button></div>
   </div>
 </div>
 <div class="settings" id="questInfo" role="dialog" aria-labelledby="qiTitle" hidden>
@@ -3952,6 +3961,6 @@ body.tut-early .quests {
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="game.js?v=a110d294"></script>
+<script src="game.js?v=5ecad18e"></script>
 </body>
 </html>

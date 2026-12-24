@@ -41,6 +41,7 @@ const MODES = {
     need: 1,
     name: 'Insel des Tages',
     info: 'Für alle dieselben Kacheln und Aufträge, jeden Tag mit einer anderen Sonderregel',
+    hint: 'Heute bauen alle dieselbe Insel. Jeden Tag gilt eine andere Sonderregel, sie steht oben links: Tippe darauf für die Erklärung.',
     deck: 26,
     quests: 3,
     bonus: true,

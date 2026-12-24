@@ -29,20 +29,21 @@ const GOALS = {
 };
 const goalText = g => GOALS[g[0]].text(g);
 const goalHave = g => GOALS[g[0]].have(g);
-// Erklärung zum Ziel der Etappe: was zählt, wie weit man ist und wie es gelingt
-function goalHelp(g) {
-  const R = g[0] === 'find' ? REACTIONS.find(x => x.name === g[1]) : null,
-    how = {
-      area: 'Ein Gebiet sind gleiche Kacheln, die sich berühren.',
-      count: 'Es zählt jede Kachel dieser Landschaft, egal wo sie liegt.',
-      score: 'Passende Nachbarn, Entdeckungen und erfüllte Aufträge bringen Punkte.',
-      quests: 'Felder mit ★ erfüllen einen der Aufträge oben.',
-      find: R ? `Dazu braucht es: ${R.how || `${TYPES[R.type].name} neben ${TYPES[R.near].name}`}.` : '',
-      move: 'Es zählt alles, was ein einzelner Zug bringt: Nachbarn, Entdeckungen und Aufträge zusammen.',
-      lands: 'Ein Gebiet sind gleiche Kacheln, die sich berühren. Gebraucht werden mehrere Landschaften mit je einem solchen Gebiet.'
-    }[g[0]];
-  return `Ziel: ${goalText(g)}. Stand: ${Math.min(goalHave(g), g[2])} von ${g[2]}. ${how}`;
+// wie ein Ziel gelingt, in einem Satz
+function goalHow(g) {
+  const R = g[0] === 'find' ? REACTIONS.find(x => x.name === g[1]) : null;
+  return {
+    area: 'Ein Gebiet sind gleiche Kacheln, die sich berühren.',
+    count: 'Es zählt jede Kachel dieser Landschaft, egal wo sie liegt.',
+    score: 'Passende Nachbarn, Entdeckungen und erfüllte Aufträge bringen Punkte.',
+    quests: 'Felder mit ★ erfüllen einen der Aufträge oben.',
+    find: R ? `Dazu braucht es: ${R.how || `${TYPES[R.type].name} neben ${TYPES[R.near].name}`}.` : '',
+    move: 'Es zählt alles, was ein einzelner Zug bringt: Nachbarn, Entdeckungen und Aufträge zusammen.',
+    lands: 'Ein Gebiet sind gleiche Kacheln, die sich berühren. Gebraucht werden mehrere Landschaften mit je einem solchen Gebiet.'
+  }[g[0]];
 }
+// Erklärung zum Ziel der Etappe: was zählt, wie weit man ist und wie es gelingt
+const goalHelp = g => `Ziel: ${goalText(g)}. Stand: ${Math.min(goalHave(g), g[2])} von ${g[2]}. ${goalHow(g)}`;
 const stageSky = st => (st.night ? ['☾', 'Nacht'] : (S => [S.glyph, S.name])(SEASONS.find(S => S.key === st.season)));
 function startStage(type, i) {
   if (demo) {
@@ -57,10 +58,14 @@ function startStage(type, i) {
   MODES.camp.name = `${destOf(type).name} · Etappe ${i + 1}`;
   newGame('camp');
   startMusic();
-  tipOnce(
-    'stage',
-    'Oben links steht das Ziel dieser Etappe. Die Landschaft der Insel kommt hier häufiger, und die ganze Etappe spielt in einer Jahreszeit.'
-  );
+  // beim ersten Mal das Prinzip, später jede neue Zielart einmal
+  const goal = stageNow().goal;
+  if (!(stats.tips && stats.tips.stage))
+    tipOnce(
+      'stage',
+      'Oben links steht das Ziel dieser Etappe; tippe darauf für Stand und Hilfe. Die Landschaft der Insel kommt hier häufiger, und es gilt eine Jahreszeit oder die Nacht.'
+    );
+  else tipOnce('goal-' + goal[0], `Ziel dieser Etappe: ${goalText(goal)}. ${goalHow(goal)}`);
 }
 // nach jedem Zug: einmalige Tipps, dann prüfen, ob das Ziel der Etappe erreicht ist
 on('placed', ({ q, r, before }) => {
@@ -75,11 +80,12 @@ on('placed', ({ q, r, before }) => {
       if (!t || t.opt) continue;
       const R = RBY[t.type + variantFor(t.q, t.r, t.type, t.opt, t.seed, true)];
       if (R && !can(R)) {
+        // je einmal: für Entdeckungen ferner Inseln und für seltene der erreichten
         tipOnce(
-          'lock-' + R.isle,
+          reached(R.isle) ? 'lock-rare' : 'lock',
           reached(R.isle)
-            ? `Diese Kachel könnte sich hier in etwas Seltenes verwandeln. Das schaltest du mit Etappe ${R.special ? 2 : 1} der ${destOf(R.isle).name} frei.`
-            : `Diese Kachel könnte sich hier verwandeln. Solche Entdeckungen schaltest du frei, sobald deine Reise die ${destOf(R.isle).name} erreicht.`
+            ? 'Hier könnte etwas Seltenes entstehen. Seltene Entdeckungen einer Insel öffnen sich mit ihrer ersten Etappe, besondere mit der zweiten. Die Reisekarte zeigt, was noch verschlossen ist.'
+            : 'Diese Kachel könnte sich hier verwandeln. Viele Entdeckungen öffnen sich erst, wenn deine Reise ihre Insel erreicht. Die Reisekarte zeigt, welche das sind.'
         );
         break;
       }

@@ -70,8 +70,11 @@ function newGame(m, fixedBase) {
   refreshFrontier();
   hud();
   showPreview(queue[0]);
+  // der lange Hinweis in der Ablage erscheint je Spielart nur beim ersten Mal; Etappen erklären sich über Tipp und Zielanzeige
+  if (!stats.hinted || typeof stats.hinted !== 'object') stats.hinted = {};
   $('hint').textContent = cfg().hint || HINT;
-  $('hint').hidden = false;
+  $('hint').hidden = demo || mode === 'camp' || !!stats.hinted[mode];
+  if (!demo && mode !== 'camp') stats.hinted[mode] = 1;
 }
 function place(q, r) {
   const before = { placed, score, questsDone };
