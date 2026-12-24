@@ -5471,39 +5471,108 @@ const ENCOUNTERS = {
   fluss: { name: 'Fährmann', coat: '#D4572F', hat: '#2F4F8F' }
 };
 const MEET_BONUS = 20,
-  MEET_SIZE = 1.7; // größer als die Dorfbewohner, damit man sie auch am Telefon findet
+  MEET_SIZE = 1.3; // etwas größer als die Dorfbewohner, aber im Maß der Landschaft
 let meetAt = Infinity, // ab diesem Zug darf die Figur erscheinen
   meetDone = false, // auf dieser Insel schon begegnet
   meetFig = null, // { group, ring, q, r, type, x, y, z, ph, gone }
   gameMeet = null; // für die Abschlusskarte: { name, bonus, fresh }
 const meetCount = () => Object.keys(ENCOUNTERS).filter(t => stats.meet && stats.meet[t]).length;
-function meetBuild(E) {
+// eine kleine Figur aus einfachen Körpern: Beine, Rock, Arme, Kopf, Hut und das, was sie bei sich trägt
+function meetBuild(E, type) {
   const g = new THREE.Group(),
-    part = (geo, color, x, y, z) => {
+    part = (geo, color, x, y, z, rz, rx) => {
       const m = new THREE.Mesh(geo, mat(color));
       m.position.set(x, y, z);
+      if (rz) m.rotation.z = rz;
+      if (rx) m.rotation.x = rx;
       m.castShadow = true;
       g.add(m);
       return m;
-    };
-  part(new THREE.CylinderGeometry(0.1, 0.12, 0.03, 10), '#8B6B4A', 0, 0.015, 0); // kleiner Steg, trägt auch auf Wasser
-  part(new THREE.ConeGeometry(0.075, 0.2, 8), E.coat, 0, 0.13, 0);
-  part(new THREE.SphereGeometry(0.048, 10, 8), '#F0C9A4', 0, 0.255, 0);
-  part(new THREE.ConeGeometry(0.07, 0.07, 8), E.hat, 0, 0.32, 0);
-  const stick = part(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 5), '#5A4632', 0.09, 0.17, 0);
-  stick.rotation.z = -0.18;
+    },
+    cyl = (r0, r1, h, n) => new THREE.CylinderGeometry(r0, r1, h, n || 8),
+    box = (w, h, d) => new THREE.BoxGeometry(w, h, d),
+    WOOD = '#6B5238',
+    SKIN = '#F0C9A4',
+    onWater = type === 'wasser' || type === 'fluss';
+  if (onWater) {
+    // ein kleines Floß, sonst stünde sie im Wasser
+    part(box(0.2, 0.018, 0.13), '#8B6B4A', 0, -0.004, 0);
+    part(cyl(0.012, 0.012, 0.2, 6), WOOD, 0, 0.004, 0.06, Math.PI / 2);
+    part(cyl(0.012, 0.012, 0.2, 6), WOOD, 0, 0.004, -0.06, Math.PI / 2);
+  }
+  part(cyl(0.011, 0.011, 0.055, 6), '#3B3A36', -0.014, 0.03, 0); // Beine
+  part(cyl(0.011, 0.011, 0.055, 6), '#3B3A36', 0.014, 0.03, 0);
+  part(cyl(0.024, 0.04, 0.085, 10), E.coat, 0, 0.098, 0); // Rock
+  part(cyl(0.026, 0.026, 0.012, 10), E.belt || '#3B3A36', 0, 0.078, 0);
+  part(cyl(0.007, 0.007, 0.06, 5), E.coat, -0.034, 0.108, 0, 0.35); // Arme
+  part(cyl(0.007, 0.007, 0.06, 5), E.coat, 0.034, 0.108, 0, -0.35);
+  part(new THREE.SphereGeometry(0.008, 6, 5), SKIN, -0.044, 0.082, 0);
+  part(new THREE.SphereGeometry(0.008, 6, 5), SKIN, 0.044, 0.082, 0);
+  part(new THREE.SphereGeometry(0.026, 12, 9), SKIN, 0, 0.165, 0); // Kopf
+  const brim = r => part(cyl(r, r, 0.006, 12), E.hat, 0, 0.184, 0);
+  if (type === 'wald') {
+    // Pilzhut, Korb am Arm, ein Pilz in der Hand
+    part(new THREE.SphereGeometry(0.036, 12, 6, 0, TAU, 0, Math.PI / 2), E.hat, 0, 0.178, 0);
+    part(new THREE.SphereGeometry(0.006, 5, 4), '#FFFFFF', 0.014, 0.205, 0.012);
+    part(new THREE.SphereGeometry(0.006, 5, 4), '#FFFFFF', -0.016, 0.198, -0.01);
+    part(cyl(0.022, 0.016, 0.026, 8), '#A9803F', -0.052, 0.07, 0);
+    part(cyl(0.004, 0.004, 0.018, 5), '#F3EAD6', 0.046, 0.094, 0);
+    part(new THREE.SphereGeometry(0.011, 8, 5, 0, TAU, 0, Math.PI / 2), '#C8452F', 0.046, 0.102, 0);
+  } else if (type === 'wiese') {
+    // Schlapphut und Hirtenstab mit Krümme
+    brim(0.04);
+    part(cyl(0.02, 0.024, 0.02, 10), E.hat, 0, 0.196, 0);
+    part(cyl(0.005, 0.005, 0.2, 5), WOOD, 0.05, 0.1, 0);
+    part(new THREE.TorusGeometry(0.013, 0.004, 5, 10, Math.PI), WOOD, 0.037, 0.2, 0);
+  } else if (type === 'feld') {
+    // Strohhut und Heugabel
+    brim(0.046);
+    part(cyl(0.017, 0.022, 0.018, 10), E.hat, 0, 0.195, 0);
+    part(cyl(0.005, 0.005, 0.2, 5), WOOD, 0.05, 0.1, 0);
+    part(box(0.036, 0.005, 0.005), '#7C8588', 0.05, 0.2, 0);
+    for (const dx of [-0.016, 0, 0.016]) part(cyl(0.003, 0.003, 0.03, 4), '#7C8588', 0.05 + dx, 0.216, 0);
+  } else if (type === 'dorf') {
+    // Schirmmütze, Umhängetasche und ein Brief
+    part(cyl(0.026, 0.027, 0.018, 12), E.hat, 0, 0.192, 0);
+    part(box(0.03, 0.004, 0.02), '#1F3560', 0, 0.185, 0.03);
+    part(box(0.012, 0.045, 0.036), '#8A5A2B', -0.046, 0.08, 0);
+    part(box(0.004, 0.09, 0.006), '#8A5A2B', -0.012, 0.12, 0.027, 0.75);
+    part(box(0.022, 0.015, 0.002), '#FBF8EE', 0.05, 0.088, 0.004);
+  } else if (type === 'berg') {
+    // Wollmütze mit Bommel, Rucksack und Pickel
+    part(new THREE.SphereGeometry(0.029, 10, 6, 0, TAU, 0, Math.PI / 2), E.hat, 0, 0.176, 0);
+    part(new THREE.SphereGeometry(0.009, 6, 5), '#D2452F', 0, 0.208, 0);
+    part(box(0.04, 0.05, 0.026), '#4F6B3A', 0, 0.112, -0.034);
+    part(cyl(0.004, 0.004, 0.13, 5), WOOD, 0.05, 0.075, 0);
+    part(box(0.04, 0.006, 0.006), '#7C8588', 0.05, 0.14, 0);
+  } else if (type === 'wasser') {
+    // Südwester, lange Angel mit Schnur und Schwimmer
+    brim(0.04);
+    part(new THREE.SphereGeometry(0.027, 10, 6, 0, TAU, 0, Math.PI / 2), E.hat, 0, 0.184, 0);
+    part(cyl(0.003, 0.004, 0.26, 5), WOOD, 0.11, 0.16, 0, -0.95);
+    part(cyl(0.0015, 0.0015, 0.2, 4), '#FBF8EE', 0.216, 0.135, 0);
+    part(new THREE.SphereGeometry(0.008, 6, 5), '#D2452F', 0.216, 0.03, 0);
+  } else if (type === 'wueste') {
+    // Turban, Umhang und Wanderstab
+    part(new THREE.SphereGeometry(0.031, 10, 7), E.hat, 0, 0.186, 0).scale.y = 0.7;
+    part(box(0.05, 0.09, 0.008), '#E8D9B5', 0, 0.105, -0.03);
+    part(cyl(0.005, 0.005, 0.21, 5), WOOD, 0.05, 0.105, 0);
+  } else {
+    // Fährmann: Schiffermütze und langes Ruder
+    part(cyl(0.026, 0.028, 0.016, 12), E.hat, 0, 0.19, 0);
+    part(box(0.028, 0.004, 0.018), '#16233F', 0, 0.184, 0.03);
+    part(cyl(0.005, 0.005, 0.27, 5), WOOD, 0.06, 0.1, 0, -0.2);
+    part(box(0.02, 0.06, 0.005), WOOD, 0.036, -0.02, 0, -0.2);
+  }
+  // ein flacher, pulsierender Ring am Boden zeigt: hier lässt sich jemand antippen
   const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.16, 0.24, 28),
-    new THREE.MeshBasicMaterial({ color: '#F6CF57', transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide })
+    new THREE.RingGeometry(0.085, 0.105, 28),
+    new THREE.MeshBasicMaterial({ color: '#F6CF57', transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide })
   );
   ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.012;
+  ring.position.y = onWater ? 0.012 : 0.006;
   g.add(ring);
-  // schwebendes Zeichen über dem Kopf: hier lässt sich etwas antippen
-  const mark = new THREE.Mesh(new THREE.OctahedronGeometry(0.045), new THREE.MeshBasicMaterial({ color: '#F6CF57' }));
-  mark.position.y = 0.5;
-  g.add(mark);
-  return [g, ring, mark];
+  return [g, ring];
 }
 function meetClear() {
   if (!meetFig) return;
@@ -5523,17 +5592,16 @@ function meetSpawn() {
     t = pool[Math.floor(Math.random() * pool.length)],
     [cx, cz] = pos(t.q, t.r),
     a = Math.random() * TAU,
-    off = 0.62,
-    [group, ring, mark] = meetBuild(ENCOUNTERS[t.type]);
+    off = t.type === 'berg' ? 0.74 : 0.6, // am Fuß des Bergs, sonst zwischen Mitte und Rand
+    [group, ring] = meetBuild(ENCOUNTERS[t.type], t.type);
   meetFig = {
     group,
     ring,
-    mark,
     q: t.q,
     r: t.r,
     type: t.type,
     x: cx + Math.cos(a) * off,
-    y: t.type === 'berg' ? 0.3 : 0.05,
+    y: t.type === 'wasser' || t.type === 'fluss' ? -0.1 : 0, // auf dem Boden der Kachel, auf Wasser auf einem Floß
     z: cz + Math.sin(a) * off,
     ph: Math.random() * TAU,
     gone: 0
@@ -5558,7 +5626,7 @@ function meetGreet() {
   f.gone = performance.now();
   if (bonus) {
     score += bonus;
-    popup(f.x, f.y + 0.45, f.z, '+' + bonus, true, 0);
+    popup(f.x, f.y + 0.4, f.z, '+' + bonus, true, 0);
   }
   sfxUi('swap');
   celebrate(
@@ -5566,7 +5634,7 @@ function meetGreet() {
     (fresh ? 'Neu in den Begegnungen' : 'Schön, dich wiederzusehen') + (bonus ? ` · +${bonus} Punkte` : ''),
     0,
     'Begegnung',
-    '☺'
+    '❖'
   );
   $('say').textContent = `Begegnung: ${E.name}.`;
   hud();
@@ -5589,17 +5657,15 @@ function stepMeet(t) {
   if (f.gone) {
     const k = (performance.now() - f.gone) / 520;
     if (k >= 1) return meetClear();
-    f.group.position.y = f.y + Math.sin(k * Math.PI) * 0.35;
+    f.group.position.y = f.y + Math.sin(k * Math.PI) * 0.12;
     f.group.scale.setScalar(MEET_SIZE * (1 - k * k));
     f.group.rotation.y += 0.35;
     return;
   }
-  f.group.position.y = f.y + Math.abs(Math.sin(t * 2.2 + f.ph)) * 0.02;
+  f.group.position.y = f.y + (f.y < 0 ? Math.sin(t * 1.6 + f.ph) * 0.006 : 0); // an Land steht sie fest, das Floß schaukelt leicht
   f.group.rotation.y = Math.sin(t * 0.7 + f.ph) * 0.5;
   const p = 0.5 + 0.5 * Math.sin(t * 3 + f.ph);
-  f.ring.material.opacity = 0.5 + 0.5 * p;
-  f.mark.position.y = 0.5 + 0.04 * Math.sin(t * 2.4 + f.ph);
-  f.mark.rotation.y = t * 1.6;
+  f.ring.material.opacity = 0.3 + 0.6 * p;
   f.ring.scale.setScalar(1 + 0.25 * p);
 }
 on('newGame', () => {
@@ -5615,6 +5681,106 @@ on('placed', () => {
 });
 on('finished', () => {
   if (meetFig && !meetFig.gone) meetClear(); // unbemerkt geblieben: sie zieht weiter
+});
+/* ---------- Springende Fische: auf der höchsten Grafikstufe schnellt ab und zu ein Fisch aus einer Wasserkachel ---------- */
+const fish = { g: null, body: null, rings: [], at: 0, t0: 0, from: null, dir: null, base: -0.1 };
+function fishBuild() {
+  const g = new THREE.Group(),
+    body = new THREE.Group(),
+    silver = mat('#2F5F7C'), // dunkler Rücken, damit er sich vom hellen Wasser abhebt
+    m = (geo, material) => {
+      const o = new THREE.Mesh(geo, material);
+      body.add(o);
+      return o;
+    };
+  const trunk = m(new THREE.SphereGeometry(0.03, 10, 7), silver);
+  trunk.scale.set(1.9, 0.75, 0.55);
+  const belly = m(new THREE.SphereGeometry(0.026, 8, 6), mat('#F6F2E6'));
+  belly.scale.set(1.6, 0.5, 0.5);
+  belly.position.y = -0.008;
+  const tail = m(new THREE.ConeGeometry(0.022, 0.035, 4), silver);
+  tail.rotation.z = -Math.PI / 2;
+  tail.scale.z = 0.3;
+  tail.position.x = -0.068;
+  const fin = m(new THREE.ConeGeometry(0.012, 0.022, 4), silver);
+  fin.scale.z = 0.3;
+  fin.position.set(0, 0.026, 0);
+  body.scale.setScalar(1.5);
+  const lift = new THREE.Group();
+  lift.add(body);
+  g.add(lift);
+  fish.lift = lift;
+  for (let k = 0; k < 2; k++) {
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.045, 0.066, 24),
+      new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    g.add(ring);
+    fish.rings.push(ring);
+  }
+  g.visible = false;
+  scene.add(g);
+  fish.g = g;
+  fish.body = body;
+}
+const fishWait = () => performance.now() + 6000 + Math.random() * 9000;
+function stepFish() {
+  if (RM || quality.level !== TIERS.length - 1) {
+    if (fish.g) fish.g.visible = false;
+    fish.t0 = 0;
+    return;
+  }
+  const now = performance.now();
+  if (!fish.at) fish.at = fishWait();
+  if (!fish.t0) {
+    if (now < fish.at) return;
+    fish.at = fishWait();
+    const pool = tiles.filter(t => t.type === 'wasser');
+    if (!pool.length) return;
+    if (!fish.g) fishBuild();
+    const t = pool[Math.floor(Math.random() * pool.length)],
+      [cx, cz] = pos(t.q, t.r),
+      o = Math.random() * TAU,
+      a = o + Math.PI / 2, // quer zum Radius: der Bogen bleibt im freien Wasser zwischen Mitte und Rand
+      r = 0.56;
+    fish.dir = [Math.cos(a), Math.sin(a)];
+    fish.from = [cx + Math.cos(o) * r - fish.dir[0] * 0.17, cz + Math.sin(o) * r - fish.dir[1] * 0.17];
+    fish.cell = key(t.q, t.r);
+    fish.t0 = now;
+    fish.g.rotation.y = -a;
+    fish.g.position.set(fish.from[0], fish.base, fish.from[1]);
+    fish.g.visible = true;
+  }
+  const k = (now - fish.t0) / 850, // der Sprung
+    w = (now - fish.t0) / 1500; // die Wellenringe laufen länger
+  if (w >= 1 || !map.get(fish.cell)) {
+    fish.g.visible = false;
+    fish.t0 = 0;
+    return;
+  }
+  const kk = Math.min(1, k),
+    span = 0.34,
+    high = 0.24;
+  fish.body.visible = k < 1;
+  fish.lift.position.set(span * kk, 4 * high * kk * (1 - kk) - 0.02, 0);
+  fish.lift.rotation.z = Math.atan2(4 * high * (1 - 2 * kk), span);
+  // ein Ring beim Auftauchen, einer beim Eintauchen
+  [0, 1].forEach(n => {
+    const ring = fish.rings[n],
+      age = n ? (now - fish.t0 - 850) / 650 : (now - fish.t0) / 650;
+    ring.position.set(n ? span : 0, 0.012, 0);
+    ring.visible = age > 0 && age < 1;
+    if (ring.visible) {
+      ring.scale.setScalar(0.6 + age * 1.6);
+      ring.material.opacity = 0.95 * (1 - age * age);
+    }
+  });
+}
+on('newGame', () => {
+  if (fish.g) fish.g.visible = false;
+  fish.t0 = 0;
+  fish.at = 0;
 });
 /* ---------- Reisetagebuch: Entdeckungen entstehen beim Bauen, das Tagebuch zeigt sie als Reise von Kachel zu Kachel ---------- */
 const findImg = (t, i) => thumb('var', t + '#' + i);
@@ -5728,7 +5894,7 @@ function renderActs(start) {
     rows.push(
       actRow(
         'meet',
-        '☺',
+        '❖',
         `Begegnung: ${gameMeet.name}`,
         `${meetCount()} von ${Object.keys(ENCOUNTERS).length} Begegnungen` + (gameMeet.bonus ? ` · +${gameMeet.bonus} Punkte` : ''),
         at
@@ -8629,6 +8795,7 @@ function frame() {
   if (anims.length) anims = anims.filter(a => !a.done);
   stepMovers(T);
   stepMeet(T);
+  stepFish();
   flush(MAIN);
 
   /* Tageszeit folgt dem Stapel */
@@ -9136,7 +9303,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '78da2666';
+const VERSION = 'f358d151';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })),
   queue,

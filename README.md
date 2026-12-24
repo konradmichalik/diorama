@@ -23,7 +23,7 @@ no assets to load. The in-game text is German.
 - **Encounters**: once per island a small figure appears on a matching tile; tapping it gives a small bonus and fills a collection of eight characters.
 - **Milestones**: eleven long-term goals with three tiers, counted across all islands.
 - **Offline and backup**: three.js and the fonts ship with the game; progress can be saved to a file and restored.
-- **Living miniature**: real-time 3D you can rotate and zoom, with gusts of wind, flowing rivers, grazing sheep, ducks, strolling villagers, seasons and a day that passes with the stack.
+- **Living miniature**: real-time 3D you can rotate and zoom, with gusts of wind, flowing rivers, grazing sheep, ducks, leaping fish, strolling villagers, seasons and a day that passes with the stack.
 - **Generated audio**: ambient music and a placement sound per landscape, synthesised with the Web Audio API.
 - **Device-aware**: lighter geometry on touch devices, and the resolution drops when frames get slow.
 

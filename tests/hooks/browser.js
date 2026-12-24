@@ -116,7 +116,7 @@ window.__blades = () =>
 window.__mode = m => endIntro(m);
 window.__meet = () =>
   meetFig
-    ? { type: meetFig.type, at: toScreen(meetFig.x, meetFig.y + 0.18 * MEET_SIZE, meetFig.z), gone: !!meetFig.gone }
+    ? { type: meetFig.type, at: toScreen(meetFig.x, meetFig.y + 0.12 * MEET_SIZE, meetFig.z), gone: !!meetFig.gone }
     : { none: 1, meetAt, meetDone, placed };
 window.__meetNow = () => {
   meetAt = 0;
@@ -141,3 +141,44 @@ window.__trip = () => ({
   cw: tripLive.cw,
   ch: tripLive.ch
 });
+window.__fish = () => {
+  fish.at = 1;
+  return quality.level;
+};
+window.__fishAt = () => (fish.g && fish.g.visible ? toScreen(fish.g.position.x, 0.1, fish.g.position.z) : null);
+window.__meetType = t => {
+  meetClear();
+  const tile = tiles.find(x => x.type === t);
+  if (!tile) return 0;
+  const [cx, cz] = pos(tile.q, tile.r),
+    [group, ring] = meetBuild(ENCOUNTERS[t], t);
+  meetFig = {
+    group,
+    ring,
+    q: tile.q,
+    r: tile.r,
+    type: t,
+    x: cx + 0.55,
+    y: t === 'wasser' || t === 'fluss' ? -0.1 : 0,
+    z: cz + 0.2,
+    ph: 0,
+    gone: 0
+  };
+  group.position.set(meetFig.x, meetFig.y, meetFig.z);
+  group.scale.setScalar(MEET_SIZE);
+  scene.add(group);
+  return 1;
+};
+// hält einen laufenden Fischsprung in der Mitte an, damit ein Bildschirmfoto ihn erwischt
+window.__fishHold = () =>
+  setInterval(() => {
+    quality.locked = true; // der Testbrowser ist langsam und würde sonst die Stufe senken
+    if (quality.level !== TIERS.length - 1) setLevel(TIERS.length - 1);
+    if (fish.t0) fish.t0 = performance.now() - 400;
+  }, 16);
+window.__fishBody = () => {
+  if (!fish.g || !fish.g.visible) return null;
+  const v = new THREE.Vector3();
+  fish.lift.getWorldPosition(v);
+  return [toScreen(v.x, v.y, v.z), fish.body.visible, v.toArray().map(n => +n.toFixed(2))];
+};

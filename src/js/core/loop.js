@@ -51,6 +51,7 @@ function frame() {
   if (anims.length) anims = anims.filter(a => !a.done);
   stepMovers(T);
   stepMeet(T);
+  stepFish();
   flush(MAIN);
 
   /* Tageszeit folgt dem Stapel */

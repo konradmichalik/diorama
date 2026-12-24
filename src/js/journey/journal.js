@@ -110,7 +110,7 @@ function renderActs(start) {
     rows.push(
       actRow(
         'meet',
-        '☺',
+        '❖',
         `Begegnung: ${gameMeet.name}`,
         `${meetCount()} von ${Object.keys(ENCOUNTERS).length} Begegnungen` + (gameMeet.bonus ? ` · +${gameMeet.bonus} Punkte` : ''),
         at

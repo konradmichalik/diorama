@@ -127,6 +127,7 @@ every frame and when the map closes.
 - Wind and flowing water run in shaders (`scene/sway.js`, `addFlow` in `scene/materials.js`) and cost almost nothing.
 - Animals and people are instanced parts wrapped in `moving({ kind }, build)` (`scene/movers.js`). The frame loop shifts each group by a small offset; add a pattern to `MOVES` for a new kind.
 - "Reduce motion" and the lowest quality level switch both off.
+- On the highest quality level a fish leaps from a water tile every few seconds (`game/fish.js`): one reused mesh, an arc and two ripple rings.
 
 ## Styles
 

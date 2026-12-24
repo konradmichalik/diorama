@@ -68,6 +68,7 @@
     "js/game/flow.js",
     "js/game/storm.js",
     "js/game/encounter.js",
+    "js/game/fish.js",
     "js/journey/journal.js",
     "js/ui/find-card.js",
     "js/ui/gallery.js",
