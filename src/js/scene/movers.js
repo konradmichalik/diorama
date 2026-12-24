@@ -24,7 +24,7 @@ const MOVES = {
 };
 // alles, was `build` in die Instanzlisten legt, bewegt sich später gemeinsam nach dem Muster `spec.kind`
 function moving(spec, build) {
-  if ((!W.main && !W.live) || RM || !CUR.movers) return build(); // Vorschaubilder und „Bewegung reduzieren“ bleiben ruhig
+  if (!W.main || RM || !CUR.movers) return build(); // Vorschaubilder und „Bewegung reduzieren“ bleiben ruhig
   const starts = W.pools.map(p => p.im.count);
   build();
   const ranges = [];

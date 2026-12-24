@@ -1,39 +1,3 @@
-/* Reisekarte */
-.jrPan {
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
-.jrPan::-webkit-scrollbar {
-  display: none;
-}
-.jrPanIn {
-  position: relative;
-  height: clamp(230px, 42vh, 400px);
-  aspect-ratio: calc(4 * var(--cut, 1)) / 1;
-  overflow: hidden;
-  background:
-    radial-gradient(60% 90% at 18% 78%, rgba(255, 255, 255, 0.75), transparent 62%),
-    radial-gradient(46% 70% at 52% 96%, rgba(255, 255, 255, 0.7), transparent 60%),
-    radial-gradient(52% 80% at 86% 74%, rgba(255, 255, 255, 0.72), transparent 62%), linear-gradient(180deg, #8fc6e2, #cfe8f1 62%, #eef6f4);
-}
-#jrSpots {
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
-  width: calc(100% / var(--cut, 1));
-}
-#jrPanImg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  max-width: none;
-  width: calc(100% / var(--cut, 1));
-  height: 100%;
-  display: block;
-}
 @keyframes jrPin {
   50% {
     translate: 0 -5px;
@@ -110,21 +74,6 @@
   }
 }
 /* lebendige Karte: eine Zeichenfläche in Größe des sichtbaren Ausschnitts, sie wandert beim Schieben mit */
-#jrLive {
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
-  display: block;
-  pointer-events: none;
-}
-#jrLive[hidden] {
-  display: none;
-}
-/* die Vorschau in der Ablage teilt sich den Zeichner mit der Karte und zeigt solange nichts */
-.trip-live #cur {
-  visibility: hidden;
-}
 /* der Name des Spiels bleibt auch als Dachzeile klein geschrieben */
 #jrKicker {
   text-transform: none;

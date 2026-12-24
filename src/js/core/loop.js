@@ -199,13 +199,9 @@ function frame() {
     );
     fp.needsUpdate = true;
   }
-  /* liegt die Reisekarte über dem Spiel, genügt der Insel dahinter jedes dritte Bild: die Rechenzeit gehört der Karte */
-  if (!tripLive.on || fc % 3 === 0) {
-    renderer.render(scene, camera);
-    dbg.calls = renderer.info.render.calls;
-    dbg.tris = renderer.info.render.triangles;
-  }
-  tripFrame(T);
+  renderer.render(scene, camera);
+  dbg.calls = renderer.info.render.calls;
+  dbg.tris = renderer.info.render.triangles;
   lastDraw = now;
   /* Das Ladebild geht erst, wenn acht Bilder in Folge zügig kamen: dann ist das Vorwärmen wirklich durch */
   if (bootFrames >= 0) {

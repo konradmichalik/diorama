@@ -135,18 +135,11 @@ are collected for that purpose.
 - The fog start follows the camera distance, so the island keeps its colours at
   every zoom level.
 
-## Journey map
+## Journey route
 
-`renderJourney` in `journey/journal.js` builds the island chain from real tiles.
-It renders one wide still image, which is the first paint and the fallback for
-"reduce motion" and the lowest quality level. Otherwise the chain is built into
-its own world (`tripLive.world`, flagged `live`) that stays alive while the map
-is open: `tripFrame` is called from the frame loop and draws only the visible
-part of the strip with the preview renderer, at most 30 times a second, onto a
-canvas that follows the scroll position. Movers, mill blades and boats of that
-world are collected in `tripLive`; wind and water run through the shared
-shaders. The preview camera and renderer are borrowed and handed back after
-every frame and when the map closes.
+`openJournal()` (`journey/journal.js`) draws the journey as a winding route: one stop per destination with a flat miniature (`miniIsle`, `ui/minis.js`, same style as the loader), three stage stones, the goal of the next stage, the number of discoveries and the waypoints that unlock something (`stageGifts`). Islands not yet reached stay in mist. The balloon marks where the journey continues; the "Weiterreisen" bar is sticky. The earlier 3D strip (`renderJourney`, `tripLive`) is gone.
+
+Achievements (`journey/milestones.js`) are shown as medals: `medalSvg(id, tier)` draws one hexagon per milestone and tier with its own sign; tier 0 is the locked look.
 
 ## Motion
 
@@ -201,4 +194,3 @@ saves stay readable. Backup files written under either name are accepted.
 - `ui/overviews.js`: tapping the score hex opens `#scoreBox` (where the points of this island come from, medals, best move), tapping the tile dial opens `#bagBox` (next tiles, what is left in the bag, day and season). The sources are counted in `pts` (`game/state.js`), saved with the running island and restored on undo.
 - `openQuests()` (`game/quests.js`) shows quest kinds as cards with miniatures from `thumb()`; `thumb` knows the extra kinds `join`, `four` and `big`.
 - `voyage(type, i)` (`journey/campaign.js`) is the short screen between journey map and island: it fades in, starts the stage behind it and leaves after 2.6 s or on tap. Tests and hooks call `startStage` directly and skip it.
-- The journey strip ends behind the last shown island (`tripMap.cut`, CSS variable `--cut`), so there is no empty sky to scroll into.

@@ -20,7 +20,7 @@ function mileCheck() {
     const now = mileTier(M);
     if (now <= (mileSeen[M.id] || 0)) continue;
     mileSeen[M.id] = now;
-    out.push({ name: M.name, tier: TIER_NAMES[now], note: `${M.steps[now - 1]} ${M.unit}` });
+    out.push({ id: M.id, level: now, name: M.name, tier: TIER_NAMES[now], note: `${M.steps[now - 1]} ${M.unit}` });
   }
   return out;
 }
@@ -40,32 +40,41 @@ on('finished', () => {
 });
 function openMiles() {
   menu.hidden = true;
-  const done = MILESTONES.reduce((n, M) => n + mileTier(M), 0);
-  $('milesLead').textContent = `${done} von ${MILESTONES.length * 3} Stufen erreicht. Gezählt wird über alle Inseln hinweg.`;
+  const done = MILESTONES.reduce((n, M) => n + mileTier(M), 0),
+    el = (tag, cls, text) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    };
+  $('milesLead').textContent = `${done} von ${MILESTONES.length * 3} Medaillen · gezählt wird über alle Inseln hinweg`;
+  // je Errungenschaft eine Zeile mit drei Medaillen: Bronze, Silber, Gold
   $('milesList').replaceChildren(
     ...MILESTONES.map(M => {
-      const row = document.createElement('div'),
-        head = document.createElement('div'),
-        name = document.createElement('b'),
-        pips = document.createElement('span'),
-        bar = document.createElement('div'),
-        fill = document.createElement('i'),
-        note = document.createElement('small'),
+      const row = el('div', 'medalLine' + (mileTier(M) === 3 ? ' full' : '')),
+        head = el('div', 'medalHead'),
+        set = el('div', 'medalSet'),
         have = M.have(),
         tier = mileTier(M),
-        goal = M.steps[Math.min(tier, 2)];
-      row.className = 'mile' + (tier === 3 ? ' full' : '');
-      head.className = 'mileHead';
-      name.textContent = M.name;
-      pips.className = 'milePips';
-      pips.textContent = '✦'.repeat(tier) + '✧'.repeat(3 - tier);
-      pips.setAttribute('aria-label', tier ? `Stufe ${TIER_NAMES[tier]}` : 'noch keine Stufe');
-      bar.className = 'mileBar';
+        goal = M.steps[Math.min(tier, 2)],
+        bar = el('span', 'questBar'),
+        fill = el('i');
       fill.style.width = Math.min(100, (have / goal) * 100) + '%';
-      note.textContent = tier === 3 ? `${have} ${M.unit} · alle Stufen erreicht` : `${Math.min(have, goal)} von ${goal} ${M.unit}`;
       bar.append(fill);
-      head.append(name, pips);
-      row.append(head, bar, note);
+      head.append(
+        el('b', '', M.name),
+        el('small', '', tier === 3 ? `${have} ${M.unit}` : `${Math.min(have, goal)} von ${goal} ${M.unit}`),
+        bar
+      );
+      M.steps.forEach((n, k) => {
+        const box = el('span', 'medalItem' + (tier > k ? ' on' : ''));
+        box.innerHTML = medalSvg(M.id, tier > k ? k + 1 : 0);
+        box.append(el('small', '', String(n)));
+        box.setAttribute('role', 'img');
+        box.setAttribute('aria-label', `${TIER_NAMES[k + 1]}: ${n} ${M.unit}, ${tier > k ? 'erreicht' : 'noch offen'}`);
+        set.append(box);
+      });
+      row.append(head, set);
       return row;
     })
   );

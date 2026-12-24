@@ -391,7 +391,7 @@ const MOVES = {
 };
 // alles, was `build` in die Instanzlisten legt, bewegt sich später gemeinsam nach dem Muster `spec.kind`
 function moving(spec, build) {
-  if ((!W.main && !W.live) || RM || !CUR.movers) return build(); // Vorschaubilder und „Bewegung reduzieren“ bleiben ruhig
+  if (!W.main || RM || !CUR.movers) return build(); // Vorschaubilder und „Bewegung reduzieren“ bleiben ruhig
   const starts = W.pools.map(p => p.im.count);
   build();
   const ranges = [];
@@ -911,7 +911,7 @@ const BUILD = {
       bl.receiveShadow = true;
       bl.frustumCulled = false;
       blades.add(bl);
-      (W.main ? animated.blades : W.live ? tripLive.blades : []).push(blades);
+      (W.main ? animated.blades : []).push(blades);
       for (let i = 0; i < 3; i++) {
         const s = add(new THREE.CylinderGeometry(0.035, 0.04, 0.06, 10), M.hay, -0.14 + i * 0.05, 0.03 + (i === 1 ? 0.05 : 0), 0.14, w);
         if (i === 1) s.position.x = -0.115;
@@ -1137,7 +1137,7 @@ const BUILD = {
       fl.lineTo(0, 0.026);
       fl.closePath();
       add(new THREE.ShapeGeometry(fl), mat('#C8402F', { side: THREE.DoubleSide }), 0.03, 0.325, 0, b);
-      (W.main ? animated.boats : W.live ? tripLive.boats : []).push({ b, ph: rand() * 6 });
+      (W.main ? animated.boats : []).push({ b, ph: rand() * 6 });
       const J = P.clone().multiply(m4(0.6, 0, -0.38, 1, 1, 1, -0.55));
       for (let k = 0; k < 8; k++) part('woodLight', J, -0.13 + k * 0.038, -0.055, 0, 0.032, 0.01, 0.13);
       for (const sx of [-0.13, 0.0, 0.13]) for (const sz of [-0.06, 0.06]) part('timber', J, sx, -0.09, sz, 0.016, 0.12, 0.016);
@@ -2414,7 +2414,7 @@ function sailboat(g, x, z, rot, hex, rand) {
   sl.lineTo(-0.15, 0);
   sl.closePath();
   add(new THREE.ShapeGeometry(sl, 8), tint(hex), 0.014, 0.07, 0, b);
-  (W.main ? animated.boats : W.live ? tripLive.boats : []).push({ b, ph: rand() * 6 });
+  (W.main ? animated.boats : []).push({ b, ph: rand() * 6 });
 }
 rare('wald', 'urwald', (g, P, cx, cz, rand) => {
   // Urwald: Baumriesen, dichtes Unterholz
@@ -2753,7 +2753,7 @@ rare('wasser', 'muehle', (g, P, cx, cz, rand) => {
   }
   const ax = add(new THREE.CylinderGeometry(0.016, 0.016, 0.12, 8), M.timber, 0, 0, 0, wheel);
   ax.rotation.x = Math.PI / 2;
-  (W.main ? animated.blades : W.live ? tripLive.blades : []).push(wheel);
+  (W.main ? animated.blades : []).push(wheel);
   part('wood', P, 0.1, -0.07, -0.2, 0.5, 0.012, 0.09, 0.2);
   for (const s of [-0.1, 0.12, 0.3]) part('timber', P, s, -0.12, -0.2 - s * 0.2, 0.014, 0.1, 0.014);
 });
@@ -3772,9 +3772,9 @@ function buildTile(w, t, cx, cz) {
   DCZ = cz;
   const g0 = w.main ? glow.n : 0,
     g = baseTile(t.type, cx, cz, rand);
-  CUR.movers = w.main || w.live ? [] : null; // auch die lebendige Reisekarte bewegt ihre Figuren
+  CUR.movers = w.main ? [] : null;
   BUILD[t.type](g, m4(cx, 0, cz, 1, 1, 1), cx, cz, rand, t.opt);
-  if (t.type === 'dorf' && (w.main || w.live)) {
+  if (t.type === 'dorf' && w.main) {
     // ein Spaziergänger am Dorfrand
     const a = rand() * TAU,
       [x, z] = [Math.cos(a) * 0.66, Math.sin(a) * 0.66];
@@ -5954,6 +5954,119 @@ on('newGame', () => {
   fish.t0 = 0;
   fish.at = 0;
 });
+/* ---------- Miniaturen: flache Zeichnungen im Stil der Ladeanimation, für die Reiseroute und die Medaillen ---------- */
+const MINI = {
+  wald: ['#7DB862', '#4F8442'],
+  wiese: ['#9BCB74', '#69964B'],
+  feld: ['#EDCF70', '#B8963F'],
+  dorf: ['#8CC069', '#5E8F45'],
+  berg: ['#B9C0B8', '#868E86'],
+  wasser: ['#7CC4E4', '#4E93B5'],
+  wueste: ['#EBD3A0', '#BF9E63'],
+  mist: ['#C9D6D8', '#9FB1B4']
+};
+/* was auf einer Kachel steht, um ihre Mitte (0,0) gezeichnet */
+const MINI_TOP = {
+  wald: '<path d="M-9 0l5-13 5 13z" fill="#2F6B45"/><path d="M1 3l6-15 6 15z" fill="#3A8051"/><path d="M-3 5l4-10 4 10z" fill="#2F6B45"/>',
+  wiese:
+    '<circle cx="-8" cy="-2" r="2" fill="#F6EBD2"/><circle cx="2" cy="2" r="2" fill="#F2A7B5"/><circle cx="9" cy="-4" r="2" fill="#FFD15C"/><circle cx="-1" cy="-7" r="1.6" fill="#F6EBD2"/>',
+  feld: '<path d="M-13 2l10-9M-6 3.5l10-9M1 5l10-9" stroke="#C99A2E" stroke-width="2" stroke-linecap="round" fill="none"/>',
+  dorf: '<path d="M-7 4v-9l7-6 7 6v9z" fill="#F6EBD2"/><path d="M-9 -5l9-8 9 8z" fill="#D9573F"/>',
+  berg: '<path d="M-14 4l11-24 8 13 5-7 8 18z" fill="#E7ECE8"/>',
+  wasser: '<path d="M-12 -2q4-4 8 0t8 0M-6 4q4-4 8 0t8 0" stroke="#F3EFE2" stroke-width="1.8" stroke-linecap="round" fill="none"/>',
+  wueste:
+    '<path d="M-14 3q8-11 15-3 5-6 12 3z" fill="#D9B77A"/><path d="M6 0v-12M6-7h-4v-4M6-5h4v-4" stroke="#5E8F45" stroke-width="2" stroke-linecap="round" fill="none"/>',
+  mist: ''
+};
+function miniTile(type, x, y) {
+  const [top, side] = MINI[type],
+    p = pts => pts.map(([a, b]) => (x + a).toFixed(1) + ',' + (y + b).toFixed(1)).join(' ');
+  return (
+    `<polygon points="${p([
+      [20.8, 0],
+      [0, 6.7],
+      [-20.8, 0],
+      [-20.8, 11],
+      [0, 17.7],
+      [20.8, 11]
+    ])}" fill="${side}"/>` +
+    `<polygon points="${p([
+      [20.8, 0],
+      [0, 6.7],
+      [-20.8, 0],
+      [-20.8, -13.5],
+      [0, -20.2],
+      [20.8, -13.5]
+    ])}" fill="${top}"/>` +
+    `<g transform="translate(${x} ${(y - 7).toFixed(1)})">${MINI_TOP[type]}</g>`
+  );
+}
+/* eine kleine Insel aus drei Kacheln; im Dunst ohne Zeichnung */
+function miniIsle(type, mist) {
+  const t = mist ? 'mist' : type;
+  return (
+    '<svg viewBox="-46 -40 92 76" aria-hidden="true">' +
+    '<ellipse cx="0" cy="30" rx="30" ry="4" fill="rgba(20,50,59,.16)"/>' +
+    miniTile(t, -20.8, -6) +
+    miniTile(t, 20.8, -6) +
+    miniTile(t, 0, 14.1) +
+    '</svg>'
+  );
+}
+const miniHome = () =>
+  '<svg viewBox="-46 -40 92 76" aria-hidden="true"><ellipse cx="0" cy="24" rx="20" ry="3.5" fill="rgba(20,50,59,.16)"/>' +
+  miniTile('wiese', 0, 6) +
+  '<path d="M0 -1v-22" stroke="#14323B" stroke-width="2" stroke-linecap="round"/><path d="M1 -23l13 5-13 5z" fill="#E9C46A"/></svg>';
+/* der Ballon der Ladeanimation zeigt, wo man gerade ist */
+const miniBalloon = () =>
+  '<svg class="rtBalloon" viewBox="100 20 40 54" aria-hidden="true"><path d="M120 22c-11 0-18 8-18 17 0 8 7 15 13 19h10c6-4 13-11 13-19 0-9-7-17-18-17z" fill="#F6EBD2"/><path d="M120 22c-5 0-8 8-8 17 0 8 3 15 5 19h6c2-4 5-11 5-19 0-9-3-17-8-17z" fill="#D9573F"/><path d="M115 58l1 6M125 58l-1 6" stroke="#14323B" stroke-width="1"/><rect x="115" y="64" width="10" height="7" rx="1.5" fill="#A98558"/></svg>';
+/* das Wegstück von einer Station zur nächsten: ein Bogen von der einen Seite zur anderen */
+const miniPath = (fromRight, walked) =>
+  `<svg class="rtPath${walked ? ' on' : ''}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${fromRight ? 72 : 28} 0C${fromRight ? 72 : 28} 55 ${fromRight ? 28 : 72} 45 ${fromRight ? 28 : 72} 100" fill="none" vector-effect="non-scaling-stroke"/></svg>`;
+
+/* ---------- Medaillen: ein Sechseck je Errungenschaft und Stufe, mit eigenem Zeichen ---------- */
+const MEDAL_TINT = [
+  ['#3B5560', '#2A424C', '#7E9499'], // noch nicht erreicht
+  ['#E3A77C', '#A9623A', '#5A2E14'], // Bronze
+  ['#EEF2F3', '#9FAEB3', '#3B4A50'], // Silber
+  ['#F8E08E', '#D2A035', '#5C3F06'] // Gold
+];
+/* Zeichen der Errungenschaften, um die Mitte (0,0); `c` ist die Zeichenfarbe */
+const MEDAL_SIGN = {
+  isles: c =>
+    `<path d="M-11 -1l11-5 11 5-11 5z" fill="${c}"/><path d="M-11 1v5l11 5 11-5v-5l-11 5z" fill="${c}" opacity=".6"/><path d="M0 -6v-8l6 3-6 3" fill="${c}"/>`,
+  tiles: c =>
+    `<path d="M0 -12l9 5-9 5-9-5z" fill="${c}"/><path d="M-9 -3l9 5 9-5v3l-9 5-9-5z" fill="${c}" opacity=".75"/><path d="M-9 4l9 5 9-5v3l-9 5-9-5z" fill="${c}" opacity=".5"/>`,
+  quests: c => `<path d="M0 -13l3.6 8 8.6 1-6.4 6 1.8 8.6L0 6.4l-7.6 4.2 1.8-8.6-6.4-6 8.6-1z" fill="${c}"/>`,
+  finds: c => `<path d="M0 -14q2 11 12 14-10 3-12 14-2-11-12-14 10-3 12-14z" fill="${c}"/><circle cx="9" cy="-9" r="2" fill="${c}"/>`,
+  stages: c =>
+    `<path d="M-11 11q2-10 11-11t11-11" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 5" fill="none"/><circle cx="-11" cy="11" r="3.2" fill="${c}"/><path d="M11 -11v-4l-7 2z" fill="${c}"/><circle cx="11" cy="-11" r="3.2" fill="${c}"/>`,
+  best: c =>
+    `<path d="M-12 8l-2-16 8 7 6-12 6 12 8-7-2 16z" fill="${c}"/><rect x="-12" y="10" width="24" height="3" rx="1.5" fill="${c}"/>`,
+  move: c => `<path d="M3 -14l-12 16h8l-3 12 13-17h-8z" fill="${c}"/>`,
+  area: c =>
+    `<path d="M-7 -11l6 3.5v7l-6 3.5-6-3.5v-7z" fill="${c}"/><path d="M7 -11l6 3.5v7l-6 3.5-6-3.5v-7z" fill="${c}" opacity=".8"/><path d="M0 1l6 3.5v7l-6 3.5-6-3.5v-7z" fill="${c}" opacity=".6"/>`,
+  daily: c =>
+    `<circle r="6" fill="${c}"/><path d="M0 -13v-2M0 13v2M-13 0h-2M13 0h2M-9.2 -9.2l-1.4-1.4M9.2 9.2l1.4 1.4M9.2 -9.2l1.4-1.4M-9.2 9.2l-1.4 1.4" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>`,
+  streak: c => `<path d="M0 -15q9 8 9 17a9 9 0 0 1-18 0q0-4 3-7 1 4 3 4 0-8 3-14z" fill="${c}"/>`,
+  meets: c => `<circle cy="-8" r="5" fill="${c}"/><path d="M-10 13q0-13 10-13t10 13z" fill="${c}"/>`
+};
+function medalSvg(id, tier) {
+  const [a, b, ink] = MEDAL_TINT[tier],
+    g = 'md' + id + tier;
+  return (
+    `<svg class="mdl${tier ? '' : ' off'}" viewBox="-30 -34 60 68" aria-hidden="true">` +
+    `<defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>` +
+    `<path d="M0 -32L27.7 -16V16L0 32-27.7 16V-16z" fill="url(#${g})"/>` +
+    `<path d="M0 -25L21.7 -12.5V12.5L0 25-21.7 12.5V-12.5z" fill="none" stroke="${ink}" stroke-opacity=".35" stroke-width="1.5"${tier ? '' : ' stroke-dasharray="2 3"'}/>` +
+    `<g transform="translate(0 -2)">${MEDAL_SIGN[id](ink)}</g>` +
+    [0, 1, 2]
+      .slice(0, tier)
+      .map((k, i, all) => `<circle cx="${(i - (all.length - 1) / 2) * 6}" cy="19.5" r="1.7" fill="${ink}"/>`)
+      .join('') +
+    '</svg>'
+  );
+}
 /* ---------- Reisetagebuch: Entdeckungen entstehen beim Bauen, das Tagebuch zeigt sie als Reise von Kachel zu Kachel ---------- */
 const findImg = (t, i) => thumb('var', t + '#' + i);
 const isFound = R => !!(stats.found && stats.found[R.id]);
@@ -6078,10 +6191,12 @@ function renderActs(start) {
     const row = actRow(
       'miles',
       '◆',
-      gameMiles.length === 1 ? 'Meilenstein erreicht' : `${gameMiles.length} Meilensteine erreicht`,
+      gameMiles.length === 1 ? 'Medaille errungen' : `${gameMiles.length} Medaillen errungen`,
       gameMiles.map(m => `${m.name} (${m.tier})`).join(' · '),
       at
     );
+    row.firstElementChild.innerHTML = medalSvg(gameMiles[0].id, gameMiles[0].level); // die Medaille selbst statt eines Zeichens
+    row.firstElementChild.className = 'actIco actMedal';
     rows.push(row);
     at += STEP;
   }
@@ -6095,22 +6210,7 @@ $('acts').addEventListener('click', e => {
   if (row.dataset.act === 'finds' && row.news && row.news.length) showFinds(row.news);
   else openJournal();
 });
-/* Die Reisekarte: die Inselkette als schwebender Pfad aus echten Kacheln, in 3D gerendert. Sichtbar sind nur erreichte Inseln und die nächste als nacktes Land; alles dahinter liegt noch im Dunst. */
-let tripMap = { key: '', url: '', isles: [], home: [0, 0], cut: 1 },
-  jrArmed = 0;
-/* Die Karte lebt: solange sie offen ist, wird die Inselkette aus einer eigenen Welt laufend neu gezeichnet (Wind, Wasser, Tiere, Mühlen).
-   Das Standbild bleibt als erstes Bild und als Rückfall für „Bewegung reduzieren“ und die kleinste Grafikstufe. */
-const tripLive = { world: null, key: '', movers: [], blades: [], boats: [], on: false, at: 0, cam: null, keep: null, cw: 0, ch: 0 };
-const tripCanLive = () => !!pv && !RM && (TIERS[quality.level] || {}).extras !== false;
-function tripWorldFor() {
-  if (!tripCanLive()) return null;
-  if (!tripLive.world) {
-    tripLive.world = makeWorld(pv.s, 0.42, false);
-    tripLive.world.live = true;
-    tripLive.world.root.visible = false;
-  }
-  return tripLive.world;
-}
+let jrArmed = 0;
 const stagesDone = () => DEST.reduce((a, d) => a + [0, 1, 2].filter(k => campDone(d.type, k)).length, 0);
 function nextStage() {
   for (const d of DEST) {
@@ -6139,239 +6239,15 @@ function goNext() {
     newGame('free');
   }
 }
-const renderJourney = plainly(function renderJourney() {
-  const shown = DEST.filter((d, i) => reached(d.type) || i === 0 || reached(DEST[i - 1].type)); // erreichte Inseln und die nächste
-  const id = REACTIONS.map(R => (isFound(R) ? 1 : 0)).join('') + '|' + shown.map(d => (reached(d.type) ? 1 : 0)).join('');
-  if (tripMap.key === id && tripMap.url && (!tripCanLive() || tripLive.key === id)) return tripMap;
-  if (!pv || !thumbWorld) return tripMap;
-  const live = tripWorldFor(),
-    tw = live || thumbWorld; // lebendig: eine eigene Welt, die stehen bleibt; sonst die Bilderwelt, die danach wieder leer ist
-  if (live) {
-    tripLive.movers = [];
-    tripLive.blades = [];
-    tripLive.boats = [];
-  }
-  const W = small ? 2600 : 3600,
-    H = small ? 650 : 900,
-    cv = pv.r.domElement,
-    keepPR = pv.r.getPixelRatio(),
-    keepSize = pv.r.getSize(new THREE.Vector2()),
-    keepPos = pv.cam.position.clone(),
-    keepAspect = pv.cam.aspect;
-  let isles = [],
-    home = [0, 0, 0];
-  try {
-    clearWorld(tw);
-    // Plätze der Kacheln einer Insel: Mitte, innerer Ring, dann einige des äußeren Rings für Inseln mit mehr Entdeckungen
-    const local = [
-        pos(0, 0),
-        pos(1, 0),
-        pos(0, 1),
-        pos(1, -1),
-        pos(-1, 1),
-        pos(-1, 0),
-        pos(0, -1),
-        pos(2, -1),
-        pos(-2, 1),
-        pos(1, 1),
-        pos(-1, -1)
-      ],
-      step = 5.9;
-    const isle = k => [k ? k * step : 1.6, Math.sin(k * 1.25 + 0.6) * 1.9, Math.cos(k * 1.9) * 0.45]; // x, z, Höhe
-    const h0 = isle(0),
-      xs = [h0[0]].concat(shown.map((d, gi) => isle(gi + 1)[0])),
-      x0 = Math.min(...xs) - 2,
-      x1 = Math.max(Math.max(...xs) + 3, x0 + 27),
-      mx = (x0 + x1) / 2;
-    const put = (x, z, y, make) => {
-      // baut eine Kachel und hebt sie auf ihre Flughöhe
-      const starts = tw.pools.map(p => p.im.count),
-        built = make();
-      tw.pools.forEach((p, n) => {
-        const arr = p.im.instanceMatrix.array;
-        for (let k = starts[n]; k < p.im.count; k++) arr[k * 16 + 13] += y;
-      });
-      for (const mv of (built && built.movers) || []) {
-        for (const rg of mv.ranges) for (let k = 13; k < rg.base.length; k += 16) rg.base[k] += y; // die Ruhelage wandert mit nach oben
-        tripLive.movers.push(mv);
-      }
-      CUR.g.position.y += y;
-      CUR.wg.position.y += y;
-    };
-    put(h0[0] - mx, h0[1], h0[2], () => buildTile(tw, { type: 'dorf', opt: 'home', seed: 99 }, h0[0] - mx, h0[1])); // hier beginnt die Reise
-    home = [h0[0] - mx, h0[1], h0[2]];
-    shown.forEach((d, gi) => {
-      const [ix, iz, iy] = isle(gi + 1),
-        list = REACTIONS.filter(R => R.isle === d.type),
-        open = reached(d.type),
-        n = list.length;
-      const cx = local.slice(0, n).reduce((a, c) => a + c[0], 0) / n,
-        cz = local.slice(0, n).reduce((a, c) => a + c[1], 0) / n;
-      list.forEach((R, k) => {
-        const [rx, rz] = turn(local[k][0] - cx, local[k][1] - cz, (gi * Math.PI) / 3),
-          x = ix + rx - mx,
-          z = iz + rz;
-        put(x, z, iy, () => {
-          if (open && isFound(R)) return buildTile(tw, { type: R.type, opt: '#' + R.v, seed: 4711 + R.v * 131 + gi * 17 }, x, z);
-          useWorld(tw);
-          baseTile(R.type, x, z, rng(977 + R.v * 53 + gi));
-        });
-      });
-      isles.push([d.type, ix - mx, iz, iy]);
-    });
-    flush(tw);
-    pv.w.root.visible = false;
-    tw.root.visible = true;
-    pv.r.setPixelRatio(1);
-    pv.r.setSize(W, H, false);
-    pv.cam.aspect = W / H;
-    pv.cam.updateProjectionMatrix();
-    const dist = ((x1 - x0) / 2 + 2) / ((Math.tan((pv.cam.fov * Math.PI) / 360) * W) / H);
-    pv.cam.position.set(0.1, 0.56, 0.82).normalize().multiplyScalar(dist);
-    pv.cam.lookAt(0, -0.75, 0);
-    pv.cam.updateMatrixWorld();
-    if (live) {
-      tripLive.cam = pv.cam.position.clone();
-      tripLive.key = id;
-    }
-    if (envMain) {
-      waterMat.envMap = pv.env;
-      winMat.envMap = pv.env;
-    }
-    pv.r.render(pv.s, pv.cam);
-    const url = cv.toDataURL('image/png'),
-      v = new THREE.Vector3(),
-      proj = (x, y, z) => {
-        v.set(x, y, z).project(pv.cam);
-        return [(v.x * 0.5 + 0.5) * 100, (-v.y * 0.5 + 0.5) * 100];
-      };
-    tripMap = {
-      key: id,
-      url: typeof url === 'string' && url.length > 500 ? url : '',
-      isles: isles.map(([t, x, z, y]) => [t].concat(proj(x, y + 1.7, z - 1.2))),
-      home: proj(home[0], home[2] + 1.5, home[1]),
-      // die Leiste endet hinter der letzten Insel: rechts davon wäre nur leerer Himmel
-      cut: Math.min(1, Math.max(0.3, proj(Math.max(...xs) + 4.2 - mx, 0, 0)[0] / 100))
-    };
-  } catch (e) {
-    tripLive.key = '';
-  }
-  tw.root.visible = false;
-  pv.w.root.visible = true;
-  if (!live) clearWorld(tw);
-  pv.r.setPixelRatio(keepPR);
-  pv.r.setSize(keepSize.x, keepSize.y, false);
-  pv.cam.aspect = keepAspect;
-  pv.cam.updateProjectionMatrix();
-  pv.cam.position.copy(keepPos);
-  pv.cam.lookAt(0, 0.12, 0);
-  pv.r.render(pv.s, pv.cam);
-  if (envMain) {
-    waterMat.envMap = envMain;
-    winMat.envMap = envMain;
-  }
-  return tripMap;
-});
-/* ein Bild der lebendigen Karte: nur der sichtbare Ausschnitt wird gezeichnet und auf die Fläche über dem Standbild kopiert */
-const tripDraw = plainly(function tripDraw(t) {
-  const tl = tripLive,
-    pan = $('jrPan'),
-    inner = pan.firstElementChild,
-    cv = $('jrLive'),
-    vw = pan.clientWidth,
-    vh = inner.clientHeight,
-    total = Math.round(inner.clientWidth / (tripMap.cut || 1)), // volle Breite der Karte, auch wenn die Leiste früher endet
-    sl = Math.max(0, Math.min(inner.clientWidth - vw, pan.scrollLeft)),
-    dpr = Math.min(small ? 1.5 : 2, window.devicePixelRatio || 1),
-    cw = Math.round(vw * dpr),
-    ch = Math.round(vh * dpr);
-  if (!vw || !vh || !total) return;
-  if (cw !== tl.cw || ch !== tl.ch) {
-    tl.cw = cv.width = cw;
-    tl.ch = cv.height = ch;
-    pv.r.setPixelRatio(1);
-    pv.r.setSize(cw, ch, false);
-  }
-  if (vw !== tl.vw) cv.style.width = (tl.vw = vw) + 'px';
-  if (sl !== tl.sl) cv.style.left = (tl.sl = sl) + 'px';
-  const cam = pv.cam,
-    pos0 = cam.position.clone(),
-    aspect0 = cam.aspect;
-  cam.aspect = total / vh;
-  cam.position.copy(tl.cam);
-  cam.lookAt(0, -0.75, 0);
-  cam.setViewOffset(Math.round(total * dpr), ch, Math.round(sl * dpr), 0, cw, ch);
-  stepMovers(t, tl.movers);
-  for (const b of tl.blades) b.rotation.z = -t * 0.9;
-  for (const o of tl.boats) {
-    o.b.position.y = -0.1 + Math.sin(t * 1.6 + o.ph) * 0.006;
-    o.b.rotation.z = Math.sin(t * 1.1 + o.ph) * 0.04;
-  }
-  flush(tl.world);
-  pv.w.root.visible = false;
-  tl.world.root.visible = true;
-  if (envMain) {
-    waterMat.envMap = pv.env;
-    winMat.envMap = pv.env;
-  }
-  pv.r.render(pv.s, cam);
-  const c = cv.getContext('2d');
-  c.clearRect(0, 0, cw, ch);
-  c.drawImage(pv.r.domElement, 0, 0);
-  if (envMain) {
-    waterMat.envMap = envMain;
-    winMat.envMap = envMain;
-  }
-  tl.world.root.visible = false;
-  pv.w.root.visible = true;
-  // die Kamera gehört der Vorschau: nach jedem Bild steht sie wieder, wie sie war
-  cam.clearViewOffset();
-  cam.aspect = aspect0;
-  cam.position.copy(pos0);
-  cam.lookAt(0, 0.12, 0);
-  cam.updateProjectionMatrix();
-});
-function tripStart() {
-  const tl = tripLive;
-  if (tl.on || !tripCanLive() || !tl.world || tl.key !== tripMap.key || !tl.cam) return;
-  tl.keep = { pr: pv.r.getPixelRatio(), size: pv.r.getSize(new THREE.Vector2()) };
-  tl.cw = tl.ch = 0;
-  tl.vw = tl.sl = -1;
-  tl.on = true;
-  tl.at = 0;
+/* Die Reise als Route: ein gewundener Weg von Insel zu Insel, gezeichnet mit den flachen Miniaturen der Ladeanimation.
+   Je Insel drei Etappensteine, die nächste Etappe mit ihrem Ziel, dazu die Wegpunkte, an denen etwas Neues dazukommt. */
+function stageGifts(type, k) {
+  const out = [];
+  if (k === 0 && type === 'wasser') out.push(['≈', 'Neue Kachel: Fluss']);
+  const X = k === 2 && QUEST_EXTRA.find(x => x.isle === type);
+  if (X) out.push(['★', 'Auftragsart: ' + X.name]);
+  return out;
 }
-function tripStop() {
-  const tl = tripLive;
-  if (!tl.on) return;
-  tl.on = false;
-  $('jrLive').hidden = true;
-  $('jrPanImg').style.visibility = '';
-  document.body.classList.remove('trip-live');
-  pv.r.setPixelRatio(tl.keep.pr);
-  pv.r.setSize(tl.keep.size.x, tl.keep.size.y, false);
-  showPreview(queue[0]);
-}
-// aus der Bildschleife: höchstens 30 Bilder je Sekunde, und nur solange die Karte wirklich zu sehen ist
-function tripFrame(t) {
-  const tl = tripLive;
-  if (!tl.on) return;
-  if ($('journal').hidden) return tripStop();
-  if ($('jrMapView').hidden) return;
-  const now = performance.now();
-  if (now - tl.at < 31) return;
-  tl.at = now;
-  try {
-    tripDraw(t);
-    if ($('jrLive').hidden) {
-      $('jrLive').hidden = false;
-      $('jrPanImg').style.visibility = 'hidden';
-      document.body.classList.add('trip-live');
-    }
-  } catch (e) {
-    tripStop();
-  }
-}
-/* Schirm 1: die Karte mit den Inseln und dem Knopf zum Weiterreisen */
 function openJournal() {
   menu.hidden = true;
   $('settings').hidden = true;
@@ -6381,106 +6257,112 @@ function openJournal() {
   $('jrIsleView').hidden = true;
   $('jrBack').hidden = true;
   const seen = DEST.filter(d => reached(d.type)).length,
-    n = foundCount();
+    n = foundCount(),
+    nx = arrived() ? nextStage() : null,
+    el = (tag, cls, text) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    };
   $('jrKicker').textContent = 'insularium';
   $('jrTitle').textContent = 'Die Reise';
-  $('jrCount').textContent = `${seen} ${seen === 1 ? 'Insel' : 'Inseln'} erreicht · ${n} ${n === 1 ? 'Entdeckung' : 'Entdeckungen'}`;
+  $('jrCount').textContent =
+    `${seen} von ${DEST.length} Inseln erreicht · ${stagesDone()} von ${DEST.length * 3} Etappen · ${n} ${n === 1 ? 'Entdeckung' : 'Entdeckungen'}`;
   $('jrNextText').textContent = nextText();
   $('jrGo').textContent = nextStage() || !arrived() ? 'Weiterreisen' : 'Freie Insel';
-  const m = renderJourney();
-  $('jrPanImg').hidden = !m.url;
-  $('jrPan').firstElementChild.style.setProperty('--cut', m.cut || 1);
-  if (m.url) $('jrPanImg').src = m.url;
-  tripStart();
-  const label = (cls, x, y, text, dot, onTap) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'jrIsle ' + cls;
-    b.style.left = x + '%';
-    b.style.top = y + '%';
-    if (dot) b.style.setProperty('--dot', dot);
-    b.textContent = text;
-    b.addEventListener('click', onTap);
-    return b;
+  // eine Station der Route: Miniatur links oder rechts versetzt, daneben Name, Etappensteine und Wegpunkte
+  const stop = (k, cls, art, onTap, fill) => {
+    const row = el(onTap ? 'button' : 'div', 'rtStop ' + cls + (k % 2 ? ' odd' : '')),
+      pic = el('span', 'rtArt'),
+      body = el('span', 'rtBody');
+    if (onTap) {
+      row.type = 'button';
+      row.addEventListener('click', onTap);
+    }
+    pic.innerHTML = art;
+    fill(body, pic);
+    row.append(pic, body);
+    return row;
   };
-  const marks = [
-    label('home' + (arrived() ? '' : ' next'), m.home[0], m.home[1], arrived() ? 'Ankunft ✓' : 'Ankunft', '#E9C46A', () =>
-      confirmGo(() => startTut())
+  const rows = [
+    stop(
+      0,
+      'done' + (arrived() ? '' : ' here'),
+      miniHome(),
+      () => confirmGo(() => startTut()),
+      (body, pic) => {
+        body.append(
+          el('b', 'rtName', 'Ankunft'),
+          el('small', 'rtNote', arrived() ? 'Die erste Insel ist gebaut.' : 'Hier beginnt die Reise: die erste Insel.')
+        );
+        if (!arrived()) pic.insertAdjacentHTML('beforeend', miniBalloon());
+      }
     )
   ];
-  const nx = nextStage();
-  for (const [t, x, y] of m.isles || []) {
-    const d = destOf(t),
+  DEST.forEach((d, i) => {
+    const t = d.type,
       open = reached(t),
-      dots = [0, 1, 2].map(k => (campDone(t, k) ? '●' : '○')).join('');
-    marks.push(
-      label(
-        (open ? '' : 'shut') + (nx && nx.type === t && arrived() ? ' next' : ''),
-        x,
-        y,
-        open ? `${d.name} ${dots}` : t === 'wueste' ? '? ? ?' : d.name,
-        TYPES[t].dot,
-        () => openIsle(t)
+      full = campDone(t, 2),
+      here = !!nx && nx.type === t,
+      secret = !open && t === 'wueste';
+    rows.push(
+      stop(
+        i + 1,
+        (open ? (full ? 'done' : 'open') : 'shut') + (here ? ' here' : ''),
+        miniIsle(t, !open),
+        () => openIsle(t),
+        (body, pic) => {
+          if (here) pic.insertAdjacentHTML('beforeend', miniBalloon());
+          const head = el('span', 'rtHead'),
+            pips = el('span', 'rtPips');
+          [0, 1, 2].forEach(k => {
+            const st = STAGES[t][k],
+              pip = el('i', campDone(t, k) ? 'on' : here && nx.i === k ? 'now' : '', open ? stageSky(st)[0] : '');
+            pips.append(pip);
+          });
+          pips.setAttribute('aria-label', `${[0, 1, 2].filter(k => campDone(t, k)).length} von 3 Etappen geschafft`);
+          head.append(el('b', 'rtName', secret ? '? ? ?' : d.name), pips);
+          body.append(head);
+          if (!open) {
+            // nur die nächste verschlossene Insel sagt, wie man sie erreicht; alles dahinter liegt im Dunst
+            if (reached(DEST[i - 1].type)) body.append(el('small', 'rtNote', `Öffnet sich mit der ersten Etappe der ${DEST[i - 1].name}.`));
+            return;
+          }
+          if (here) {
+            const st = STAGES[t][nx.i],
+              sky = stageSky(st);
+            body.append(el('small', 'rtGoal', `Etappe ${nx.i + 1} · ${sky[1]} · ${goalText(st.goal)}`));
+          }
+          const all = JR().filter(R => R.isle === t),
+            got = all.filter(isFound).length;
+          body.append(el('small', 'rtNote', `${got} von ${all.length} Entdeckungen`));
+          // Wegpunkte: was die Etappen dieser Insel freischalten
+          const tags = el('span', 'rtTags');
+          [0, 1, 2].forEach(k => {
+            for (const [glyph, text] of stageGifts(t, k)) {
+              const tag = el('span', 'rtTag' + (campDone(t, k) ? ' on' : ''));
+              tag.append(el('i', '', glyph), document.createTextNode(text));
+              tag.title = campDone(t, k) ? 'Freigeschaltet' : `Kommt mit Etappe ${k + 1}`;
+              tags.append(tag);
+            }
+          });
+          body.append(tags);
+        }
       )
     );
-    marks[marks.length - 1].dataset.short = open
-      ? `${d.name.replace('insel', '')} ${dots}`
-      : t === 'wueste'
-        ? '? ? ?'
-        : d.name.replace('insel', '');
-  }
-  $('jrSpots').replaceChildren(...marks);
-  $('jrClose').focus();
-  // Schilder, die sich überdecken, rücken eine Zeile nach oben
-  const declutter = () => {
-    const els = [...$('jrSpots').children].sort((p, q) => parseFloat(p.style.left) - parseFloat(q.style.left)),
-      box = $('jrPan').getBoundingClientRect();
-    const hits = (el, i) => {
-      const r = el.getBoundingClientRect();
-      return (
-        r.top < box.top + 2 ||
-        els.slice(0, i).some(o => {
-          const p = o.getBoundingClientRect();
-          return p.right > r.left - 3 && p.left < r.right + 3 && p.bottom > r.top - 2 && p.top < r.bottom + 2;
-        })
-      );
-    };
-    const lay = () => {
-      els.forEach(el => {
-        el.style.marginTop = '';
-      });
-      let bad = 0;
-      els.forEach((el, i) => {
-        const h = el.getBoundingClientRect().height + 4;
-        if (!h || !hits(el, i)) return;
-        for (const m of [-h, h, -2 * h, 2 * h]) {
-          el.style.marginTop = m + 'px';
-          if (!hits(el, i)) return;
-        }
-        el.style.marginTop = '';
-        bad++;
-      });
-      return bad;
-    };
-    els.forEach(el => {
-      if (el.dataset.full) el.textContent = el.dataset.full;
-    });
-    if (lay() || els.some(el => el.style.marginTop)) {
-      els.forEach(el => {
-        if (el.dataset.short) {
-          el.dataset.full = el.dataset.full || el.textContent;
-          el.textContent = el.dataset.short;
-        }
-      });
-      lay();
-    }
-  };
-  requestAnimationFrame(declutter);
-  setTimeout(declutter, 300);
-  const pan = $('jrPan'),
-    cur = [...$('jrSpots').children].find(el => el.classList.contains('next')) || $('jrSpots').lastElementChild;
+  });
+  // der Weg zwischen den Stationen: gegangen in Gold, vor einem liegend gestrichelt und blass
+  rows.forEach((row, k) => {
+    if (k === rows.length - 1) return;
+    const walked = arrived() && reached(DEST[k].type);
+    row.insertAdjacentHTML('beforeend', miniPath(k % 2 === 1, walked));
+  });
+  $('jrRoute').replaceChildren(...rows);
+  $('jrClose').focus({ preventScroll: true });
+  const cur = rows.find(r => r.classList.contains('here'));
   setTimeout(() => {
-    if (cur && pan.scrollTo) pan.scrollTo({ left: cur.offsetLeft - pan.clientWidth / 2, behavior: 'auto' });
+    if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'center', behavior: 'auto' });
   }, 40);
 }
 function confirmGo(go) {
@@ -7486,7 +7368,7 @@ function mileCheck() {
     const now = mileTier(M);
     if (now <= (mileSeen[M.id] || 0)) continue;
     mileSeen[M.id] = now;
-    out.push({ name: M.name, tier: TIER_NAMES[now], note: `${M.steps[now - 1]} ${M.unit}` });
+    out.push({ id: M.id, level: now, name: M.name, tier: TIER_NAMES[now], note: `${M.steps[now - 1]} ${M.unit}` });
   }
   return out;
 }
@@ -7506,32 +7388,41 @@ on('finished', () => {
 });
 function openMiles() {
   menu.hidden = true;
-  const done = MILESTONES.reduce((n, M) => n + mileTier(M), 0);
-  $('milesLead').textContent = `${done} von ${MILESTONES.length * 3} Stufen erreicht. Gezählt wird über alle Inseln hinweg.`;
+  const done = MILESTONES.reduce((n, M) => n + mileTier(M), 0),
+    el = (tag, cls, text) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    };
+  $('milesLead').textContent = `${done} von ${MILESTONES.length * 3} Medaillen · gezählt wird über alle Inseln hinweg`;
+  // je Errungenschaft eine Zeile mit drei Medaillen: Bronze, Silber, Gold
   $('milesList').replaceChildren(
     ...MILESTONES.map(M => {
-      const row = document.createElement('div'),
-        head = document.createElement('div'),
-        name = document.createElement('b'),
-        pips = document.createElement('span'),
-        bar = document.createElement('div'),
-        fill = document.createElement('i'),
-        note = document.createElement('small'),
+      const row = el('div', 'medalLine' + (mileTier(M) === 3 ? ' full' : '')),
+        head = el('div', 'medalHead'),
+        set = el('div', 'medalSet'),
         have = M.have(),
         tier = mileTier(M),
-        goal = M.steps[Math.min(tier, 2)];
-      row.className = 'mile' + (tier === 3 ? ' full' : '');
-      head.className = 'mileHead';
-      name.textContent = M.name;
-      pips.className = 'milePips';
-      pips.textContent = '✦'.repeat(tier) + '✧'.repeat(3 - tier);
-      pips.setAttribute('aria-label', tier ? `Stufe ${TIER_NAMES[tier]}` : 'noch keine Stufe');
-      bar.className = 'mileBar';
+        goal = M.steps[Math.min(tier, 2)],
+        bar = el('span', 'questBar'),
+        fill = el('i');
       fill.style.width = Math.min(100, (have / goal) * 100) + '%';
-      note.textContent = tier === 3 ? `${have} ${M.unit} · alle Stufen erreicht` : `${Math.min(have, goal)} von ${goal} ${M.unit}`;
       bar.append(fill);
-      head.append(name, pips);
-      row.append(head, bar, note);
+      head.append(
+        el('b', '', M.name),
+        el('small', '', tier === 3 ? `${have} ${M.unit}` : `${Math.min(have, goal)} von ${goal} ${M.unit}`),
+        bar
+      );
+      M.steps.forEach((n, k) => {
+        const box = el('span', 'medalItem' + (tier > k ? ' on' : ''));
+        box.innerHTML = medalSvg(M.id, tier > k ? k + 1 : 0);
+        box.append(el('small', '', String(n)));
+        box.setAttribute('role', 'img');
+        box.setAttribute('aria-label', `${TIER_NAMES[k + 1]}: ${n} ${M.unit}, ${tier > k ? 'erreicht' : 'noch offen'}`);
+        set.append(box);
+      });
+      row.append(head, set);
       return row;
     })
   );
@@ -9343,13 +9234,9 @@ function frame() {
     );
     fp.needsUpdate = true;
   }
-  /* liegt die Reisekarte über dem Spiel, genügt der Insel dahinter jedes dritte Bild: die Rechenzeit gehört der Karte */
-  if (!tripLive.on || fc % 3 === 0) {
-    renderer.render(scene, camera);
-    dbg.calls = renderer.info.render.calls;
-    dbg.tris = renderer.info.render.triangles;
-  }
-  tripFrame(T);
+  renderer.render(scene, camera);
+  dbg.calls = renderer.info.render.calls;
+  dbg.tris = renderer.info.render.triangles;
   lastDraw = now;
   /* Das Ladebild geht erst, wenn acht Bilder in Folge zügig kamen: dann ist das Vorwärmen wirklich durch */
   if (bootFrames >= 0) {
@@ -9721,7 +9608,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = 'b6cfa39e';
+const VERSION = '636f15e3';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })),
   queue,

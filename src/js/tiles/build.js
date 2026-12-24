@@ -40,9 +40,9 @@ function buildTile(w, t, cx, cz) {
   DCZ = cz;
   const g0 = w.main ? glow.n : 0,
     g = baseTile(t.type, cx, cz, rand);
-  CUR.movers = w.main || w.live ? [] : null; // auch die lebendige Reisekarte bewegt ihre Figuren
+  CUR.movers = w.main ? [] : null;
   BUILD[t.type](g, m4(cx, 0, cz, 1, 1, 1), cx, cz, rand, t.opt);
-  if (t.type === 'dorf' && (w.main || w.live)) {
+  if (t.type === 'dorf' && w.main) {
     // ein Spaziergänger am Dorfrand
     const a = rand() * TAU,
       [x, z] = [Math.cos(a) * 0.66, Math.sin(a) * 0.66];

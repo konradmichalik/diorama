@@ -101,14 +101,6 @@
   hyphens: auto;
 }
 
-/* Reisekarte: eine Zeile, die erklärt, was die Schilder bedeuten */
-.jrHint {
-  margin: 0;
-  padding: 8px 14px 0;
-  font-size: calc(12.5px * var(--ts));
-  color: rgba(243, 239, 226, 0.75);
-}
-
 /* Menü: drei Gruppen mit Überschrift, jeder Eintrag mit einem kleinen Liniensymbol */
 .menuGroup {
   display: flex;
@@ -817,4 +809,252 @@
   .voyageArt {
     animation: none;
   }
+}
+
+/* ---------- Die Reise als Route ---------- */
+.rtRoute {
+  position: relative;
+  display: grid;
+  padding: 14px 12px 6px;
+  background:
+    radial-gradient(60% 14% at 12% 22%, rgba(255, 255, 255, 0.7), transparent 70%),
+    radial-gradient(50% 12% at 88% 48%, rgba(255, 255, 255, 0.65), transparent 70%),
+    radial-gradient(60% 14% at 20% 80%, rgba(255, 255, 255, 0.7), transparent 70%), linear-gradient(180deg, #8fc6e2, #cfe8f1 55%, #eef6f4);
+  color: #14323b;
+}
+.rtStop {
+  position: relative;
+  display: grid;
+  grid-template-columns: 118px 1fr;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 96px;
+  padding: 4px 0 18px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rtArt {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 76px;
+  margin-left: 0;
+  transition: transform 0.15s;
+}
+.rtStop.odd .rtArt {
+  margin-left: 42px;
+}
+.rtStop:active .rtArt {
+  transform: scale(0.95);
+}
+.rtArt > svg:first-child {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 5px 5px rgba(20, 50, 59, 0.22));
+}
+.rtStop.shut .rtArt {
+  opacity: 0.6;
+}
+.rtBalloon {
+  position: absolute;
+  left: 50%;
+  top: -30px;
+  width: 26px;
+  margin-left: -13px;
+  animation: jrPin 2.6s ease-in-out infinite;
+  filter: drop-shadow(0 3px 3px rgba(20, 50, 59, 0.3));
+}
+.rtPath {
+  position: absolute;
+  left: 0;
+  top: 58px;
+  width: 118px;
+  height: 100%;
+  pointer-events: none;
+}
+.rtPath path {
+  stroke: rgba(20, 50, 59, 0.3);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 1 8;
+}
+.rtPath.on path {
+  stroke: #d9a93a;
+  stroke-dasharray: 7 7;
+}
+.rtBody {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.rtHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.rtName {
+  font: 800 calc(17px * var(--ts)) / 1.15 var(--font-display);
+}
+.rtStop.shut .rtName {
+  opacity: 0.6;
+}
+.rtPips {
+  display: inline-flex;
+  gap: 4px;
+}
+.rtPips i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 22px;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: rgba(20, 50, 59, 0.14);
+  color: rgba(20, 50, 59, 0.55);
+  font: 700 10px/1 var(--font-body);
+  font-style: normal;
+}
+.rtPips i.on {
+  background: #d9a93a;
+  color: #14323b;
+}
+.rtPips i.now {
+  background: #14323b;
+  color: #e9c46a;
+}
+.rtNote,
+.rtGoal {
+  font-size: calc(12.5px * var(--ts));
+  line-height: 1.35;
+  color: rgba(20, 50, 59, 0.72);
+}
+.rtGoal {
+  justify-self: start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #14323b;
+  color: #e9c46a;
+  font-weight: 700;
+}
+.rtTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.rtTags:empty {
+  display: none;
+}
+.rtTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 6px;
+  border: 1px dashed rgba(20, 50, 59, 0.35);
+  border-radius: 999px;
+  font-size: calc(11px * var(--ts));
+  color: rgba(20, 50, 59, 0.62);
+}
+.rtTag i {
+  font-style: normal;
+}
+.rtTag.on {
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.7);
+  color: #14323b;
+}
+.rtTag.on i {
+  color: #b7811c;
+}
+@media (min-width: 620px) {
+  .rtStop {
+    grid-template-columns: 170px 1fr;
+  }
+  .rtArt {
+    width: 92px;
+  }
+  .rtStop.odd .rtArt {
+    margin-left: 72px;
+  }
+  .rtPath {
+    width: 170px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rtBalloon {
+    animation: none;
+  }
+}
+/* ---------- Errungenschaften als Medaillen ---------- */
+.medalLine {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 4px 8px 12px;
+  border: 1px solid rgba(243, 239, 226, 0.12);
+  border-radius: 14px;
+}
+.medalLine.full {
+  border-color: rgba(233, 196, 106, 0.5);
+  background: rgba(233, 196, 106, 0.06);
+}
+.medalHead {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.medalHead b {
+  font: 700 calc(15px * var(--ts)) / 1.2 var(--font-body);
+}
+.medalHead small {
+  font-size: calc(12px * var(--ts));
+  color: rgba(243, 239, 226, 0.72);
+}
+.medalSet {
+  display: flex;
+  gap: 2px;
+}
+.medalItem {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  width: 46px;
+}
+.medalItem small {
+  font: 600 calc(10.5px * var(--ts)) / 1 var(--font-body);
+  color: rgba(243, 239, 226, 0.5);
+}
+.medalItem.on small {
+  color: #e9c46a;
+}
+.mdl {
+  display: block;
+  width: 40px;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+}
+.mdl.off {
+  filter: none;
+  opacity: 0.75;
+}
+.actIco.actMedal {
+  background: none;
+  clip-path: none;
+  box-shadow: none;
+}
+.actIco.actMedal .mdl {
+  width: 100%;
+}
+/* „Weiterreisen“ bleibt unter der langen Route immer sichtbar */
+#jrMapView .jrNext {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  background: #14323b;
 }

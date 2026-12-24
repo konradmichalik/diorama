@@ -79,7 +79,7 @@
   <div class="menuGroup" role="group" aria-labelledby="mgKeep">
     <p class="menuHead" id="mgKeep">Sammlung</p>
     <button id="openGallery"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="m3.600 14 3.900-4 3 3 2.400-2.400 3.500 3.400"/><circle cx="13" cy="7.700" r="1.100"/></svg></i><span>Meine Inseln</span><small>Bilder deiner vollendeten Inseln</small></button>
-    <button id="openMiles"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m10 2.800 2.200 4.500 5 .7-3.600 3.500.9 4.900L10 14l-4.500 2.400.9-4.900L2.800 8l5-.7z"/></svg></i><span>Meilensteine</span><small>Erreichtes über alle Inseln hinweg</small></button>
+    <button id="openMiles"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m10 2.800 2.200 4.500 5 .7-3.600 3.500.9 4.900L10 14l-4.500 2.400.9-4.900L2.800 8l5-.7z"/></svg></i><span>Errungenschaften</span><small>Medaillen über alle Inseln hinweg</small></button>
     <button id="openQuests"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5 3.500h10v13H5zM7.500 7h5M7.500 10h5M7.500 13h3"/></svg></i><span>Aufträge</span><small>Laufende Aufträge und alle Arten</small></button>
     <button id="openPhoto"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 7h3l1.200-2h5.600L14 7h3v9H3z"/><circle cx="10" cy="11.300" r="2.600"/></svg></i><span>Fotomodus</span><small>Die Insel als Postkarte</small></button>
   </div>
@@ -105,8 +105,7 @@
   </header>
   <div class="jrScroll">
     <section id="jrMapView" aria-label="Reisekarte">
-      <div class="jrPan" id="jrPan"><div class="jrPanIn"><img id="jrPanImg" alt="Die Inseln der Reise als schwebende Kette"><canvas id="jrLive" aria-hidden="true" hidden></canvas><div id="jrSpots"></div></div></div>
-      <p class="jrHint">Tippe auf eine Insel für ihre Etappen und Entdeckungen. ● heißt: Etappe geschafft.</p>
+      <div class="rtRoute" id="jrRoute"></div>
       <div class="jrNext"><p id="jrNextText"></p><button type="button" class="btn go" id="jrGo">Weiterreisen</button></div>
     </section>
     <section id="jrIsleView" hidden>
@@ -123,7 +122,7 @@
   <div class="foot"><button class="btn" id="jrClose">Schließen</button></div>
 </div>
 <div class="settings" id="milesBox" role="dialog" aria-labelledby="milesTitle" hidden>
-  <h2 id="milesTitle">Meilensteine</h2>
+  <h2 id="milesTitle">Errungenschaften</h2>
   <p class="milesLead" id="milesLead"></p>
   <div class="miles" id="milesList"></div>
   <div class="foot"><button class="btn" id="milesClose">Fertig</button></div>

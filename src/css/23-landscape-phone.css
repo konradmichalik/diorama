@@ -19,10 +19,6 @@
   .settings.journal .jrKicker {
     display: none;
   }
-  .jrPanIn {
-    height: max(120px, calc(100dvh - 252px));
-    margin: 0 auto;
-  }
   .jrNext {
     padding: 8px 14px;
   }
