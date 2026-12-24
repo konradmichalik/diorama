@@ -113,3 +113,4 @@ window.__movers = () =>
   movers.map(m => [m.kind, m.ranges.map(r => r.n).join('+'), +m.ranges[0].p.im.instanceMatrix.array[m.ranges[0].s * 16 + 12].toFixed(3)]);
 window.__blades = () =>
   animated.blades.map(b => [+b.rotation.z.toFixed(2), +b.matrixWorld.elements[0].toFixed(3), b.matrixAutoUpdate, T.toFixed(1)]);
+window.__mode = m => endIntro(m);

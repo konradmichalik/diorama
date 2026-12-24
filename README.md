@@ -92,6 +92,9 @@ npm run lint      # unknown and unused names in the built game
 npm test          # headless simulation of all modes and journey stages
 npm run format    # prettier
 python3 tests/smoke.py   # optional: click-through in headless Chromium (needs Playwright for Python)
+python3 tests/play.py --stage wald 0 --auto 99   # optional: play a stage and save screenshots to tests/.shots/
 ```
+
+Agent skills for working on the game (workflow, playtesting, balancing, presentation rules) live in `.claude/skills/`.
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) describes the layout of `src/` and how the parts work together.
