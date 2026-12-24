@@ -36,13 +36,13 @@ loads three.js and the fonts from a CDN and registers no service worker.
 | --- | --- |
 | `index.html` | Markup of all screens and dialogs; `<!--STYLES-->` and `<!--GAME-->` are filled by the build |
 | `css/` | Styles, numbered in cascade order |
-| `js/core/` | Renderer and camera setup, helpers, events, viewport, frame loop, start, resume and update check |
+| `js/core/` | Renderer and camera setup, helpers, events, viewport (where the island sits on screen), frame loop, start, resume and update check |
 | `js/scene/` | Materials, instancing pools, props, buildings, light, seasons shader, atmosphere, thumbnails, quality levels |
 | `js/tiles/` | How each tile looks: base, variants, rare, special and desert tiles, and `buildTile` |
-| `js/data/` | Plain data: landscapes and modes, reactions (discoveries), journey islands and stages |
-| `js/game/` | Rules and state: bag, quests, discoveries, board, seasons, scoring, frontier, game flow |
-| `js/journey/` | Campaign logic and the journey map |
-| `js/ui/` | HUD, menu, dialogs, tutorial, tips, input, photo mode, sharing |
+| `js/data/` | Plain data: landscapes and modes, reactions (discoveries), journey islands and stages, milestones |
+| `js/game/` | Rules and state: bag, quests, discoveries, board, seasons, scoring, frontier, game flow, the rule of the running island, storm mode |
+| `js/journey/` | Campaign logic, the journey map, milestones and the rows of the result card |
+| `js/ui/` | HUD and result card, menu, dialogs, tutorial, tips, input, photo mode, sharing, backup |
 | `js/audio/` | Generated music and sounds |
 | `js/dev/` | Debug panel |
 
@@ -74,13 +74,38 @@ both go through it; seasons, the bag and the time of day read it from there.
 - **Daily rules**: `DAILY_SKIES` and `DAILY_MORE` in `game/rule.js`.
 - **New mode**: an entry in `MODES` (`data/types-modes.js`), an icon in
   `ui/modes.js`, and its rule as an `on('placed', …)` listener like `game/storm.js`.
+- **New landscape**: `TYPES` in `data/types-modes.js`, a cap colour, variants and
+  builders as in `tiles/desert.js`, and its scoring in `game/scoring.js`.
+- **Texts of the introduction**: `TUT` in `ui/tutorial.js`.
 
 The river (`tiles/river.js`) is the one tile whose shape depends on its
 neighbours: `construct` in `game/board.js` passes the sides that touch a river
 or water, and `placeTile` rebuilds a river when such a neighbour arrives.
-- **New landscape**: `TYPES` in `data/types-modes.js`, a cap colour, variants and
-  builders as in `tiles/desert.js`, and its scoring in `game/scoring.js`.
-- **Texts of the introduction**: `TUT` in `ui/tutorial.js`.
+
+## End of an island
+
+`finish()` in `game/flow.js` fades running toasts and emits `finished`.
+`renderEnd` in `ui/hud.js` then stages the result in three beats: the tray
+disappears so the island stands alone, the result card rises with medal and
+score, and `renderActs` in `journey/journal.js` reveals one row each for the
+journey stage, the discoveries and the milestones. Each row carries its start
+time as the CSS variable `--d`; a tap on the card adds `.skip` and shows
+everything at once.
+
+`celebrate` drops toasts once the island is over, so nothing covers the card.
+Whatever a toast would have said at that moment belongs in a row: `campNews`
+(what a stage unlocked) and `gameMiles` (milestone tiers reached on this island)
+are collected for that purpose.
+
+## Labels and view
+
+- Score hints are HTML over the canvas. The frame loop hides a hint when a cloud
+  (`behindCloud`) or terrain (`behindLand`, a coarse height per landscape) lies
+  between camera and cell.
+- `layoutView` in `core/viewport.js` shifts the camera image so the island sits
+  in the free area between quests and tray on phones.
+- The fog start follows the camera distance, so the island keeps its colours at
+  every zoom level.
 
 ## Motion
 
@@ -106,11 +131,22 @@ a later file first.
   when a game cannot finish or a stage is out of reach.
 - `npm test -- --quick` only loads the game and plays one island.
 - `python3 tests/smoke.py` clicks through the main path in headless Chromium.
+- `python3 tests/play.py` starts a stage or mode in headless Chromium, plays a
+  number of moves and saves screenshots to `tests/.shots/`. Without `--fresh` it
+  loads `tests/fixtures/stats-full.json`, a save with the journey completed.
+- `DIORAMA_HOOK=tests/hooks/depth.js npm test` compares a player that looks one
+  move ahead with one that takes the best cell, as a measure of decision depth.
 
-Neither test looks at the picture. Visual changes need a look in a browser.
+The simulation and the smoke test do not look at the picture. Visual changes
+need a look at the screenshots or in a browser.
+
+`.claude/skills/` holds agent skills with the working rules for this repository:
+workflow, playtesting, balancing and presentation.
 
 ## Stored data
 
 Everything is kept in `localStorage`: `diorama-stats` (progress, discoveries,
-journey, gallery), `diorama-settings` and `diorama-resume` (running island).
+journey, gallery), `diorama-settings` and `diorama-resume`. The latter holds the running island; it
+is written when the page goes to the background and before an update, and read
+once at the next start.
 `diorama-best` is a legacy high score that is still read once.

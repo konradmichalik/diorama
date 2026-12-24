@@ -75,10 +75,10 @@ A star on a cell marks a move that fulfils a quest or closes a gap.
 | Die Reise | Seven islands, three stages each, with a goal per stage; unlocks discoveries and the desert |
 | Freie Insel | 26 random tiles, quests bring more |
 | Insel des Tages | Same tiles and quests for everyone on a given date, with a daily rule such as night, a season or more of one landscape |
-| Stürmische Insel | Every six tiles a storm removes the most exposed tile; mountains and forests give shelter |
+| Stürmische Insel | Every six tiles a storm removes the most exposed tile; mountains and forests give shelter, and a storm that finds nothing scores a bonus |
 | Zen | No score and no end; pick every tile and the time of day |
 
-Progress and settings are kept in the browser's local storage. The settings offer a backup file and a larger text size.
+Progress and settings are kept in the browser's local storage. A running island is saved when the app goes to the background and continues at the next start. The settings offer a backup file and a larger text size.
 
 ## 🧑‍💻 Development
 
