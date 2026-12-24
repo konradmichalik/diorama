@@ -149,7 +149,8 @@ html.alone {
 .hud {
   left: max(14px, env(safe-area-inset-left));
   right: max(14px, env(safe-area-inset-right));
-  top: max(12px, env(safe-area-inset-top));
+  /* iOS legt unter die Statusleiste einen Verlauf, der tiefer reicht als die sichere Zone: die Kopfzeile bleibt darunter */
+  top: max(12px, calc(env(safe-area-inset-top) * 1.45));
 }
 .quests {
   left: max(14px, env(safe-area-inset-left));

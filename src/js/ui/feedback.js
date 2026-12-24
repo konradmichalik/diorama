@@ -77,6 +77,42 @@ function behindCloud(x, y, z) {
   }
   return false;
 }
+/* Verdeckt die Landschaft den Punkt? Der Sehstrahl wird vom Punkt zur Kamera abgeschritten und mit einer groben Höhe je Landschaft verglichen. */
+const LAND_TOP = { berg: 1.15, wald: 0.56, dorf: 0.42 };
+function behindLand(x, y, z) {
+  const cp = camera.position;
+  let dx = cp.x - x,
+    dy = cp.y - y,
+    dz = cp.z - z;
+  const len = Math.hypot(dx, dy, dz);
+  if (len < 0.01 || dy <= 0) return false;
+  dx /= len;
+  dy /= len;
+  dz /= len;
+  for (let d = 0.45; d < len; d += 0.16) {
+    const h = y + dy * d;
+    if (h > 1.2) break;
+    const px = x + dx * d,
+      pz = z + dz * d,
+      fr = pz / (1.5 * R),
+      fq = px / (1.732 * R) - fr / 2;
+    let q = Math.round(fq),
+      r = Math.round(fr);
+    const s = Math.round(-fq - fr),
+      dq = Math.abs(q - fq),
+      dr = Math.abs(r - fr),
+      ds = Math.abs(s + fq + fr);
+    if (dq > dr && dq > ds) q = -r - s;
+    else if (dr > ds) r = -q - s;
+    const t = map.get(key(q, r));
+    if (!t) continue;
+    const [cx, cz] = pos(q, r),
+      off = Math.hypot(px - cx, pz - cz),
+      top = LAND_TOP[t.type];
+    if (h < (top ? (t.type === 'berg' ? 0.2 + (top - 0.2) * Math.max(0, 1 - off / 0.8) : off < 0.82 ? top : 0.1) : 0.1)) return true;
+  }
+  return false;
+}
 function popup(x, y, z, text, big, delay) {
   setTimeout(() => {
     const [sx, sy] = toScreen(x, y, z),

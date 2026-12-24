@@ -864,7 +864,7 @@ const BUILD = {
     }
     flowers(cx, cz, rand, 7, ['#D8362C'], 0.135, 0.8);
     if (mill) {
-      const W = P.clone().multiply(m4(0.1, 0, -0.1, 1, 1, 1, 0.5)),
+      const MILL = P.clone().multiply(m4(0.1, 0, -0.1, 1, 1, 1, 0.5)),
         w = new THREE.Group();
       w.matrixAutoUpdate = false;
       w.matrix.copy(m4(0.1, 0, -0.1, 1, 1, 1, 0.5));
@@ -874,16 +874,16 @@ const BUILD = {
       add(new THREE.CylinderGeometry(0.085, 0.14, 0.46, 18), M.wall, 0, 0.3, 0, w);
       add(new THREE.TorusGeometry(0.125, 0.008, 6, 24), M.timber, 0, 0.24, 0, w).rotation.x = Math.PI / 2;
       add(new THREE.CylinderGeometry(0.13, 0.13, 0.008, 18), M.woodLight, 0, 0.2, 0, w);
-      for (let k = 0; k < 10; k++) part('timber', W, Math.cos(k * 0.628) * 0.125, 0.22, Math.sin(k * 0.628) * 0.125, 0.008, 0.04, 0.008);
+      for (let k = 0; k < 10; k++) part('timber', MILL, Math.cos(k * 0.628) * 0.125, 0.22, Math.sin(k * 0.628) * 0.125, 0.008, 0.04, 0.008);
       add(new THREE.ConeGeometry(0.115, 0.14, 18), M.roofC, 0, 0.6, 0, w);
-      part('timber', W, 0, 0.1, 0.145, 0.06, 0.12, 0.012);
-      part('wood', W, 0, 0.095, 0.149, 0.044, 0.105, 0.012);
+      part('timber', MILL, 0, 0.1, 0.145, 0.06, 0.12, 0.012);
+      part('wood', MILL, 0, 0.095, 0.149, 0.044, 0.105, 0.012);
       for (const [a, y] of [
         [0, 0.38],
         [2.1, 0.33],
         [4.2, 0.42]
       ]) {
-        const X = W.clone().multiply(m4(0, y, 0, 1, 1, 1, a));
+        const X = MILL.clone().multiply(m4(0, y, 0, 1, 1, 1, a));
         part('plain', X, 0, 0, 0.108 - (y - 0.3) * 0.12, 0.05, 0.06, 0.008, 0, -0.12, 0, col('#F7F2E8'));
         part('win', X, 0, 0, 0.112 - (y - 0.3) * 0.12, 0.034, 0.044, 0.008, 0, -0.12);
       }
@@ -4930,6 +4930,42 @@ function behindCloud(x, y, z) {
   }
   return false;
 }
+/* Verdeckt die Landschaft den Punkt? Der Sehstrahl wird vom Punkt zur Kamera abgeschritten und mit einer groben Höhe je Landschaft verglichen. */
+const LAND_TOP = { berg: 1.15, wald: 0.56, dorf: 0.42 };
+function behindLand(x, y, z) {
+  const cp = camera.position;
+  let dx = cp.x - x,
+    dy = cp.y - y,
+    dz = cp.z - z;
+  const len = Math.hypot(dx, dy, dz);
+  if (len < 0.01 || dy <= 0) return false;
+  dx /= len;
+  dy /= len;
+  dz /= len;
+  for (let d = 0.45; d < len; d += 0.16) {
+    const h = y + dy * d;
+    if (h > 1.2) break;
+    const px = x + dx * d,
+      pz = z + dz * d,
+      fr = pz / (1.5 * R),
+      fq = px / (1.732 * R) - fr / 2;
+    let q = Math.round(fq),
+      r = Math.round(fr);
+    const s = Math.round(-fq - fr),
+      dq = Math.abs(q - fq),
+      dr = Math.abs(r - fr),
+      ds = Math.abs(s + fq + fr);
+    if (dq > dr && dq > ds) q = -r - s;
+    else if (dr > ds) r = -q - s;
+    const t = map.get(key(q, r));
+    if (!t) continue;
+    const [cx, cz] = pos(q, r),
+      off = Math.hypot(px - cx, pz - cz),
+      top = LAND_TOP[t.type];
+    if (h < (top ? (t.type === 'berg' ? 0.2 + (top - 0.2) * Math.max(0, 1 - off / 0.8) : off < 0.82 ? top : 0.1) : 0.1)) return true;
+  }
+  return false;
+}
 function popup(x, y, z, text, big, delay) {
   setTimeout(() => {
     const [sx, sy] = toScreen(x, y, z),
@@ -8102,7 +8138,7 @@ function frame() {
     const [sx, sy, sz] = toScreen(l.x, 0.06, l.z),
       tf = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%)`,
       vis = sz < 1 ? 'visible' : 'hidden',
-      op = behindCloud(l.x, 0.06, l.z) ? '0' : '';
+      op = behindCloud(l.x, 0.06, l.z) || behindLand(l.x, 0.06, l.z) ? '0' : '';
     if (tf !== l.tf) {
       l.tf = tf;
       l.el.style.transform = tf;
@@ -8541,7 +8577,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '1295fbc2';
+const VERSION = '8c56de87';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })),
   queue,

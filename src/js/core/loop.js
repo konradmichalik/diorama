@@ -108,7 +108,7 @@ function frame() {
     const [sx, sy, sz] = toScreen(l.x, 0.06, l.z),
       tf = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%)`,
       vis = sz < 1 ? 'visible' : 'hidden',
-      op = behindCloud(l.x, 0.06, l.z) ? '0' : '';
+      op = behindCloud(l.x, 0.06, l.z) || behindLand(l.x, 0.06, l.z) ? '0' : '';
     if (tf !== l.tf) {
       l.tf = tf;
       l.el.style.transform = tf;

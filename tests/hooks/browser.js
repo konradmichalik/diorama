@@ -1,6 +1,6 @@
-window.__put = (type, q, r) => {
+window.__put = (type, q, r, opt) => {
   queue = [newItem(type)];
-  queue[0].opt = undefined;
+  queue[0].opt = opt;
   refreshFrontier();
   place(q, r);
 };
@@ -109,4 +109,7 @@ window.__stage = (t, i) => startStage(t, i);
 window.__nb = (q, r) => DIRS.map(d => [q + d[0], r + d[1]]);
 window.__names = () => tiles.map(t => [t.type, t.q, t.r, (RBY[t.type + t.v] || {}).name || '-']);
 window.__free = () => [...frontier.values()].map(c => [c.q, c.r]);
-    window.__movers = () => movers.map(m => [m.kind, m.ranges.map(r => r.n).join('+'), +m.ranges[0].p.im.instanceMatrix.array[m.ranges[0].s * 16 + 12].toFixed(3)]);
+window.__movers = () =>
+  movers.map(m => [m.kind, m.ranges.map(r => r.n).join('+'), +m.ranges[0].p.im.instanceMatrix.array[m.ranges[0].s * 16 + 12].toFixed(3)]);
+window.__blades = () =>
+  animated.blades.map(b => [+b.rotation.z.toFixed(2), +b.matrixWorld.elements[0].toFixed(3), b.matrixAutoUpdate, T.toFixed(1)]);

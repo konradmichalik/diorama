@@ -158,7 +158,7 @@ const BUILD = {
     }
     flowers(cx, cz, rand, 7, ['#D8362C'], 0.135, 0.8);
     if (mill) {
-      const W = P.clone().multiply(m4(0.1, 0, -0.1, 1, 1, 1, 0.5)),
+      const MILL = P.clone().multiply(m4(0.1, 0, -0.1, 1, 1, 1, 0.5)),
         w = new THREE.Group();
       w.matrixAutoUpdate = false;
       w.matrix.copy(m4(0.1, 0, -0.1, 1, 1, 1, 0.5));
@@ -168,16 +168,16 @@ const BUILD = {
       add(new THREE.CylinderGeometry(0.085, 0.14, 0.46, 18), M.wall, 0, 0.3, 0, w);
       add(new THREE.TorusGeometry(0.125, 0.008, 6, 24), M.timber, 0, 0.24, 0, w).rotation.x = Math.PI / 2;
       add(new THREE.CylinderGeometry(0.13, 0.13, 0.008, 18), M.woodLight, 0, 0.2, 0, w);
-      for (let k = 0; k < 10; k++) part('timber', W, Math.cos(k * 0.628) * 0.125, 0.22, Math.sin(k * 0.628) * 0.125, 0.008, 0.04, 0.008);
+      for (let k = 0; k < 10; k++) part('timber', MILL, Math.cos(k * 0.628) * 0.125, 0.22, Math.sin(k * 0.628) * 0.125, 0.008, 0.04, 0.008);
       add(new THREE.ConeGeometry(0.115, 0.14, 18), M.roofC, 0, 0.6, 0, w);
-      part('timber', W, 0, 0.1, 0.145, 0.06, 0.12, 0.012);
-      part('wood', W, 0, 0.095, 0.149, 0.044, 0.105, 0.012);
+      part('timber', MILL, 0, 0.1, 0.145, 0.06, 0.12, 0.012);
+      part('wood', MILL, 0, 0.095, 0.149, 0.044, 0.105, 0.012);
       for (const [a, y] of [
         [0, 0.38],
         [2.1, 0.33],
         [4.2, 0.42]
       ]) {
-        const X = W.clone().multiply(m4(0, y, 0, 1, 1, 1, a));
+        const X = MILL.clone().multiply(m4(0, y, 0, 1, 1, 1, a));
         part('plain', X, 0, 0, 0.108 - (y - 0.3) * 0.12, 0.05, 0.06, 0.008, 0, -0.12, 0, col('#F7F2E8'));
         part('win', X, 0, 0, 0.112 - (y - 0.3) * 0.12, 0.034, 0.044, 0.008, 0, -0.12);
       }

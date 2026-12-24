@@ -2374,7 +2374,8 @@ html.alone {
 .hud {
   left: max(14px, env(safe-area-inset-left));
   right: max(14px, env(safe-area-inset-right));
-  top: max(12px, env(safe-area-inset-top));
+  /* iOS legt unter die Statusleiste einen Verlauf, der tiefer reicht als die sichere Zone: die Kopfzeile bleibt darunter */
+  top: max(12px, calc(env(safe-area-inset-top) * 1.45));
 }
 .quests {
   left: max(14px, env(safe-area-inset-left));
@@ -2868,7 +2869,7 @@ html.alone {
 }
 /* Geräte mit Notch oder Dynamic Island: die Kopfzeile rückt unter die Statusleiste, also müssen Aufträge, Menü und Dialoge um dasselbe Maß mitwandern */
 :root {
-  --so: max(0px, calc(env(safe-area-inset-top) - 12px));
+  --so: max(0px, calc(env(safe-area-inset-top) * 1.45 - 12px));
 }
 @media (orientation: portrait) {
   .quests {
@@ -4029,6 +4030,6 @@ body.tut-early .quests {
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="game.js?v=1295fbc2"></script>
+<script src="game.js?v=8c56de87"></script>
 </body>
 </html>

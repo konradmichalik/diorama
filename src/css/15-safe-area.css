@@ -1,6 +1,6 @@
 /* Geräte mit Notch oder Dynamic Island: die Kopfzeile rückt unter die Statusleiste, also müssen Aufträge, Menü und Dialoge um dasselbe Maß mitwandern */
 :root {
-  --so: max(0px, calc(env(safe-area-inset-top) - 12px));
+  --so: max(0px, calc(env(safe-area-inset-top) * 1.45 - 12px));
 }
 @media (orientation: portrait) {
   .quests {
