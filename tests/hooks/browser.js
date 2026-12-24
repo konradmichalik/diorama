@@ -183,3 +183,14 @@ window.__fishBody = () => {
   return [toScreen(v.x, v.y, v.z), fish.body.visible, v.toArray().map(n => +n.toFixed(2))];
 };
 window.__share = () => makeShareImage().toDataURL('image/jpeg', 0.9);
+// neue Auftragsarten für Tests öffnen und gezielt in die Liste setzen
+window.__quests = kinds => {
+  questOpen = () => true;
+  kinds.forEach((k, i) => {
+    const X = QUEST_EXTRA.find(x => x.kind === k);
+    quests[i] = { kind: X.kind, n: X.n, p: 0, text: X.text };
+  });
+  refreshFrontier();
+  hud();
+};
+window.__qk = () => stats.qk || {};

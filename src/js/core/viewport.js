@@ -25,14 +25,30 @@ function layoutView() {
     tr = document.querySelector('.tray'),
     th = +tr.offsetHeight || 150;
   if (!(w > 0 && h > 0)) return;
+  if (!demo && isle.room !== 1) {
+    isle.room = 1;
+    if (tiles.length) measure();
+  }
   if (photo) {
     camera.clearViewOffset();
     return;
   } // im Fotomodus sitzt die Insel in der Bildmitte
   const flat = w > h && h <= 520,
     r = tr.getBoundingClientRect ? tr.getBoundingClientRect() : null;
-  if (demo) camera.setViewOffset(w, h, w >= 900 || flat ? -Math.round(w * (flat ? 0.24 : 0.2)) : 0, 0, w, h);
-  else if (flat && r && r.left > w * 0.4)
+  if (demo) {
+    /* Intro: Schriftzug oben, Knöpfe unten, die Insel schwebt frei dazwischen; im flachen Querformat steht beides links */
+    const top = document.querySelector('.introTop'),
+      acts = document.querySelector('.introActs'),
+      a = top && top.offsetHeight ? top.getBoundingClientRect().bottom : h * 0.2,
+      b = acts && acts.offsetHeight ? acts.getBoundingClientRect().top : h * 0.7;
+    const room = flat ? 1 : Math.max(0.3, Math.min(1, (b - a) / h));
+    if (flat) camera.setViewOffset(w, h, -Math.round(w * 0.22), 0, w, h);
+    else camera.setViewOffset(w, h, 0, Math.round(h / 2 - (a + b) / 2), w, h);
+    if (room !== isle.room) {
+      isle.room = room; // die Insel rückt so weit weg, dass sie zwischen Schriftzug und Knöpfe passt
+      if (tiles.length) measure();
+    }
+  } else if (flat && r && r.left > w * 0.4)
     camera.setViewOffset(w, h, Math.round((w - r.left - 200) / 2), -8, w, h); // Querformat: die Ablage steht rechts, die Insel rückt nach links
   else {
     /* Hochformat: Aufträge stehen über der Insel, die Ablage darunter; die Insel sitzt in der Mitte der freien Fläche dazwischen */

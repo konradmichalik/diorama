@@ -78,7 +78,7 @@ function refreshFrontier() {
       let size = 1;
       for (const id of ids) size += gsize[id];
       const distinct = new Set(ns.map(n => n.type)).size;
-      c.bonus = ns.length === 6 || quests.some(qu => questHit(qu, ty, c.g, ns.length, distinct, size));
+      c.bonus = ns.length === 6 || quests.some(qu => questHit(qu, ty, c.g, ns.length, distinct, size, ids.size));
     }
   }
   let bestG = 0;

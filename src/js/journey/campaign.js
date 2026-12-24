@@ -124,6 +124,11 @@ on('placed', ({ q, r, before }) => {
           : `${destOf(camp.type).name} vollendet`;
     campNews = first ? won : '';
     celebrate('Etappe geschafft', won, 900, MODES.camp.name, '★');
+    const newQuest = first && camp.i === 2 && QUEST_EXTRA.find(X => X.isle === camp.type);
+    if (newQuest) {
+      campNews += ` · neue Auftragsart: ${newQuest.name}`;
+      celebrate('Neue Auftragsart', newQuest.text, 2600, 'Freigeschaltet', '★');
+    }
     if (first && camp.type === 'wasser' && camp.i === 0) {
       campNews += ' · neue Landschaft: Fluss';
       celebrate('Neue Landschaft: Fluss', 'Ab der nächsten Insel im Beutel', 2600, 'Freigeschaltet', '≈');

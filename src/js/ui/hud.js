@@ -209,8 +209,8 @@ function hud() {
           d.className = 'quest' + (fresh.delete(qi) ? ' fresh' : '');
           t.textContent = '★ ' + qu.text;
           const pic =
-            qu.kind === 'score'
-              ? Object.assign(document.createElement('span'), { className: 'qBadge', textContent: qu.n })
+            qu.kind === 'score' || questBadge(qu)
+              ? Object.assign(document.createElement('span'), { className: 'qBadge', textContent: questBadge(qu) || qu.n })
               : thumb(qu.kind, qu.type)
                 ? Object.assign(document.createElement('img'), { className: 'qImg', src: thumb(qu.kind, qu.type), alt: '' })
                 : null;
@@ -228,7 +228,9 @@ function hud() {
                   ? 'Punkte im Zug'
                   : qu.kind === 'fill'
                     ? '4 Nachbarn'
-                    : 'Dorf, 3 Arten';
+                    : questBadge(qu)
+                      ? QUEST_EXTRA.find(X => X.kind === qu.kind).short
+                      : 'Dorf, 3 Arten';
           d.setAttribute('aria-label', 'Auftrag: ' + qu.text);
           col.append(t, sh);
           if (pic) d.append(pic);

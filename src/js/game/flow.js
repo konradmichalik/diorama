@@ -137,7 +137,27 @@ function placeTile(q, r) {
   const ns = neighbours(q, r),
     nb = ns.length,
     distinct = new Set(ns.map(n => n.type)).size,
-    size = groupSize(q, r);
+    size = groupSize(q, r),
+    changed = turned > 0 || (!laid.opt && !!RBY[laid.type + laid.v]);
+  // wie viele getrennte Gebiete der eigenen Art die neue Kachel verbindet: Nachbarn gleicher Art, die sich ohne sie nicht erreichen
+  let joined = 0;
+  const seenJoin = new Set([key(q, r)]);
+  for (const n of ns) {
+    if (n.type !== item.type || seenJoin.has(key(n.q, n.r))) continue;
+    joined++;
+    const stack = [n];
+    seenJoin.add(key(n.q, n.r));
+    while (stack.length) {
+      const c = stack.pop();
+      for (const m of neighbours(c.q, c.r)) {
+        const k = key(m.q, m.r);
+        if (m.type === item.type && !seenJoin.has(k)) {
+          seenJoin.add(k);
+          stack.push(m);
+        }
+      }
+    }
+  }
   const zen = mode === 'zen',
     C = cfg();
   if (!zen) {
@@ -165,7 +185,7 @@ function placeTile(q, r) {
     py += 0.45;
   }
   quests.forEach((qu, i) => {
-    const hit = questHit(qu, item.type, g, nb, distinct, size);
+    const hit = questHit(qu, item.type, g, nb, distinct, size, joined, changed);
     if (qu.kind === 'area' && item.type === qu.type) qu.p = Math.max(qu.p, size);
     if (qu.kind === 'count' && item.type === qu.type) qu.p++;
     if (!hit) return;

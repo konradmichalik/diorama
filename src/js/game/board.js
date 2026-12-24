@@ -62,7 +62,7 @@ function measure() {
   isle.c.set(x, -0.3, z);
   isle.ext = ext;
   const vf = (camera.fov * Math.PI) / 360;
-  isle.need = (ext / (Math.tan(vf) * Math.min(1, camera.aspect))) * 0.92;
+  isle.need = (ext / (Math.tan(vf) * Math.min(isle.room || 1, camera.aspect))) * 0.92; // room: Anteil der Bildhöhe, der der Insel gehört
   const s = ext + 1.5;
   Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s });
   sun.shadow.camera.updateProjectionMatrix();

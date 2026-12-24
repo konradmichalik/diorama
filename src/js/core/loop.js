@@ -68,6 +68,7 @@ function frame() {
   if (anims.length) anims = anims.filter(a => !a.done);
   stepMovers(T);
   stepMeet(T);
+  if (demo && nightK > 0.45 !== introDark) $('intro').classList.toggle('dark', (introDark = nightK > 0.45)); // Schrift auf dem Himmel: nachts hell
   stepFish();
   flush(MAIN);
 

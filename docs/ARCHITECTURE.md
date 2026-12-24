@@ -77,6 +77,9 @@ both go through it; seasons, the bag and the time of day read it from there.
 - **New landscape**: `TYPES` in `data/types-modes.js`, a cap colour, variants and
   builders as in `tiles/desert.js`, and its scoring in `game/scoring.js`.
 - **Texts of the introduction**: `TUT` in `ui/tutorial.js`.
+- **New quest kind**: the base kinds live in `genQuest`, `questHit` and `showQuest` in `game/quests.js`. Kinds that unlock
+  with the journey are entries in `QUEST_EXTRA` (island that unlocks it, text, badge); they stay out of the daily island so
+  everyone gets the same quests there. Measure stages with quest goals afterwards.
 - **New encounter**: an entry in `ENCOUNTERS` in `game/encounter.js`, keyed by landscape. The file also holds
   when the figure appears, how it is built and what a tap gives; `ui/input.js` asks `meetTap` before it places a tile.
 

@@ -4417,6 +4417,15 @@ function showQuest(qu) {
     prog = `Bisher ${Math.min(qu.p, qu.n)} von ${qu.n}.`;
   } else if (qu.kind === 'score')
     text = `Lege eine Kachel, die mit einem einzigen Zug mindestens ${qu.n} Punkte bringt. Die Zahl auf jedem freien Feld zeigt, wie viele Punkte die aktuelle Kachel dort gibt. Viele gleiche Nachbarn bringen am meisten.`;
+  else if (qu.kind === 'turn')
+    text =
+      'Lege eine Kachel so, dass sich etwas verwandelt: sie selbst oder eine Nachbarin. Welche Nachbarschaften das auslösen, steht in der Ablage unter der Kachel. Hier zeigt kein Stern das passende Feld, das findest du selbst.';
+  else if (qu.kind === 'join')
+    text =
+      'Lege eine Kachel zwischen zwei getrennte Gebiete derselben Landschaft, sodass sie zu einem zusammenwachsen. Zum Beispiel einen Wald in die Lücke zwischen zwei Wäldern.';
+  else if (qu.kind === 'four')
+    text =
+      'Lege eine Kachel auf ein Feld, das an mindestens 4 verschiedene Landschaften grenzt. Solche Felder entstehen, wenn du die Insel bunt mischst statt große Gebiete zu bauen.';
   else if (qu.kind === 'fill')
     text =
       'Lege eine Kachel auf ein freies Feld, das schon an mindestens 4 Kacheln grenzt. Solche Felder entstehen in Buchten und Lücken der Insel.';
@@ -4430,7 +4439,7 @@ function showQuest(qu) {
     'Belohnung: ' +
       (C.bonus ? '1 zusätzliche Kachel und 30 Punkte.' : '60 Punkte.') +
       ' Felder mit ★ erfüllen mit der aktuellen Kachel einen Auftrag. Danach kommt sofort ein neuer.',
-    qu.kind === 'score' ? '' : thumb(qu.kind, qu.type)
+    qu.kind === 'score' || questBadge(qu) ? '' : thumb(qu.kind, qu.type)
   );
 }
 function showInfo(title, text, prog, foot, img) {
@@ -4448,14 +4457,31 @@ function showInfo(title, text, prog, foot, img) {
   $('qiClose').focus();
   sfxUi('tick');
 }
+/* Weitere Auftragsarten kommen mit der Reise dazu: je eine, sobald eine Insel vollendet ist.
+   Auf der Insel des Tages bleiben sie aus, damit alle dieselben Aufträge bekommen. */
+const QUEST_EXTRA = [
+  { kind: 'turn', isle: 'wald', n: 1, text: 'Eine Verwandlung auslösen', badge: '✦', short: 'Verwandlung', name: 'Verwandlung' },
+  { kind: 'join', isle: 'feld', n: 2, text: 'Zwei Gebiete verbinden', badge: '2', short: '2 Gebiete', name: 'Gebiete verbinden' },
+  { kind: 'four', isle: 'berg', n: 4, text: 'Kachel neben 4 Landschaftsarten', badge: '4', short: '4 Arten', name: 'Bunte Ecke' }
+];
+function questOpen(X) {
+  return campDone(X.isle, 2);
+}
+const questBadge = qu => (QUEST_EXTRA.find(X => X.kind === qu.kind) || {}).badge || '';
 function genQuest() {
   for (let tries = 0; tries < 12; tries++) {
-    const r = next(questSt),
+    const extra = mode === 'daily' ? [] : QUEST_EXTRA.filter(questOpen),
+      share = 0.08 * extra.length,
+      r0 = next(questSt),
+      r = r0 < share ? -1 : (r0 - share) / (1 - share), // der Rest verteilt sich wie bisher
       pool = typesNow(),
       type = pool[Math.floor(next(questSt) * pool.length)],
       N = TYPES[type].name;
     let q;
-    if (r < 0.4) {
+    if (r < 0) {
+      const X = extra[Math.min(extra.length - 1, Math.floor(r0 / 0.08))];
+      q = { kind: X.kind, n: X.n, p: 0, text: X.text };
+    } else if (r < 0.4) {
       const cur = largest(type),
         n = Math.max(QMIN[type], cur + 1 + Math.floor(next(questSt) * 2));
       q = { kind: 'area', type, n, p: cur, text: `${N}-Gebiet mit ${n}` };
@@ -4471,7 +4497,11 @@ function genQuest() {
   }
   return { kind: 'fill', n: 4, p: 0, text: 'Kachel mit 4 Nachbarn legen' };
 }
-function questHit(qu, type, g, nb, distinct, size) {
+// groups: wie viele getrennte Gebiete der eigenen Art die Kachel berührt; changed: ob der Zug eine Verwandlung ausgelöst hat (vorab nicht bekannt)
+function questHit(qu, type, g, nb, distinct, size, groups, changed) {
+  if (qu.kind === 'turn') return !!changed;
+  if (qu.kind === 'join') return groups >= qu.n;
+  if (qu.kind === 'four') return distinct >= qu.n;
   if (qu.kind === 'area') return type === qu.type && size >= qu.n;
   if (qu.kind === 'count') return type === qu.type && qu.p + 1 >= qu.n;
   if (qu.kind === 'score') return g >= qu.n;
@@ -4541,7 +4571,22 @@ function openQuests() {
     }
   }
   rows.push(head('Alle Arten'));
-  for (const K of QUEST_KINDS) {
+  const kinds = QUEST_KINDS.concat(
+    QUEST_EXTRA.map(X => ({
+      kind: X.kind,
+      name: X.name,
+      eg: X.text,
+      locked: !questOpen(X),
+      isle: destOf(X.isle).name,
+      text:
+        X.kind === 'turn'
+          ? 'Eine Kachel so legen, dass sie selbst oder eine Nachbarin sich verwandelt.'
+          : X.kind === 'join'
+            ? 'Eine Kachel zwischen zwei getrennte Gebiete derselben Landschaft legen.'
+            : 'Eine Kachel dorthin legen, wo vier verschiedene Landschaften angrenzen.'
+    }))
+  );
+  for (const K of kinds) {
     const row = document.createElement('div'),
       hd = document.createElement('div'),
       t = document.createElement('b'),
@@ -4552,9 +4597,10 @@ function openQuests() {
     hd.className = 'mileHead';
     t.textContent = K.name;
     n.className = 'questCount';
-    n.textContent = done ? `${done}× erfüllt` : '';
+    n.textContent = K.locked ? 'noch verschlossen' : done ? `${done}× erfüllt` : '';
     hd.append(t, n);
-    sm.textContent = `${K.text} Zum Beispiel: „${K.eg}“.`;
+    sm.textContent = K.locked ? `Kommt dazu, sobald die ${K.isle} vollendet ist.` : K.isle ? K.text : `${K.text} Zum Beispiel: „${K.eg}“.`;
+    if (K.locked) t.textContent = 'Neue Auftragsart';
     row.append(hd, sm);
     rows.push(row);
   }
@@ -4722,7 +4768,7 @@ function measure() {
   isle.c.set(x, -0.3, z);
   isle.ext = ext;
   const vf = (camera.fov * Math.PI) / 360;
-  isle.need = (ext / (Math.tan(vf) * Math.min(1, camera.aspect))) * 0.92;
+  isle.need = (ext / (Math.tan(vf) * Math.min(isle.room || 1, camera.aspect))) * 0.92; // room: Anteil der Bildhöhe, der der Insel gehört
   const s = ext + 1.5;
   Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s });
   sun.shadow.camera.updateProjectionMatrix();
@@ -4924,7 +4970,7 @@ function refreshFrontier() {
       let size = 1;
       for (const id of ids) size += gsize[id];
       const distinct = new Set(ns.map(n => n.type)).size;
-      c.bonus = ns.length === 6 || quests.some(qu => questHit(qu, ty, c.g, ns.length, distinct, size));
+      c.bonus = ns.length === 6 || quests.some(qu => questHit(qu, ty, c.g, ns.length, distinct, size, ids.size));
     }
   }
   let bestG = 0;
@@ -5249,7 +5295,27 @@ function placeTile(q, r) {
   const ns = neighbours(q, r),
     nb = ns.length,
     distinct = new Set(ns.map(n => n.type)).size,
-    size = groupSize(q, r);
+    size = groupSize(q, r),
+    changed = turned > 0 || (!laid.opt && !!RBY[laid.type + laid.v]);
+  // wie viele getrennte Gebiete der eigenen Art die neue Kachel verbindet: Nachbarn gleicher Art, die sich ohne sie nicht erreichen
+  let joined = 0;
+  const seenJoin = new Set([key(q, r)]);
+  for (const n of ns) {
+    if (n.type !== item.type || seenJoin.has(key(n.q, n.r))) continue;
+    joined++;
+    const stack = [n];
+    seenJoin.add(key(n.q, n.r));
+    while (stack.length) {
+      const c = stack.pop();
+      for (const m of neighbours(c.q, c.r)) {
+        const k = key(m.q, m.r);
+        if (m.type === item.type && !seenJoin.has(k)) {
+          seenJoin.add(k);
+          stack.push(m);
+        }
+      }
+    }
+  }
   const zen = mode === 'zen',
     C = cfg();
   if (!zen) {
@@ -5277,7 +5343,7 @@ function placeTile(q, r) {
     py += 0.45;
   }
   quests.forEach((qu, i) => {
-    const hit = questHit(qu, item.type, g, nb, distinct, size);
+    const hit = questHit(qu, item.type, g, nb, distinct, size, joined, changed);
     if (qu.kind === 'area' && item.type === qu.type) qu.p = Math.max(qu.p, size);
     if (qu.kind === 'count' && item.type === qu.type) qu.p++;
     if (!hit) return;
@@ -7033,6 +7099,11 @@ on('placed', ({ q, r, before }) => {
           : `${destOf(camp.type).name} vollendet`;
     campNews = first ? won : '';
     celebrate('Etappe geschafft', won, 900, MODES.camp.name, '★');
+    const newQuest = first && camp.i === 2 && QUEST_EXTRA.find(X => X.isle === camp.type);
+    if (newQuest) {
+      campNews += ` · neue Auftragsart: ${newQuest.name}`;
+      celebrate('Neue Auftragsart', newQuest.text, 2600, 'Freigeschaltet', '★');
+    }
     if (first && camp.type === 'wasser' && camp.i === 0) {
       campNews += ' · neue Landschaft: Fluss';
       celebrate('Neue Landschaft: Fluss', 'Ab der nächsten Insel im Beutel', 2600, 'Freigeschaltet', '≈');
@@ -7587,8 +7658,8 @@ function hud() {
           d.className = 'quest' + (fresh.delete(qi) ? ' fresh' : '');
           t.textContent = '★ ' + qu.text;
           const pic =
-            qu.kind === 'score'
-              ? Object.assign(document.createElement('span'), { className: 'qBadge', textContent: qu.n })
+            qu.kind === 'score' || questBadge(qu)
+              ? Object.assign(document.createElement('span'), { className: 'qBadge', textContent: questBadge(qu) || qu.n })
               : thumb(qu.kind, qu.type)
                 ? Object.assign(document.createElement('img'), { className: 'qImg', src: thumb(qu.kind, qu.type), alt: '' })
                 : null;
@@ -7606,7 +7677,9 @@ function hud() {
                   ? 'Punkte im Zug'
                   : qu.kind === 'fill'
                     ? '4 Nachbarn'
-                    : 'Dorf, 3 Arten';
+                    : questBadge(qu)
+                      ? QUEST_EXTRA.find(X => X.kind === qu.kind).short
+                      : 'Dorf, 3 Arten';
           d.setAttribute('aria-label', 'Auftrag: ' + qu.text);
           col.append(t, sh);
           if (pic) d.append(pic);
@@ -7636,6 +7709,7 @@ function hud() {
   layoutView();
 }
 /* ---------- Intro: eine Insel baut sich von selbst auf, bis man startet ---------- */
+let introDark = false;
 function startIntro() {
   $('introJournal').textContent = 'Reisekarte';
   $('introNext').textContent = nextText();
@@ -8759,14 +8833,30 @@ function layoutView() {
     tr = document.querySelector('.tray'),
     th = +tr.offsetHeight || 150;
   if (!(w > 0 && h > 0)) return;
+  if (!demo && isle.room !== 1) {
+    isle.room = 1;
+    if (tiles.length) measure();
+  }
   if (photo) {
     camera.clearViewOffset();
     return;
   } // im Fotomodus sitzt die Insel in der Bildmitte
   const flat = w > h && h <= 520,
     r = tr.getBoundingClientRect ? tr.getBoundingClientRect() : null;
-  if (demo) camera.setViewOffset(w, h, w >= 900 || flat ? -Math.round(w * (flat ? 0.24 : 0.2)) : 0, 0, w, h);
-  else if (flat && r && r.left > w * 0.4)
+  if (demo) {
+    /* Intro: Schriftzug oben, Knöpfe unten, die Insel schwebt frei dazwischen; im flachen Querformat steht beides links */
+    const top = document.querySelector('.introTop'),
+      acts = document.querySelector('.introActs'),
+      a = top && top.offsetHeight ? top.getBoundingClientRect().bottom : h * 0.2,
+      b = acts && acts.offsetHeight ? acts.getBoundingClientRect().top : h * 0.7;
+    const room = flat ? 1 : Math.max(0.3, Math.min(1, (b - a) / h));
+    if (flat) camera.setViewOffset(w, h, -Math.round(w * 0.22), 0, w, h);
+    else camera.setViewOffset(w, h, 0, Math.round(h / 2 - (a + b) / 2), w, h);
+    if (room !== isle.room) {
+      isle.room = room; // die Insel rückt so weit weg, dass sie zwischen Schriftzug und Knöpfe passt
+      if (tiles.length) measure();
+    }
+  } else if (flat && r && r.left > w * 0.4)
     camera.setViewOffset(w, h, Math.round((w - r.left - 200) / 2), -8, w, h); // Querformat: die Ablage steht rechts, die Insel rückt nach links
   else {
     /* Hochformat: Aufträge stehen über der Insel, die Ablage darunter; die Insel sitzt in der Mitte der freien Fläche dazwischen */
@@ -8864,6 +8954,7 @@ function frame() {
   if (anims.length) anims = anims.filter(a => !a.done);
   stepMovers(T);
   stepMeet(T);
+  if (demo && nightK > 0.45 !== introDark) $('intro').classList.toggle('dark', (introDark = nightK > 0.45)); // Schrift auf dem Himmel: nachts hell
   stepFish();
   flush(MAIN);
 
@@ -9370,7 +9461,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '1a05cbeb';
+const VERSION = 'dc700719';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })),
   queue,

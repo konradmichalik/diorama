@@ -214,3 +214,129 @@
   font: 600 calc(12px * var(--ts))/1.2 var(--font-body);
   color: #e9c46a;
 }
+/* ---------- Intro offen: Schriftzug und Knöpfe stehen direkt auf dem Himmel, die Insel schwebt frei dazwischen ---------- */
+.intro {
+  background: none;
+  padding: 0;
+  align-items: stretch;
+  justify-content: center;
+}
+.introCard {
+  --ink: #14323b;
+  --line: rgba(20, 50, 59, 0.18);
+  width: min(430px, 100%);
+  height: 100%;
+  max-height: none;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  padding: calc(max(12px, env(safe-area-inset-top) * 1.45) + 30px) 24px calc(env(safe-area-inset-bottom) + 20px);
+  overflow: visible;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: #14323b;
+}
+.introCard .ldIsle {
+  display: none;
+}
+.introTop,
+.introActs {
+  width: 100%;
+}
+.introKicker {
+  color: #2f5661;
+}
+.introCard .wordmark {
+  font-size: calc(58px * var(--ts));
+  color: #14323b;
+  text-shadow: 0 2px 22px rgba(255, 255, 255, 0.6);
+}
+.introCard .lead {
+  margin-top: 0;
+  max-width: 26ch;
+  font-size: calc(16px * var(--ts));
+  color: #14323b;
+  text-shadow: 0 1px 14px rgba(255, 255, 255, 0.85);
+}
+.intro .row {
+  margin-top: 14px;
+}
+.intro .btn.go {
+  box-shadow: 0 5px 0 #c9a13f;
+}
+.introNext {
+  color: #2f5661;
+  text-shadow: 0 1px 10px rgba(255, 255, 255, 0.8);
+}
+.intro .row.second .btn {
+  background: rgba(251, 248, 238, 0.74);
+  color: #14323b;
+  border-color: rgba(20, 50, 59, 0.3);
+}
+.intro .row.second .btn:hover {
+  background: rgba(251, 248, 238, 0.92);
+}
+.introDaily {
+  color: #6b4d0c;
+  font-weight: 600;
+}
+.introLinks {
+  border-top: 0;
+  padding-top: 4px;
+}
+.introLinks .textlink {
+  color: #14323b;
+  font-weight: 600;
+}
+.introLinks .textlink:hover {
+  color: #14323b;
+}
+/* Nacht: dieselbe Anordnung mit heller Schrift */
+.intro.dark .introCard,
+.intro.dark .introCard .wordmark,
+.intro.dark .introCard .lead,
+.intro.dark .introLinks .textlink {
+  color: #f3efe2;
+  text-shadow: 0 2px 18px rgba(8, 24, 30, 0.7);
+}
+.intro.dark .introKicker,
+.intro.dark .introNext {
+  color: #c9d8d6;
+  text-shadow: 0 1px 10px rgba(8, 24, 30, 0.7);
+}
+.intro.dark .row.second .btn {
+  background: rgba(16, 40, 48, 0.55);
+  color: #f3efe2;
+  border-color: rgba(243, 239, 226, 0.4);
+}
+.intro.dark .introDaily {
+  color: #e9c46a;
+}
+/* flaches Querformat: Schriftzug und Knöpfe als schmale Spalte links, die Insel rechts */
+@media (orientation: landscape) and (max-height: 520px) {
+  .intro {
+    justify-content: flex-start;
+  }
+  .introCard {
+    width: 340px;
+    margin: 0 0 0 max(20px, env(safe-area-inset-left));
+    padding-top: calc(env(safe-area-inset-top) + 16px);
+    padding-bottom: calc(env(safe-area-inset-bottom) + 10px);
+  }
+  .introCard .wordmark {
+    font-size: calc(44px * var(--ts));
+  }
+  .intro .row {
+    margin-top: 8px;
+  }
+  .introCard .lead {
+    font-size: calc(14px * var(--ts));
+  }
+}

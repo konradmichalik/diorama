@@ -1,4 +1,5 @@
 /* ---------- Intro: eine Insel baut sich von selbst auf, bis man startet ---------- */
+let introDark = false;
 function startIntro() {
   $('introJournal').textContent = 'Reisekarte';
   $('introNext').textContent = nextText();

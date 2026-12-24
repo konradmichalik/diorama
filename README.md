@@ -20,6 +20,7 @@ no assets to load. The in-game text is German.
 - **Quests**: several are active at once; a fulfilled quest scores and refills the tile stack.
 - **Free play**: a free island, a zen mode without score, a daily island with the same tiles for everyone and a different rule each day, and a stormy island where exposed tiles are blown away.
 - **Unlockable landscapes**: the desert and a river that visibly joins neighbouring rivers and water.
+- **Quests**: three run at a time; five kinds from the start, three more unlock as islands of the journey are completed.
 - **Encounters**: once per island a small figure appears on a matching tile; tapping it gives a small bonus and fills a collection of eight characters.
 - **Milestones**: eleven long-term goals with three tiers, counted across all islands.
 - **Offline and backup**: three.js and the fonts ship with the game; progress can be saved to a file and restored.
