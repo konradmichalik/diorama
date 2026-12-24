@@ -2128,9 +2128,18 @@ function openJournal() {
   const marks = [label('home' + (arrived() ? '' : ' next'), m.home[0], m.home[1], arrived() ? 'Ankunft ✓' : 'Ankunft', '#E9C46A', () => confirmGo(() => startTut()))];
   const nx = nextStage();
   for (const [t, x, y] of m.isles || []) { const d = destOf(t), open = reached(t), dots = [0, 1, 2].map(k => campDone(t, k) ? '●' : '○').join('');
-    marks.push(label((open ? '' : 'shut') + (nx && nx.type === t && arrived() ? ' next' : ''), x, y, open ? `${d.name} ${dots}` : (t === 'wueste' ? '? ? ?' : d.name), TYPES[t].dot, () => openIsle(t))); }
+    marks.push(label((open ? '' : 'shut') + (nx && nx.type === t && arrived() ? ' next' : ''), x, y, open ? `${d.name} ${dots}` : (t === 'wueste' ? '? ? ?' : d.name), TYPES[t].dot, () => openIsle(t))); if (open) marks[marks.length - 1].dataset.short = `${d.name.replace('insel', '')} ${dots}`; }
   $('jrSpots').replaceChildren(...marks);
   $('jrClose').focus();
+  // Schilder, die sich überdecken, rücken eine Zeile nach oben
+  const declutter = () => { const els = [...$('jrSpots').children].sort((p, q) => parseFloat(p.style.left) - parseFloat(q.style.left)), box = $('jrPan').getBoundingClientRect();
+    const hits = (el, i) => { const r = el.getBoundingClientRect(); return r.top < box.top + 2 || els.slice(0, i).some(o => { const p = o.getBoundingClientRect(); return p.right > r.left - 3 && p.left < r.right + 3 && p.bottom > r.top - 2 && p.top < r.bottom + 2; }); };
+    const lay = () => { els.forEach(el => { el.style.marginTop = ''; }); let bad = 0;
+      els.forEach((el, i) => { const h = el.getBoundingClientRect().height + 4; if (!h || !hits(el, i)) return;
+        for (const m of [-h, h, -2 * h, 2 * h]) { el.style.marginTop = m + 'px'; if (!hits(el, i)) return; } el.style.marginTop = ''; bad++; }); return bad; };
+    els.forEach(el => { if (el.dataset.full) el.textContent = el.dataset.full; });
+    if (lay() || els.some(el => el.style.marginTop)) { els.forEach(el => { if (el.dataset.short) { el.dataset.full = el.dataset.full || el.textContent; el.textContent = el.dataset.short; } }); lay(); } };
+  requestAnimationFrame(declutter); setTimeout(declutter, 300);
   const pan = $('jrPan'), cur = [...$('jrSpots').children].find(el => el.classList.contains('next')) || $('jrSpots').lastElementChild;
   setTimeout(() => { if (cur && pan.scrollTo) pan.scrollTo({ left: cur.offsetLeft - pan.clientWidth / 2, behavior: 'auto' }); }, 40);
 }
@@ -2243,13 +2252,13 @@ const DEST = [
   { type: 'berg', name: 'Berginsel' }, { type: 'wasser', name: 'Seeninsel' }, { type: 'wueste', name: 'Wüsteninsel' }
 ];
 const STAGES = {
-  wald: [{ season: 'spring', goal: ['area', 'wald', 7] }, { season: 'autumn', goal: ['score', '', 420] }, { night: true, goal: ['turns', '', 4] }],
-  wiese: [{ season: 'summer', goal: ['count', 'wiese', 11] }, { season: 'winter', goal: ['score', '', 400] }, { season: 'spring', goal: ['turns', '', 4] }],
+  wald: [{ season: 'spring', goal: ['area', 'wald', 7] }, { season: 'autumn', goal: ['score', '', 420] }, { night: true, goal: ['turns', '', 3] }],
+  wiese: [{ season: 'summer', goal: ['count', 'wiese', 11] }, { season: 'winter', goal: ['score', '', 400] }, { season: 'spring', goal: ['turns', '', 3] }],
   feld: [{ season: 'summer', goal: ['area', 'feld', 7] }, { season: 'spring', goal: ['score', '', 420] }, { season: 'autumn', goal: ['turns', '', 4] }],
-  dorf: [{ season: 'spring', goal: ['count', 'dorf', 10] }, { season: 'summer', goal: ['score', '', 420] }, { night: true, goal: ['turns', '', 3] }],
+  dorf: [{ season: 'spring', goal: ['count', 'dorf', 10] }, { season: 'summer', goal: ['score', '', 420] }, { night: true, goal: ['turns', '', 2] }],
   berg: [{ season: 'winter', goal: ['area', 'berg', 5] }, { season: 'summer', goal: ['score', '', 420] }, { night: true, goal: ['turns', '', 4] }],
-  wasser: [{ season: 'summer', goal: ['area', 'wasser', 7] }, { season: 'autumn', goal: ['score', '', 450] }, { season: 'winter', goal: ['turns', '', 4] }],
-  wueste: [{ season: 'summer', goal: ['area', 'wueste', 5] }, { season: 'spring', goal: ['score', '', 420] }, { night: true, goal: ['turns', '', 3] }]
+  wasser: [{ season: 'summer', goal: ['area', 'wasser', 7] }, { season: 'autumn', goal: ['score', '', 450] }, { season: 'winter', goal: ['turns', '', 3] }],
+  wueste: [{ season: 'summer', goal: ['area', 'wueste', 5] }, { season: 'spring', goal: ['score', '', 420] }, { night: true, goal: ['turns', '', 2] }]
 };
 MODES.camp = { name: 'Reise', info: '', deck: 20, quests: 3, bonus: true, hidden: true, hint: 'Eine Etappe der Reise: Die Kacheln dieses Reiseziels kommen häufiger. Erreichst du das Ziel oben links, ist die Etappe geschafft, auch wenn die Insel noch nicht fertig ist.' };
 let camp = null, campTurns = 0, campHit = false, campArmed = 0;
@@ -3090,7 +3099,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = 'c418de4d';
+const VERSION = '510a6fef';
 const snap = () => ({ tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })), queue, remaining, score, placed, over, mode, quests, questsDone, ts: tileSt.s, qs: questSt.s, zenType, zenDay, bag, lastTypes, runBase, shared, camp, campTurns, campHit });
 let newBuild = '';
 function checkUpdate(manual) {
