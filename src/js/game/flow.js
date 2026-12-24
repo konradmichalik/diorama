@@ -45,6 +45,7 @@ function newGame(m, fixedBase) {
   questSt.s = Math.imul(base ^ 0x9e3779b9, 40503) | 0;
   remaining = cfg().deck;
   score = 0;
+  pts = { tile: 0, find: 0, quest: 0, gap: 0, meet: 0, storm: 0, best: 0 };
   placed = 0;
   over = false;
   hover = null;
@@ -95,6 +96,7 @@ function placeTile(q, r) {
     r,
     item,
     score,
+    pts: { ...pts },
     remaining,
     placed,
     quests: JSON.parse(JSON.stringify(quests)),
@@ -127,7 +129,10 @@ function placeTile(q, r) {
     const [nx, nz] = pos(n.q, n.r),
       R = RBY[n.type + nv];
     const bonus = R && R.special ? 25 : R && R.rare ? 15 : 5;
-    if (mode !== 'zen') score += bonus;
+    if (mode !== 'zen') {
+      score += bonus;
+      pts.find += bonus;
+    }
     if (R) {
       popup(nx, 0.75, nz, mode === 'zen' ? R.name : R.name + ' +' + bonus, true, 600 + turned * 160);
       discover(R.id, 1700 + turned * 900);
@@ -162,6 +167,7 @@ function placeTile(q, r) {
     C = cfg();
   if (!zen) {
     score += g;
+    pts.tile += g;
     remaining--;
   }
   placed++;
@@ -175,10 +181,12 @@ function placeTile(q, r) {
     if (C.bonus) {
       remaining += 1;
       score += 10;
+      pts.gap += 10;
       popup(x, py, z, 'Lücke gefüllt · +1 Kachel', true, 700);
       extra += ' Lücke gefüllt, 1 Bonuskachel.';
     } else {
       score += 30;
+      pts.gap += 30;
       popup(x, py, z, 'Lücke gefüllt · +30', true, 700);
       extra += ' Lücke gefüllt, 30 Punkte.';
     }
@@ -199,11 +207,13 @@ function placeTile(q, r) {
     if (C.bonus) {
       remaining += 1;
       score += 30;
+      pts.quest += 30;
       popup(x, py, z, '★ +1 Kachel', true, 700 + i * 250);
       celebrate(qu.text, '+1 Kachel · +30 Punkte', 500 + i * 900);
       extra += ` Auftrag erfüllt: ${qu.text}, 1 Bonuskachel.`;
     } else {
       score += 60;
+      pts.quest += 60;
       popup(x, py, z, '★ +60', true, 700 + i * 250);
       celebrate(qu.text, '+60 Punkte', 500 + i * 900);
       extra += ` Auftrag erfüllt: ${qu.text}, 60 Punkte.`;
@@ -269,6 +279,7 @@ function undo() {
     map.delete(key(m.q, m.r));
   }
   score = m.score;
+  if (m.pts) pts = m.pts;
   remaining = m.remaining;
   placed = m.placed;
   over = false;

@@ -4023,19 +4023,42 @@ const thumb = plainly(function thumb(kind, type) {
           ]
         : kind === 'count'
           ? [[0, 0, type]]
-          : kind === 'mix'
+          : kind === 'join'
             ? [
-                [0, 0, 'dorf'],
-                [1, -1, 'wald'],
-                [-1, 0, 'wasser'],
-                [0, 1, 'feld']
+                [-1, 0, 'feld'],
+                [0, 0, 'feld'],
+                [1, 0, 'feld'],
+                [1, -1, 'feld']
               ]
-            : [
-                [1, -1, 'wiese'],
-                [1, 0, 'wald'],
-                [0, 1, 'feld'],
-                [-1, 1, 'wasser']
-              ];
+            : kind === 'four'
+              ? [
+                  [0, 0, 'wiese'],
+                  [1, -1, 'wald'],
+                  [-1, 0, 'wasser'],
+                  [0, 1, 'feld'],
+                  [1, 0, 'berg']
+                ]
+              : kind === 'big'
+                ? [
+                    [0, 0, 'wald'],
+                    [1, -1, 'wald'],
+                    [-1, 0, 'wald'],
+                    [0, 1, 'wald'],
+                    [1, 0, 'wald']
+                  ]
+                : kind === 'mix'
+                  ? [
+                      [0, 0, 'dorf'],
+                      [1, -1, 'wald'],
+                      [-1, 0, 'wasser'],
+                      [0, 1, 'feld']
+                    ]
+                  : [
+                      [1, -1, 'wiese'],
+                      [1, 0, 'wald'],
+                      [0, 1, 'feld'],
+                      [-1, 1, 'wasser']
+                    ];
   try {
     clearWorld(thumbWorld);
     let cx = 0,
@@ -4215,6 +4238,7 @@ let tiles = [],
   frontier = new Map();
 let remaining = 26,
   score = 0,
+  pts = { tile: 0, find: 0, quest: 0, gap: 0, meet: 0, storm: 0, best: 0 }, // woher die Punkte dieser Insel kommen
   placed = 0,
   over = false,
   hover = null,
@@ -4514,25 +4538,35 @@ const QUEST_KINDS = [
     kind: 'area',
     name: 'Gebiet',
     eg: 'Wald-Gebiet mit 5',
+    short: 'Gleiche Kacheln zu einem Gebiet verbinden.',
     text: 'Gleiche Kacheln so legen, dass sie sich berühren und zusammen die geforderte Größe erreichen.'
   },
   {
     kind: 'count',
     name: 'Anzahl',
     eg: '3× Feld legen',
+    short: 'Eine Landschaft mehrmals legen, egal wohin.',
     text: 'Eine Landschaft mehrmals legen, egal wohin. Gezählt wird ab dem Erscheinen des Auftrags.'
   },
-  { kind: 'score', name: 'Großer Zug', eg: 'Ein Zug mit 30 Punkten', text: 'Mit einer einzigen Kachel die geforderte Punktzahl holen.' },
+  {
+    kind: 'score',
+    name: 'Großer Zug',
+    eg: 'Ein Zug mit 30 Punkten',
+    short: 'Mit einer einzigen Kachel viele Punkte holen.',
+    text: 'Mit einer einzigen Kachel die geforderte Punktzahl holen.'
+  },
   {
     kind: 'fill',
     name: 'Lücke füllen',
     eg: 'Kachel mit 4 Nachbarn legen',
+    short: 'Eine Bucht mit vier Nachbarn schließen.',
     text: 'Eine Kachel in eine Bucht legen, die schon an vier Kacheln grenzt.'
   },
   {
     kind: 'mix',
     name: 'Dorf mit Aussicht',
     eg: 'Dorf neben 3 Landschaftsarten',
+    short: 'Ein Dorf zwischen drei Landschaften setzen.',
     text: 'Ein Dorf dorthin legen, wo drei verschiedene Landschaften angrenzen.'
   }
 ];
@@ -4542,27 +4576,49 @@ function openQuests() {
     live = !demo && !over && C.quests ? quests.filter(Boolean) : [],
     total = stats.quests || 0,
     rows = [],
-    head = text => {
-      const h = document.createElement('p');
-      h.className = 'questHead';
-      h.textContent = text;
-      return h;
-    };
-  $('questsLead').textContent =
-    `Ein erfüllter Auftrag bringt ${C.bonus ? 'eine zusätzliche Kachel und 30 Punkte' : '60 Punkte'}, danach kommt sofort ein neuer. ` +
-    `Bisher ${total} ${total === 1 ? 'Auftrag' : 'Aufträge'} erfüllt.`;
+    el = (tag, cls, text) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    },
+    /* Jede Art zeigt ihre Miniatur; wo es keine gibt, steht ein Sechseck mit Zeichen */
+    art = (kind, type, badge) => {
+      const box = el('span', 'questArt'),
+        src = kind === 'turn' ? findImg('wald', 1) || thumb('count', 'wald') : thumb(kind === 'score' ? 'big' : kind, type);
+      if (src) box.append(Object.assign(document.createElement('img'), { src, alt: '' }));
+      if (badge) box.append(el('i', 'questMark', badge));
+      return box;
+    },
+    egType = { area: 'wald', count: 'feld' };
+  $('questsLead').replaceChildren(
+    ...[
+      [String(total), total === 1 ? 'Auftrag erfüllt' : 'Aufträge erfüllt'],
+      [C.bonus ? '+1' : '+60', C.bonus ? 'Kachel und 30 Punkte' : 'Punkte je Auftrag'],
+      [String(QUEST_KINDS.length + QUEST_EXTRA.filter(questOpen).length), `von ${QUEST_KINDS.length + QUEST_EXTRA.length} Arten offen`]
+    ].map(([n, t]) => {
+      const box = el('div', 'questStat');
+      box.append(el('b', '', n), el('small', '', t));
+      return box;
+    })
+  );
   if (live.length) {
-    rows.push(head('Auf dieser Insel'));
+    rows.push(el('p', 'questHead', 'Auf dieser Insel'));
     for (const qu of live) {
-      const b = document.createElement('button'),
-        t = document.createElement('b'),
-        sm = document.createElement('small'),
+      const b = el('button', 'questCard live'),
+        body = el('span', 'questBody'),
         cur = qu.kind === 'area' ? largest(qu.type) : qu.kind === 'count' ? Math.min(qu.p, qu.n) : null;
       b.type = 'button';
-      b.className = 'mile questRow';
-      t.textContent = qu.text;
-      sm.textContent = cur === null ? 'Antippen für die Erklärung' : `Stand: ${cur} von ${qu.n} · antippen für die Erklärung`;
-      b.append(t, sm);
+      body.append(el('b', '', qu.text));
+      if (cur !== null) {
+        const bar = el('span', 'questBar'),
+          fill = el('i');
+        fill.style.width = Math.min(100, (cur / qu.n) * 100) + '%';
+        bar.append(fill);
+        body.append(bar, el('small', '', `${cur} von ${qu.n}`));
+      } else body.append(el('small', '', 'Mit einem einzigen Zug zu schaffen'));
+      b.append(art(qu.kind, qu.type, qu.kind === 'score' ? qu.n : questBadge(qu)), body, el('span', 'questGo', '›'));
+      b.setAttribute('aria-label', qu.text + ', Erklärung öffnen');
       b.addEventListener('click', () => {
         $('questsBox').hidden = true;
         showQuest(qu);
@@ -4570,40 +4626,35 @@ function openQuests() {
       rows.push(b);
     }
   }
-  rows.push(head('Alle Arten'));
+  rows.push(el('p', 'questHead', 'Alle Arten'));
   const kinds = QUEST_KINDS.concat(
     QUEST_EXTRA.map(X => ({
       kind: X.kind,
       name: X.name,
-      eg: X.text,
+      badge: X.badge,
       locked: !questOpen(X),
       isle: destOf(X.isle).name,
       text:
         X.kind === 'turn'
-          ? 'Eine Kachel so legen, dass sie selbst oder eine Nachbarin sich verwandelt.'
+          ? 'Eine Kachel so legen, dass sich etwas verwandelt.'
           : X.kind === 'join'
-            ? 'Eine Kachel zwischen zwei getrennte Gebiete derselben Landschaft legen.'
-            : 'Eine Kachel dorthin legen, wo vier verschiedene Landschaften angrenzen.'
+            ? 'Zwei getrennte Gebiete derselben Landschaft zusammenführen.'
+            : 'Eine Kachel dorthin legen, wo vier Landschaften angrenzen.'
     }))
   );
+  const grid = el('div', 'questGrid');
   for (const K of kinds) {
-    const row = document.createElement('div'),
-      hd = document.createElement('div'),
-      t = document.createElement('b'),
-      n = document.createElement('span'),
-      sm = document.createElement('small'),
+    const card = el('div', 'questTile' + (K.locked ? ' locked' : '')),
       done = (stats.qk && stats.qk[K.kind]) || 0;
-    row.className = 'mile';
-    hd.className = 'mileHead';
-    t.textContent = K.name;
-    n.className = 'questCount';
-    n.textContent = K.locked ? 'noch verschlossen' : done ? `${done}× erfüllt` : '';
-    hd.append(t, n);
-    sm.textContent = K.locked ? `Kommt dazu, sobald die ${K.isle} vollendet ist.` : K.isle ? K.text : `${K.text} Zum Beispiel: „${K.eg}“.`;
-    if (K.locked) t.textContent = 'Neue Auftragsart';
-    row.append(hd, sm);
-    rows.push(row);
+    card.append(
+      K.locked ? el('span', 'questArt shut', '?') : art(K.kind, egType[K.kind], K.kind === 'score' ? '★' : K.badge),
+      el('b', '', K.locked ? 'Noch verborgen' : K.name),
+      el('small', '', K.locked ? `Wartet hinter der ${K.isle}.` : K.short || K.text)
+    );
+    if (done && !K.locked) card.append(el('span', 'questCount', done + '×'));
+    grid.append(card);
   }
+  rows.push(grid);
   $('questsList').replaceChildren(...rows);
   $('questsBox').hidden = false;
   $('questsClose').focus({ preventScroll: true });
@@ -5203,6 +5254,7 @@ function newGame(m, fixedBase) {
   questSt.s = Math.imul(base ^ 0x9e3779b9, 40503) | 0;
   remaining = cfg().deck;
   score = 0;
+  pts = { tile: 0, find: 0, quest: 0, gap: 0, meet: 0, storm: 0, best: 0 };
   placed = 0;
   over = false;
   hover = null;
@@ -5253,6 +5305,7 @@ function placeTile(q, r) {
     r,
     item,
     score,
+    pts: { ...pts },
     remaining,
     placed,
     quests: JSON.parse(JSON.stringify(quests)),
@@ -5285,7 +5338,10 @@ function placeTile(q, r) {
     const [nx, nz] = pos(n.q, n.r),
       R = RBY[n.type + nv];
     const bonus = R && R.special ? 25 : R && R.rare ? 15 : 5;
-    if (mode !== 'zen') score += bonus;
+    if (mode !== 'zen') {
+      score += bonus;
+      pts.find += bonus;
+    }
     if (R) {
       popup(nx, 0.75, nz, mode === 'zen' ? R.name : R.name + ' +' + bonus, true, 600 + turned * 160);
       discover(R.id, 1700 + turned * 900);
@@ -5320,6 +5376,7 @@ function placeTile(q, r) {
     C = cfg();
   if (!zen) {
     score += g;
+    pts.tile += g;
     remaining--;
   }
   placed++;
@@ -5333,10 +5390,12 @@ function placeTile(q, r) {
     if (C.bonus) {
       remaining += 1;
       score += 10;
+      pts.gap += 10;
       popup(x, py, z, 'Lücke gefüllt · +1 Kachel', true, 700);
       extra += ' Lücke gefüllt, 1 Bonuskachel.';
     } else {
       score += 30;
+      pts.gap += 30;
       popup(x, py, z, 'Lücke gefüllt · +30', true, 700);
       extra += ' Lücke gefüllt, 30 Punkte.';
     }
@@ -5357,11 +5416,13 @@ function placeTile(q, r) {
     if (C.bonus) {
       remaining += 1;
       score += 30;
+      pts.quest += 30;
       popup(x, py, z, '★ +1 Kachel', true, 700 + i * 250);
       celebrate(qu.text, '+1 Kachel · +30 Punkte', 500 + i * 900);
       extra += ` Auftrag erfüllt: ${qu.text}, 1 Bonuskachel.`;
     } else {
       score += 60;
+      pts.quest += 60;
       popup(x, py, z, '★ +60', true, 700 + i * 250);
       celebrate(qu.text, '+60 Punkte', 500 + i * 900);
       extra += ` Auftrag erfüllt: ${qu.text}, 60 Punkte.`;
@@ -5427,6 +5488,7 @@ function undo() {
     map.delete(key(m.q, m.r));
   }
   score = m.score;
+  if (m.pts) pts = m.pts;
   remaining = m.remaining;
   placed = m.placed;
   over = false;
@@ -5542,6 +5604,7 @@ function storm() {
   if (settings.sound && audio()) noise(ac.currentTime + 0.05, 1.1, 0.22, sfxBus, 'bandpass', 420, 180, 0.8);
   if (!t) {
     score += STORM_SAFE;
+    pts.storm += STORM_SAFE;
     hud();
     celebrate('Der Sturm zieht vorbei', `Alles liegt geschützt · +${STORM_SAFE} Punkte`, 300, 'Stürmische Insel', '≋');
     $('say').textContent = `Der Sturm zieht vorbei, nichts geht verloren. ${STORM_SAFE} Punkte dazu.`;
@@ -5552,6 +5615,7 @@ function storm() {
   settle();
   tiles.splice(tiles.indexOf(t), 1);
   map.delete(key(t.q, t.r));
+  pts.storm -= Math.min(score, STORM_COST);
   score = Math.max(0, score - STORM_COST);
   lastMove = null; // über einen Sturm hinweg lässt sich kein Zug zurücknehmen
   rebuildAll();
@@ -5733,6 +5797,7 @@ function meetGreet() {
   f.gone = performance.now();
   if (bonus) {
     score += bonus;
+    pts.meet += bonus;
     popup(f.x, f.y + 0.4, f.z, '+' + bonus, true, 0);
   }
   sfxUi('swap');
@@ -6031,7 +6096,7 @@ $('acts').addEventListener('click', e => {
   else openJournal();
 });
 /* Die Reisekarte: die Inselkette als schwebender Pfad aus echten Kacheln, in 3D gerendert. Sichtbar sind nur erreichte Inseln und die nächste als nacktes Land; alles dahinter liegt noch im Dunst. */
-let tripMap = { key: '', url: '', isles: [], home: [0, 0] },
+let tripMap = { key: '', url: '', isles: [], home: [0, 0], cut: 1 },
   jrArmed = 0;
 /* Die Karte lebt: solange sie offen ist, wird die Inselkette aus einer eigenen Welt laufend neu gezeichnet (Wind, Wasser, Tiere, Mühlen).
    Das Standbild bleibt als erstes Bild und als Rückfall für „Bewegung reduzieren“ und die kleinste Grafikstufe. */
@@ -6067,7 +6132,7 @@ function goNext() {
   $('journal').hidden = true;
   if (!arrived()) return startTut();
   const n = nextStage();
-  if (n) startStage(n.type, n.i);
+  if (n) voyage(n.type, n.i);
   else if (demo) endIntro('free');
   else {
     $('journal').hidden = true;
@@ -6184,7 +6249,9 @@ const renderJourney = plainly(function renderJourney() {
       key: id,
       url: typeof url === 'string' && url.length > 500 ? url : '',
       isles: isles.map(([t, x, z, y]) => [t].concat(proj(x, y + 1.7, z - 1.2))),
-      home: proj(home[0], home[2] + 1.5, home[1])
+      home: proj(home[0], home[2] + 1.5, home[1]),
+      // die Leiste endet hinter der letzten Insel: rechts davon wäre nur leerer Himmel
+      cut: Math.min(1, Math.max(0.3, proj(Math.max(...xs) + 4.2 - mx, 0, 0)[0] / 100))
     };
   } catch (e) {
     tripLive.key = '';
@@ -6213,8 +6280,8 @@ const tripDraw = plainly(function tripDraw(t) {
     cv = $('jrLive'),
     vw = pan.clientWidth,
     vh = inner.clientHeight,
-    total = inner.clientWidth,
-    sl = Math.max(0, Math.min(total - vw, pan.scrollLeft)),
+    total = Math.round(inner.clientWidth / (tripMap.cut || 1)), // volle Breite der Karte, auch wenn die Leiste früher endet
+    sl = Math.max(0, Math.min(inner.clientWidth - vw, pan.scrollLeft)),
     dpr = Math.min(small ? 1.5 : 2, window.devicePixelRatio || 1),
     cw = Math.round(vw * dpr),
     ch = Math.round(vh * dpr);
@@ -6322,6 +6389,7 @@ function openJournal() {
   $('jrGo').textContent = nextStage() || !arrived() ? 'Weiterreisen' : 'Freie Insel';
   const m = renderJourney();
   $('jrPanImg').hidden = !m.url;
+  $('jrPan').firstElementChild.style.setProperty('--cut', m.cut || 1);
   if (m.url) $('jrPanImg').src = m.url;
   tripStart();
   const label = (cls, x, y, text, dot, onTap) => {
@@ -6459,7 +6527,7 @@ function openIsle(type) {
       txt.textContent = open ? goalText(st.goal) : '…';
       foot.textContent = done ? '✓ geschafft' : free ? 'Spielen' : !open ? 'verschlossen' : `nach Etappe ${k}`;
       b.append(top, txt, foot);
-      b.addEventListener('click', () => confirmGo(() => startStage(type, k)));
+      b.addEventListener('click', () => confirmGo(() => voyage(type, k)));
       return b;
     })
   );
@@ -7115,6 +7183,50 @@ on('newGame', () => {
   campMove = 0;
   campNews = '';
 });
+
+/* ---------- Überfahrt: ein kurzer Moment zwischen Karte und Insel, der auf das nächste Ziel einstimmt. Dahinter baut sich die Insel schon auf. ---------- */
+let voyageT = 0;
+function voyage(type, i) {
+  const box = $('voyage'),
+    st = STAGES[type][i],
+    sky = stageSky(st),
+    S = st.night ? null : SEASONS.find(x => x.key === st.season),
+    first = i === 0 && !campDone(type, 0),
+    src = thumb('area', type);
+  clearTimeout(voyageT);
+  box.className = 'voyage ' + (st.night ? 'night' : st.season);
+  $('voyageKicker').textContent = first ? 'Neues Reiseziel' : 'Die Reise geht weiter';
+  $('voyageTitle').textContent = destOf(type).name;
+  $('voyagePips').textContent = [0, 1, 2].map(k => (campDone(type, k) ? '●' : k === i ? '◉' : '○')).join(' ');
+  $('voyageSky').textContent = `Etappe ${i + 1} · ${sky[0]} ${sky[1]}` + (S ? ` · ${S.note}` : ' · im Licht der Laternen');
+  $('voyageGoal').textContent = 'Ziel: ' + goalText(st.goal);
+  $('voyageArt').replaceChildren(...(src ? [Object.assign(document.createElement('img'), { src, alt: '' })] : []));
+  $('journal').hidden = true;
+  menu.hidden = true;
+  box.hidden = false;
+  let ready = false;
+  const leave = () => {
+    if (!ready || box.hidden) return;
+    clearTimeout(voyageT);
+    box.classList.add('out');
+    voyageT = setTimeout(
+      () => {
+        box.hidden = true;
+      },
+      RM ? 0 : 520
+    );
+  };
+  box.onclick = leave;
+  // erst einblenden, dann die Insel dahinter aufbauen: so fällt ihr Aufbau nicht als Ruckeln auf
+  voyageT = setTimeout(
+    () => {
+      startStage(type, i);
+      ready = true;
+      voyageT = setTimeout(leave, 2600);
+    },
+    RM ? 0 : 420
+  );
+}
 /* ---------- insularium teilen: Bild aus der laufenden Szene, Link und QR-Code ---------- */
 const GAME_URL = 'https://konradmichalik.github.io/insularium/',
   SHARE_TEXT =
@@ -7708,6 +7820,150 @@ function hud() {
   );
   layoutView();
 }
+/* ---------- Übersichten aus der Kopfzeile: ein Tipp auf die Punkte zeigt, woher sie kommen; ein Tipp auf den Kachelbogen zeigt, was noch im Beutel liegt ---------- */
+on('placed', ({ before }) => {
+  pts.best = Math.max(pts.best, score - before.score);
+});
+const PTS_KINDS = [
+  { key: 'tile', name: 'Kacheln legen', color: '#6BA849' },
+  { key: 'find', name: 'Verwandlungen', color: '#E9C46A' },
+  { key: 'quest', name: 'Aufträge', color: '#F28C4B' },
+  { key: 'gap', name: 'Lücken gefüllt', color: '#3FA0CE' },
+  { key: 'meet', name: 'Begegnung', color: '#C2513E' },
+  { key: 'storm', name: 'Sturm', color: '#9AA39D' }
+];
+const sheetEl = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+function openScore() {
+  if (demo || mode === 'zen') return;
+  const C = cfg(),
+    medals = (C.medals || []).map((v, i) => [MEDAL_NAMES[i], v]).reverse(), // Bronze zuerst
+    have = medals.filter(m => score >= m[1]).pop(),
+    next = medals.find(m => score < m[1]),
+    best = stats.bestBy[mode] || 0;
+  $('scoreKicker').textContent = `Insel ${islandName()} · ${C.name}`;
+  $('scoreSeal').textContent = have ? have[0][0] : '';
+  $('scoreSeal').className = 'sheetSeal' + (have ? ' ' + have[0].toLowerCase() : '');
+  $('scoreSeal').hidden = !have;
+  $('scoreTitle').textContent = `${score} Punkte`;
+  $('scoreNote').textContent = next
+    ? `Noch ${next[1] - score} bis ${next[0]}` + (remaining ? ` · ${remaining} ${remaining === 1 ? 'Kachel' : 'Kacheln'} übrig` : '')
+    : medals.length
+      ? 'Die höchste Auszeichnung ist erreicht.'
+      : '';
+  // Balken und Zeilen: jede Quelle mit ihrem Anteil
+  const plus = PTS_KINDS.filter(K => pts[K.key] > 0),
+    sum = plus.reduce((n, K) => n + pts[K.key], 0) || 1;
+  $('ptsBar').replaceChildren(
+    ...plus.map(K => {
+      const seg = sheetEl('i');
+      seg.style.flexGrow = pts[K.key];
+      seg.style.background = K.color;
+      return seg;
+    })
+  );
+  $('ptsBar').setAttribute('aria-label', plus.map(K => `${K.name} ${pts[K.key]}`).join(', ') || 'Noch keine Punkte');
+  $('ptsRows').replaceChildren(
+    ...PTS_KINDS.filter(K => pts[K.key] !== 0 || K.key === 'tile' || K.key === 'quest').map(K => {
+      const row = sheetEl('div', 'ptsRow'),
+        dot = sheetEl('i', 'hexDot');
+      dot.style.background = K.color;
+      row.append(
+        dot,
+        sheetEl('span', '', K.name),
+        sheetEl('b', '', (pts[K.key] > 0 ? '+' : '') + pts[K.key]),
+        sheetEl('small', '', pts[K.key] > 0 ? Math.round((pts[K.key] / sum) * 100) + ' %' : '')
+      );
+      return row;
+    })
+  );
+  $('medalHead').hidden = $('medalRow').hidden = !medals.length;
+  $('medalRow').replaceChildren(
+    ...medals.map(m => {
+      const box = sheetEl('div', 'medalBox' + (score >= m[1] ? ' on' : '')),
+        seal = sheetEl('span', 'sheetSeal small ' + m[0].toLowerCase(), m[0][0]);
+      box.append(seal, sheetEl('b', '', m[0]), sheetEl('small', '', 'ab ' + m[1]));
+      return box;
+    })
+  );
+  const st = mode === 'camp' && camp ? stageNow() : null;
+  $('scoreFoot').textContent =
+    [pts.best ? `Bester Zug: +${pts.best}` : '', best ? `Bestwert hier: ${best}` : '', st ? `Ziel der Etappe: ${goalText(st.goal)}` : '']
+      .filter(Boolean)
+      .join(' · ') || 'Lege die erste Kachel.';
+  menu.hidden = true;
+  $('scoreBox').hidden = false;
+  $('scoreClose').focus({ preventScroll: true });
+  sfxUi('tick');
+}
+function tileChip(type, count, note) {
+  const box = sheetEl('div', 'bagTile'),
+    src = thumb('count', type);
+  if (src) box.append(Object.assign(document.createElement('img'), { src, alt: '' }));
+  else {
+    const dot = sheetEl('i', 'hexDot big');
+    dot.style.background = TYPES[type].dot;
+    box.append(dot);
+  }
+  box.append(sheetEl('b', '', TYPES[type].name), sheetEl('small', '', note !== undefined ? note : count + '×'));
+  return box;
+}
+function openBag() {
+  if (demo) return;
+  const C = cfg(),
+    zen = mode === 'zen',
+    rule = gameRule(),
+    S = seasonAt(placed),
+    counts = {};
+  for (const t of bag) counts[t] = (counts[t] || 0) + 1;
+  const left = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || ORDER.indexOf(a) - ORDER.indexOf(b)),
+    phase = dialP < 0.3 ? 'Morgen' : dialP < 0.6 ? 'Mittag' : dialP < 0.8 ? 'Nachmittag' : dialP < 0.95 ? 'Abend' : 'Nacht';
+  $('bagKicker').textContent = `Insel ${islandName()} · ${C.name}`;
+  $('bagTitle').textContent = zen ? 'Kacheln ohne Ende' : `${remaining} ${remaining === 1 ? 'Kachel' : 'Kacheln'} übrig`;
+  $('bagNote').textContent = zen
+    ? 'Du wählst selbst, was du legst.'
+    : `${placed} gelegt · ${phase}` + (rule && rule.night ? ' · diese Insel liegt in der Nacht' : '');
+  $('bagSun').setAttribute('cx', (60 - 50 * Math.cos(Math.PI * dialP)).toFixed(1));
+  $('bagSun').setAttribute('cy', (58 - 50 * Math.sin(Math.PI * dialP)).toFixed(1));
+  $('bagNext').replaceChildren(...queue.slice(0, 2).map((it, i) => tileChip(it.type, 0, i ? 'danach' : 'jetzt')));
+  $('bagHead').hidden = $('bagGrid').hidden = zen || !left.length;
+  $('bagGrid').replaceChildren(...left.map(t => tileChip(t, counts[t])));
+  $('bagFoot').textContent = zen
+    ? ''
+    : [
+        left.length
+          ? 'Ist der Beutel leer, wird neu gemischt: jede Landschaft kommt wieder.'
+          : 'Der Beutel wird beim nächsten Zug neu gemischt.',
+        rule && rule.more ? `Hier steckt ${MORE_NAMES[rule.more] || 'eine Landschaft öfter'} im Beutel.` : '',
+        S ? `${S.name}: ${S.note}.` : '',
+        C.bonus ? 'Aufträge und gefüllte Lücken bringen Kacheln dazu.' : ''
+      ]
+        .filter(Boolean)
+        .join(' ');
+  menu.hidden = true;
+  $('bagBox').hidden = false;
+  $('bagClose').focus({ preventScroll: true });
+  sfxUi('tick');
+}
+for (const [btn, open, box, close] of [
+  ['scoreBtn', openScore, 'scoreBox', 'scoreClose'],
+  ['bagBtn', openBag, 'bagBox', 'bagClose']
+]) {
+  $(btn).addEventListener('click', open);
+  $(btn).addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      open();
+    }
+  });
+  $(close).addEventListener('click', () => {
+    $(box).hidden = true;
+  });
+}
 /* ---------- Intro: eine Insel baut sich von selbst auf, bis man startet ---------- */
 let introDark = false;
 function startIntro() {
@@ -8105,6 +8361,8 @@ addEventListener('keydown', ev => {
     $('galleryBox').hidden = true;
     $('milesBox').hidden = true;
     $('questsBox').hidden = true;
+    $('scoreBox').hidden = true;
+    $('bagBox').hidden = true;
     $('modesBox').hidden = true;
     $('shareBox').hidden = true;
     if (!$('card').hidden) $('card').hidden = true;
@@ -9176,6 +9434,8 @@ function start(data) {
       riverGame = data.mode !== 'daily' && riverOpen();
       camp = data.mode === 'camp' && data.camp && STAGES[data.camp.type] ? { type: data.camp.type, i: data.camp.i | 0 } : null;
       campHit = !!data.campHit;
+      if (data.pts) pts = data.pts;
+      else pts = { tile: data.score | 0, find: 0, quest: 0, gap: 0, meet: 0, storm: 0, best: 0 };
       meetDone = !!data.meet;
       gameMeet = null;
       meetAt = meetDone || data.mode === 'zen' ? Infinity : (data.placed | 0) + 2;
@@ -9461,12 +9721,13 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = 'dc700719';
+const VERSION = 'b6cfa39e';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })),
   queue,
   remaining,
   score,
+  pts,
   placed,
   over,
   mode,

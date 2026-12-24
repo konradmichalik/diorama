@@ -81,6 +81,7 @@
     "js/ui/share.js",
     "js/journey/milestones.js",
     "js/ui/hud.js",
+    "js/ui/overviews.js",
     "js/ui/intro.js",
     "js/audio/sound.js",
     "js/ui/input.js",

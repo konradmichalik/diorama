@@ -140,7 +140,7 @@ $('acts').addEventListener('click', e => {
   else openJournal();
 });
 /* Die Reisekarte: die Inselkette als schwebender Pfad aus echten Kacheln, in 3D gerendert. Sichtbar sind nur erreichte Inseln und die nächste als nacktes Land; alles dahinter liegt noch im Dunst. */
-let tripMap = { key: '', url: '', isles: [], home: [0, 0] },
+let tripMap = { key: '', url: '', isles: [], home: [0, 0], cut: 1 },
   jrArmed = 0;
 /* Die Karte lebt: solange sie offen ist, wird die Inselkette aus einer eigenen Welt laufend neu gezeichnet (Wind, Wasser, Tiere, Mühlen).
    Das Standbild bleibt als erstes Bild und als Rückfall für „Bewegung reduzieren“ und die kleinste Grafikstufe. */
@@ -176,7 +176,7 @@ function goNext() {
   $('journal').hidden = true;
   if (!arrived()) return startTut();
   const n = nextStage();
-  if (n) startStage(n.type, n.i);
+  if (n) voyage(n.type, n.i);
   else if (demo) endIntro('free');
   else {
     $('journal').hidden = true;
@@ -293,7 +293,9 @@ const renderJourney = plainly(function renderJourney() {
       key: id,
       url: typeof url === 'string' && url.length > 500 ? url : '',
       isles: isles.map(([t, x, z, y]) => [t].concat(proj(x, y + 1.7, z - 1.2))),
-      home: proj(home[0], home[2] + 1.5, home[1])
+      home: proj(home[0], home[2] + 1.5, home[1]),
+      // die Leiste endet hinter der letzten Insel: rechts davon wäre nur leerer Himmel
+      cut: Math.min(1, Math.max(0.3, proj(Math.max(...xs) + 4.2 - mx, 0, 0)[0] / 100))
     };
   } catch (e) {
     tripLive.key = '';
@@ -322,8 +324,8 @@ const tripDraw = plainly(function tripDraw(t) {
     cv = $('jrLive'),
     vw = pan.clientWidth,
     vh = inner.clientHeight,
-    total = inner.clientWidth,
-    sl = Math.max(0, Math.min(total - vw, pan.scrollLeft)),
+    total = Math.round(inner.clientWidth / (tripMap.cut || 1)), // volle Breite der Karte, auch wenn die Leiste früher endet
+    sl = Math.max(0, Math.min(inner.clientWidth - vw, pan.scrollLeft)),
     dpr = Math.min(small ? 1.5 : 2, window.devicePixelRatio || 1),
     cw = Math.round(vw * dpr),
     ch = Math.round(vh * dpr);
@@ -431,6 +433,7 @@ function openJournal() {
   $('jrGo').textContent = nextStage() || !arrived() ? 'Weiterreisen' : 'Freie Insel';
   const m = renderJourney();
   $('jrPanImg').hidden = !m.url;
+  $('jrPan').firstElementChild.style.setProperty('--cut', m.cut || 1);
   if (m.url) $('jrPanImg').src = m.url;
   tripStart();
   const label = (cls, x, y, text, dot, onTap) => {
@@ -568,7 +571,7 @@ function openIsle(type) {
       txt.textContent = open ? goalText(st.goal) : '…';
       foot.textContent = done ? '✓ geschafft' : free ? 'Spielen' : !open ? 'verschlossen' : `nach Etappe ${k}`;
       b.append(top, txt, foot);
-      b.addEventListener('click', () => confirmGo(() => startStage(type, k)));
+      b.addEventListener('click', () => confirmGo(() => voyage(type, k)));
       return b;
     })
   );

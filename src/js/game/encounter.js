@@ -165,6 +165,7 @@ function meetGreet() {
   f.gone = performance.now();
   if (bonus) {
     score += bonus;
+    pts.meet += bonus;
     popup(f.x, f.y + 0.4, f.z, '+' + bonus, true, 0);
   }
   sfxUi('swap');

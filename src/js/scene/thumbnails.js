@@ -53,19 +53,42 @@ const thumb = plainly(function thumb(kind, type) {
           ]
         : kind === 'count'
           ? [[0, 0, type]]
-          : kind === 'mix'
+          : kind === 'join'
             ? [
-                [0, 0, 'dorf'],
-                [1, -1, 'wald'],
-                [-1, 0, 'wasser'],
-                [0, 1, 'feld']
+                [-1, 0, 'feld'],
+                [0, 0, 'feld'],
+                [1, 0, 'feld'],
+                [1, -1, 'feld']
               ]
-            : [
-                [1, -1, 'wiese'],
-                [1, 0, 'wald'],
-                [0, 1, 'feld'],
-                [-1, 1, 'wasser']
-              ];
+            : kind === 'four'
+              ? [
+                  [0, 0, 'wiese'],
+                  [1, -1, 'wald'],
+                  [-1, 0, 'wasser'],
+                  [0, 1, 'feld'],
+                  [1, 0, 'berg']
+                ]
+              : kind === 'big'
+                ? [
+                    [0, 0, 'wald'],
+                    [1, -1, 'wald'],
+                    [-1, 0, 'wald'],
+                    [0, 1, 'wald'],
+                    [1, 0, 'wald']
+                  ]
+                : kind === 'mix'
+                  ? [
+                      [0, 0, 'dorf'],
+                      [1, -1, 'wald'],
+                      [-1, 0, 'wasser'],
+                      [0, 1, 'feld']
+                    ]
+                  : [
+                      [1, -1, 'wiese'],
+                      [1, 0, 'wald'],
+                      [0, 1, 'feld'],
+                      [-1, 1, 'wasser']
+                    ];
   try {
     clearWorld(thumbWorld);
     let cx = 0,

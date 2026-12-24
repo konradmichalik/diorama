@@ -50,8 +50,8 @@
 <div class="hud">
   <div>
     <div class="left">
-      <div class="marke"><div><small id="scoreLbl">Punkte</small><output id="score" aria-label="Punkte">0</output></div></div>
-      <div class="bogen" role="group" aria-label="Kachelstapel und Tageszeit">
+      <div class="marke" id="scoreBtn" role="button" tabindex="0" aria-haspopup="dialog" title="Punkte dieser Insel"><div><small id="scoreLbl">Punkte</small><output id="score" aria-label="Punkte">0</output></div></div>
+      <div class="bogen" id="bagBtn" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Kachelstapel und Tageszeit" title="Kacheln im Beutel">
         <svg viewBox="0 0 120 66" aria-hidden="true">
           <path d="M10 58 A50 50 0 0 1 110 58" fill="none" stroke="rgba(20,50,59,.3)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 7"/>
           <path d="M103 51 a7 7 0 1 0 8 8 a5.5 5.5 0 0 1 -8 -8z" fill="#7F8FCB"/>
@@ -128,10 +128,42 @@
   <div class="miles" id="milesList"></div>
   <div class="foot"><button class="btn" id="milesClose">Fertig</button></div>
 </div>
+<div class="voyage" id="voyage" role="status" hidden>
+  <div class="voyageIn">
+    <p class="voyageKicker" id="voyageKicker"></p>
+    <div class="voyageArt" id="voyageArt" aria-hidden="true"></div>
+    <h2 id="voyageTitle"></h2>
+    <p class="voyagePips" id="voyagePips" aria-hidden="true"></p>
+    <p class="voyageSky" id="voyageSky"></p>
+    <p class="voyageGoal" id="voyageGoal"></p>
+    <p class="voyageHint">Tippen zum Anlegen</p>
+  </div>
+</div>
+<div class="settings sheet" id="scoreBox" role="dialog" aria-labelledby="scoreTitle" hidden>
+  <p class="sheetKicker" id="scoreKicker"></p>
+  <div class="sheetHero"><span class="sheetSeal" id="scoreSeal" aria-hidden="true"></span><div><h2 id="scoreTitle"></h2><p id="scoreNote"></p></div></div>
+  <p class="questHead">Woher die Punkte kommen</p>
+  <div class="ptsBar" id="ptsBar" role="img"></div>
+  <div class="ptsRows" id="ptsRows"></div>
+  <p class="questHead" id="medalHead">Auszeichnungen</p>
+  <div class="medalRow" id="medalRow"></div>
+  <p class="sheetFoot" id="scoreFoot"></p>
+  <div class="foot"><button class="btn" id="scoreClose">Fertig</button></div>
+</div>
+<div class="settings sheet" id="bagBox" role="dialog" aria-labelledby="bagTitle" hidden>
+  <p class="sheetKicker" id="bagKicker"></p>
+  <div class="sheetHero"><svg class="sheetArc" viewBox="0 0 120 66" aria-hidden="true"><path d="M10 58 A50 50 0 0 1 110 58" fill="none" stroke="rgba(243,239,226,.35)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 7"/><path d="M103 51 a7 7 0 1 0 8 8 a5.5 5.5 0 0 1 -8 -8z" fill="#9FAEE6"/><circle id="bagSun" cx="10" cy="58" r="7.5" fill="#FFD15C"/></svg><div><h2 id="bagTitle"></h2><p id="bagNote"></p></div></div>
+  <p class="questHead">Als Nächstes</p>
+  <div class="bagNext" id="bagNext"></div>
+  <p class="questHead" id="bagHead">Noch im Beutel</p>
+  <div class="bagGrid" id="bagGrid"></div>
+  <p class="sheetFoot" id="bagFoot"></p>
+  <div class="foot"><button class="btn" id="bagClose">Fertig</button></div>
+</div>
 <div class="settings" id="questsBox" role="dialog" aria-labelledby="questsTitle" hidden>
   <h2 id="questsTitle">Aufträge</h2>
-  <p class="milesLead" id="questsLead"></p>
-  <div class="miles" id="questsList"></div>
+  <div class="questStats" id="questsLead"></div>
+  <div class="questList" id="questsList"></div>
   <div class="foot"><button class="btn" id="questsClose">Fertig</button></div>
 </div>
 <div class="settings" id="galleryBox" role="dialog" aria-labelledby="galTitle" hidden>

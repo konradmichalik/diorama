@@ -195,3 +195,10 @@ once at the next start.
 
 The keys keep the prefix `diorama-` from the game's former name, so existing
 saves stay readable. Backup files written under either name are accepted.
+
+## Overviews and the crossing
+
+- `ui/overviews.js`: tapping the score hex opens `#scoreBox` (where the points of this island come from, medals, best move), tapping the tile dial opens `#bagBox` (next tiles, what is left in the bag, day and season). The sources are counted in `pts` (`game/state.js`), saved with the running island and restored on undo.
+- `openQuests()` (`game/quests.js`) shows quest kinds as cards with miniatures from `thumb()`; `thumb` knows the extra kinds `join`, `four` and `big`.
+- `voyage(type, i)` (`journey/campaign.js`) is the short screen between journey map and island: it fades in, starts the stage behind it and leaves after 2.6 s or on tap. Tests and hooks call `startStage` directly and skip it.
+- The journey strip ends behind the last shown island (`tripMap.cut`, CSS variable `--cut`), so there is no empty sky to scroll into.

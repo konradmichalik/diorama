@@ -44,6 +44,7 @@ function storm() {
   if (settings.sound && audio()) noise(ac.currentTime + 0.05, 1.1, 0.22, sfxBus, 'bandpass', 420, 180, 0.8);
   if (!t) {
     score += STORM_SAFE;
+    pts.storm += STORM_SAFE;
     hud();
     celebrate('Der Sturm zieht vorbei', `Alles liegt geschützt · +${STORM_SAFE} Punkte`, 300, 'Stürmische Insel', '≋');
     $('say').textContent = `Der Sturm zieht vorbei, nichts geht verloren. ${STORM_SAFE} Punkte dazu.`;
@@ -54,6 +55,7 @@ function storm() {
   settle();
   tiles.splice(tiles.indexOf(t), 1);
   map.delete(key(t.q, t.r));
+  pts.storm -= Math.min(score, STORM_COST);
   score = Math.max(0, score - STORM_COST);
   lastMove = null; // über einen Sturm hinweg lässt sich kein Zug zurücknehmen
   rebuildAll();

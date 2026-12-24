@@ -5,6 +5,7 @@ const snap = () => ({
   queue,
   remaining,
   score,
+  pts,
   placed,
   over,
   mode,

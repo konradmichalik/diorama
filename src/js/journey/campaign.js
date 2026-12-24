@@ -140,3 +140,47 @@ on('newGame', () => {
   campMove = 0;
   campNews = '';
 });
+
+/* ---------- Überfahrt: ein kurzer Moment zwischen Karte und Insel, der auf das nächste Ziel einstimmt. Dahinter baut sich die Insel schon auf. ---------- */
+let voyageT = 0;
+function voyage(type, i) {
+  const box = $('voyage'),
+    st = STAGES[type][i],
+    sky = stageSky(st),
+    S = st.night ? null : SEASONS.find(x => x.key === st.season),
+    first = i === 0 && !campDone(type, 0),
+    src = thumb('area', type);
+  clearTimeout(voyageT);
+  box.className = 'voyage ' + (st.night ? 'night' : st.season);
+  $('voyageKicker').textContent = first ? 'Neues Reiseziel' : 'Die Reise geht weiter';
+  $('voyageTitle').textContent = destOf(type).name;
+  $('voyagePips').textContent = [0, 1, 2].map(k => (campDone(type, k) ? '●' : k === i ? '◉' : '○')).join(' ');
+  $('voyageSky').textContent = `Etappe ${i + 1} · ${sky[0]} ${sky[1]}` + (S ? ` · ${S.note}` : ' · im Licht der Laternen');
+  $('voyageGoal').textContent = 'Ziel: ' + goalText(st.goal);
+  $('voyageArt').replaceChildren(...(src ? [Object.assign(document.createElement('img'), { src, alt: '' })] : []));
+  $('journal').hidden = true;
+  menu.hidden = true;
+  box.hidden = false;
+  let ready = false;
+  const leave = () => {
+    if (!ready || box.hidden) return;
+    clearTimeout(voyageT);
+    box.classList.add('out');
+    voyageT = setTimeout(
+      () => {
+        box.hidden = true;
+      },
+      RM ? 0 : 520
+    );
+  };
+  box.onclick = leave;
+  // erst einblenden, dann die Insel dahinter aufbauen: so fällt ihr Aufbau nicht als Ruckeln auf
+  voyageT = setTimeout(
+    () => {
+      startStage(type, i);
+      ready = true;
+      voyageT = setTimeout(leave, 2600);
+    },
+    RM ? 0 : 420
+  );
+}

@@ -194,3 +194,4 @@ window.__quests = kinds => {
   hud();
 };
 window.__qk = () => stats.qk || {};
+window.__voyage = (t, i) => voyage(t, i);

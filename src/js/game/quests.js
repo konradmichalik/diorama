@@ -118,25 +118,35 @@ const QUEST_KINDS = [
     kind: 'area',
     name: 'Gebiet',
     eg: 'Wald-Gebiet mit 5',
+    short: 'Gleiche Kacheln zu einem Gebiet verbinden.',
     text: 'Gleiche Kacheln so legen, dass sie sich berühren und zusammen die geforderte Größe erreichen.'
   },
   {
     kind: 'count',
     name: 'Anzahl',
     eg: '3× Feld legen',
+    short: 'Eine Landschaft mehrmals legen, egal wohin.',
     text: 'Eine Landschaft mehrmals legen, egal wohin. Gezählt wird ab dem Erscheinen des Auftrags.'
   },
-  { kind: 'score', name: 'Großer Zug', eg: 'Ein Zug mit 30 Punkten', text: 'Mit einer einzigen Kachel die geforderte Punktzahl holen.' },
+  {
+    kind: 'score',
+    name: 'Großer Zug',
+    eg: 'Ein Zug mit 30 Punkten',
+    short: 'Mit einer einzigen Kachel viele Punkte holen.',
+    text: 'Mit einer einzigen Kachel die geforderte Punktzahl holen.'
+  },
   {
     kind: 'fill',
     name: 'Lücke füllen',
     eg: 'Kachel mit 4 Nachbarn legen',
+    short: 'Eine Bucht mit vier Nachbarn schließen.',
     text: 'Eine Kachel in eine Bucht legen, die schon an vier Kacheln grenzt.'
   },
   {
     kind: 'mix',
     name: 'Dorf mit Aussicht',
     eg: 'Dorf neben 3 Landschaftsarten',
+    short: 'Ein Dorf zwischen drei Landschaften setzen.',
     text: 'Ein Dorf dorthin legen, wo drei verschiedene Landschaften angrenzen.'
   }
 ];
@@ -146,27 +156,49 @@ function openQuests() {
     live = !demo && !over && C.quests ? quests.filter(Boolean) : [],
     total = stats.quests || 0,
     rows = [],
-    head = text => {
-      const h = document.createElement('p');
-      h.className = 'questHead';
-      h.textContent = text;
-      return h;
-    };
-  $('questsLead').textContent =
-    `Ein erfüllter Auftrag bringt ${C.bonus ? 'eine zusätzliche Kachel und 30 Punkte' : '60 Punkte'}, danach kommt sofort ein neuer. ` +
-    `Bisher ${total} ${total === 1 ? 'Auftrag' : 'Aufträge'} erfüllt.`;
+    el = (tag, cls, text) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    },
+    /* Jede Art zeigt ihre Miniatur; wo es keine gibt, steht ein Sechseck mit Zeichen */
+    art = (kind, type, badge) => {
+      const box = el('span', 'questArt'),
+        src = kind === 'turn' ? findImg('wald', 1) || thumb('count', 'wald') : thumb(kind === 'score' ? 'big' : kind, type);
+      if (src) box.append(Object.assign(document.createElement('img'), { src, alt: '' }));
+      if (badge) box.append(el('i', 'questMark', badge));
+      return box;
+    },
+    egType = { area: 'wald', count: 'feld' };
+  $('questsLead').replaceChildren(
+    ...[
+      [String(total), total === 1 ? 'Auftrag erfüllt' : 'Aufträge erfüllt'],
+      [C.bonus ? '+1' : '+60', C.bonus ? 'Kachel und 30 Punkte' : 'Punkte je Auftrag'],
+      [String(QUEST_KINDS.length + QUEST_EXTRA.filter(questOpen).length), `von ${QUEST_KINDS.length + QUEST_EXTRA.length} Arten offen`]
+    ].map(([n, t]) => {
+      const box = el('div', 'questStat');
+      box.append(el('b', '', n), el('small', '', t));
+      return box;
+    })
+  );
   if (live.length) {
-    rows.push(head('Auf dieser Insel'));
+    rows.push(el('p', 'questHead', 'Auf dieser Insel'));
     for (const qu of live) {
-      const b = document.createElement('button'),
-        t = document.createElement('b'),
-        sm = document.createElement('small'),
+      const b = el('button', 'questCard live'),
+        body = el('span', 'questBody'),
         cur = qu.kind === 'area' ? largest(qu.type) : qu.kind === 'count' ? Math.min(qu.p, qu.n) : null;
       b.type = 'button';
-      b.className = 'mile questRow';
-      t.textContent = qu.text;
-      sm.textContent = cur === null ? 'Antippen für die Erklärung' : `Stand: ${cur} von ${qu.n} · antippen für die Erklärung`;
-      b.append(t, sm);
+      body.append(el('b', '', qu.text));
+      if (cur !== null) {
+        const bar = el('span', 'questBar'),
+          fill = el('i');
+        fill.style.width = Math.min(100, (cur / qu.n) * 100) + '%';
+        bar.append(fill);
+        body.append(bar, el('small', '', `${cur} von ${qu.n}`));
+      } else body.append(el('small', '', 'Mit einem einzigen Zug zu schaffen'));
+      b.append(art(qu.kind, qu.type, qu.kind === 'score' ? qu.n : questBadge(qu)), body, el('span', 'questGo', '›'));
+      b.setAttribute('aria-label', qu.text + ', Erklärung öffnen');
       b.addEventListener('click', () => {
         $('questsBox').hidden = true;
         showQuest(qu);
@@ -174,40 +206,35 @@ function openQuests() {
       rows.push(b);
     }
   }
-  rows.push(head('Alle Arten'));
+  rows.push(el('p', 'questHead', 'Alle Arten'));
   const kinds = QUEST_KINDS.concat(
     QUEST_EXTRA.map(X => ({
       kind: X.kind,
       name: X.name,
-      eg: X.text,
+      badge: X.badge,
       locked: !questOpen(X),
       isle: destOf(X.isle).name,
       text:
         X.kind === 'turn'
-          ? 'Eine Kachel so legen, dass sie selbst oder eine Nachbarin sich verwandelt.'
+          ? 'Eine Kachel so legen, dass sich etwas verwandelt.'
           : X.kind === 'join'
-            ? 'Eine Kachel zwischen zwei getrennte Gebiete derselben Landschaft legen.'
-            : 'Eine Kachel dorthin legen, wo vier verschiedene Landschaften angrenzen.'
+            ? 'Zwei getrennte Gebiete derselben Landschaft zusammenführen.'
+            : 'Eine Kachel dorthin legen, wo vier Landschaften angrenzen.'
     }))
   );
+  const grid = el('div', 'questGrid');
   for (const K of kinds) {
-    const row = document.createElement('div'),
-      hd = document.createElement('div'),
-      t = document.createElement('b'),
-      n = document.createElement('span'),
-      sm = document.createElement('small'),
+    const card = el('div', 'questTile' + (K.locked ? ' locked' : '')),
       done = (stats.qk && stats.qk[K.kind]) || 0;
-    row.className = 'mile';
-    hd.className = 'mileHead';
-    t.textContent = K.name;
-    n.className = 'questCount';
-    n.textContent = K.locked ? 'noch verschlossen' : done ? `${done}× erfüllt` : '';
-    hd.append(t, n);
-    sm.textContent = K.locked ? `Kommt dazu, sobald die ${K.isle} vollendet ist.` : K.isle ? K.text : `${K.text} Zum Beispiel: „${K.eg}“.`;
-    if (K.locked) t.textContent = 'Neue Auftragsart';
-    row.append(hd, sm);
-    rows.push(row);
+    card.append(
+      K.locked ? el('span', 'questArt shut', '?') : art(K.kind, egType[K.kind], K.kind === 'score' ? '★' : K.badge),
+      el('b', '', K.locked ? 'Noch verborgen' : K.name),
+      el('small', '', K.locked ? `Wartet hinter der ${K.isle}.` : K.short || K.text)
+    );
+    if (done && !K.locked) card.append(el('span', 'questCount', done + '×'));
+    grid.append(card);
   }
+  rows.push(grid);
   $('questsList').replaceChildren(...rows);
   $('questsBox').hidden = false;
   $('questsClose').focus({ preventScroll: true });
