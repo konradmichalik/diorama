@@ -82,6 +82,12 @@ or water, and `placeTile` rebuilds a river when such a neighbour arrives.
   builders as in `tiles/desert.js`, and its scoring in `game/scoring.js`.
 - **Texts of the introduction**: `TUT` in `ui/tutorial.js`.
 
+## Motion
+
+- Wind and flowing water run in shaders (`scene/sway.js`, `addFlow` in `scene/materials.js`) and cost almost nothing.
+- Animals and people are instanced parts wrapped in `moving({ kind }, build)` (`scene/movers.js`). The frame loop shifts each group by a small offset; add a pattern to `MOVES` for a new kind.
+- "Reduce motion" and the lowest quality level switch both off.
+
 ## Styles
 
 Font sizes are written as `calc(Npx * var(--ts))`, so the "large text" setting

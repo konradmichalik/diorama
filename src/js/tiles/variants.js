@@ -73,6 +73,14 @@ const VARIANTS = {
       (g, P, cx, cz, rand) => {
         // Blumenwiese mit Bienenstöcken
         tufts(cx, cz, rand, 85, '#5FA045');
+        // Schmetterlinge: je zwei kleine Flügel
+        for (let k = 0; k < 3; k++) {
+          const [bx, bz] = randHex(rand, 0.45),
+            tone = col(['#FFFFFF', '#FFD84D', '#F59AC0'][k]);
+          moving({ kind: 'flutter' }, () => {
+            for (const side of [-0.012, 0.012]) L.blob.push({ m: m4(cx + bx + side, 0.1, cz + bz, 0.011, 0.003, 0.009), c: tone });
+          });
+        }
         for (const tones of [
           ['#F25C5C', '#F59AC0'],
           ['#FFD84D', '#FFFFFF'],
@@ -387,13 +395,15 @@ const VARIANTS = {
             rot = rand() * TAU,
             S = P.clone().multiply(m4(x, -0.1, z, 1, 1, 1, rot)),
             tone = i === 0 ? '#5B4636' : '#F5F2EB';
-          let v = at(S, 0, 0.014, 0);
-          L.blob.push({ m: m4(v.x, v.y, v.z, 0.026, 0.02, 0.04, rot), c: col(tone) });
-          v = at(S, 0, 0.042, 0.03);
-          L.blob.push({ m: m4(v.x, v.y, v.z, 0.015, 0.015, 0.015), c: col(i === 0 ? '#2F6B4F' : tone) });
-          v = at(S, 0, 0.022, -0.038);
-          L.blob.push({ m: m4(v.x, v.y, v.z, 0.01, 0.012, 0.012), c: col(tone) });
-          part('plain', S, 0, 0.04, 0.05, 0.01, 0.006, 0.016, 0, 0, 0, col('#E8832E'));
+          moving({ kind: 'swim' }, () => {
+            let v = at(S, 0, 0.014, 0);
+            L.blob.push({ m: m4(v.x, v.y, v.z, 0.026, 0.02, 0.04, rot), c: col(tone) });
+            v = at(S, 0, 0.042, 0.03);
+            L.blob.push({ m: m4(v.x, v.y, v.z, 0.015, 0.015, 0.015), c: col(i === 0 ? '#2F6B4F' : tone) });
+            v = at(S, 0, 0.022, -0.038);
+            L.blob.push({ m: m4(v.x, v.y, v.z, 0.01, 0.012, 0.012), c: col(tone) });
+            part('plain', S, 0, 0.04, 0.05, 0.01, 0.006, 0.016, 0, 0, 0, col('#E8832E'));
+          });
         }
       }
     ],

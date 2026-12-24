@@ -2,7 +2,7 @@
 /* Jahreszeiten: alle SLEN Kacheln die nächste; jede verdoppelt eine Landschaft, der Winter friert das Wasser ein */
 const SLEN = 7;
 const SEASONS = [
-  { key: 'spring', name: 'Frühling', type: 'wiese', glyph: '✿', note: 'Wiesen zählen doppelt', sea: [0, 0, 1, 0], look: {} },
+  { key: 'spring', name: 'Frühling', type: 'wiese', glyph: '✿', note: 'Wiesen zählen doppelt', sea: [0, 0, 1, 0], look: { petals: 1 } },
   { key: 'summer', name: 'Sommer', type: 'feld', glyph: '☀\uFE0E', note: 'Felder zählen doppelt', sea: [0, 0, 0, 1], look: {} },
   { key: 'autumn', name: 'Herbst', type: 'wald', glyph: '❦', note: 'Wälder zählen doppelt', sea: [0, 1, 0, 0], look: { leaves: 1 } },
   {
@@ -20,7 +20,7 @@ const seasonAt = n =>
     ? SEASONS[Math.floor(Math.max(0, n) / SLEN) % 4]
     : (rule => (rule && rule.season ? SEASONS.find(S => S.key === rule.season) : null))(gameRule());
 /* Das Aussehen der Jahreszeit: Schnee, Laub und Blüten malt das Material (siehe addSeason), der Wechsel läuft als Welle über die Insel; Wasser und Flocken blenden weich über */
-const LOOK0 = { water: [0.247, 0.627, 0.808], rough: 0.24, snow: 0, leaves: 0 };
+const LOOK0 = { water: [0.247, 0.627, 0.808], rough: 0.24, snow: 0, leaves: 0, petals: 0 };
 /* Wasser: etwas rauer und mit flacheren Wellen, sonst zerfällt der Glanz von Mond und Sonne aus der Nähe in ein Raster heller Punkte */
 waterMat.roughness = LOOK0.rough;
 waterMat.normalScale.set(0.3, 0.3);

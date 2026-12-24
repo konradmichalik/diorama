@@ -34,6 +34,7 @@
     "js/scene/materials.js",
     "js/scene/water.js",
     "js/scene/instancing.js",
+    "js/scene/movers.js",
     "js/scene/props.js",
     "js/scene/buildings.js",
     "js/tiles/base.js",

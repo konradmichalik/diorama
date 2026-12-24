@@ -40,7 +40,16 @@ function buildTile(w, t, cx, cz) {
   DCZ = cz;
   const g0 = w.main ? glow.n : 0,
     g = baseTile(t.type, cx, cz, rand);
+  CUR.movers = w.main ? [] : null;
   BUILD[t.type](g, m4(cx, 0, cz, 1, 1, 1), cx, cz, rand, t.opt);
+  if (t.type === 'dorf' && w.main) {
+    // ein Spaziergänger am Dorfrand
+    const a = rand() * TAU,
+      [x, z] = [Math.cos(a) * 0.66, Math.sin(a) * 0.66];
+    moving({ kind: 'walk', dx: -Math.sin(a), dz: Math.cos(a), amp: 0.2 }, () =>
+      figure(cx, cz, x, 0, z, ['#C8402F', '#2F6B9A', '#4E8F45', '#E9C46A'][Math.floor(rand() * 4)], rand)
+    );
+  }
   const cur = CUR,
     turns = t.type === 'fluss' ? 0 : (t.seed >>> 4) % 6; // der Fluss zeigt auf seine Nachbarn und darf sich nicht drehen
   if (turns) {
@@ -77,7 +86,10 @@ function buildTile(w, t, cx, cz) {
       e = p.im.count;
     if (e > s) ranges.push({ p, s, base: p.im.instanceMatrix.array.slice(s * 16, e * 16) });
   });
-  return { g: cur.g, wg: cur.wg, ranges };
+  // Ruhelage der bewegten Kleinteile, nach der Drehung der Kachel
+  for (const mv of cur.movers || [])
+    for (const rg of mv.ranges) rg.base = rg.p.im.instanceMatrix.array.slice(rg.s * 16, (rg.s + rg.n) * 16);
+  return { g: cur.g, wg: cur.wg, ranges, movers: cur.movers || [] };
 }
 const MAIN = makeWorld(scene, 1, true);
 renderer.shadowMap.autoUpdate = false;

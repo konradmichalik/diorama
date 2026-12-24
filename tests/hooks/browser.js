@@ -109,3 +109,4 @@ window.__stage = (t, i) => startStage(t, i);
 window.__nb = (q, r) => DIRS.map(d => [q + d[0], r + d[1]]);
 window.__names = () => tiles.map(t => [t.type, t.q, t.r, (RBY[t.type + t.v] || {}).name || '-']);
 window.__free = () => [...frontier.values()].map(c => [c.q, c.r]);
+    window.__movers = () => movers.map(m => [m.kind, m.ranges.map(r => r.n).join('+'), +m.ranges[0].p.im.instanceMatrix.array[m.ranges[0].s * 16 + 12].toFixed(3)]);

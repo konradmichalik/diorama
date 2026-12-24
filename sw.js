@@ -1,8 +1,8 @@
 // Erzeugt von tools/build.mjs aus src/ – nicht von Hand ändern.
 // Service Worker: hält das Spiel für den Start ohne Netz vor. Die Versionskennung setzt das Bauskript ein.
-const VERSION = '5ecad18e';
+const VERSION = '8bcb8e92';
 const CACHE = 'diorama-' + VERSION;
-const FILES = ["./","index.html","game.js?v=5ecad18e","vendor/three.min.js","vendor/OrbitControls.js","fonts/figtree-latin-wght-normal.woff2","fonts/bricolage-grotesque-latin-opsz-normal.woff2","manifest.webmanifest","favicon.png","apple-touch-icon.png","icon-192.png"];
+const FILES = ["./","index.html","game.js?v=8bcb8e92","vendor/three.min.js","vendor/OrbitControls.js","fonts/figtree-latin-wght-normal.woff2","fonts/bricolage-grotesque-latin-opsz-normal.woff2","manifest.webmanifest","favicon.png","apple-touch-icon.png","icon-192.png"];
 
 self.addEventListener('install', event => {
   event.waitUntil(

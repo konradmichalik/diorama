@@ -11,6 +11,7 @@ function resetWorld() {
   animated.blades.length = 0;
   animated.boats.length = 0;
   animated.homes.length = 0;
+  movers = [];
   anims = [];
   setGlow(0);
 }
@@ -237,6 +238,7 @@ function undo() {
       l.userData.free = m.lights[i];
     });
     animated.blades.length = m.blades;
+    movers = movers.filter(mv => mv.ranges.every(rg => rg.s + rg.n <= rg.p.im.count)); // was zur zurückgenommenen Kachel gehörte
     animated.boats.length = m.boats;
     setGlow(m.glow);
     tiles.pop();

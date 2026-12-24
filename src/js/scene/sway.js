@@ -15,6 +15,8 @@ function addSway(material, code, id) {
         '#include <begin_vertex>',
         '#include <begin_vertex>\n#ifdef USE_INSTANCING\n  float swP = uTime * 1.6 + instanceMatrix[3].x * 2.3 + instanceMatrix[3].z * 1.7;\n' +
           code +
+          // Böen: eine Welle zieht langsam über die Insel und lässt Halme und Wipfel stärker ausschlagen
+          '\n  swA *= 0.6 + 1.5 * smoothstep(0.1, 1.0, sin(uTime * 0.45 - instanceMatrix[3].x * 0.55 - instanceMatrix[3].z * 0.35));' +
           '\n  transformed.x += sin(swP) * swA;\n  transformed.z += cos(swP * 0.8) * swA * 0.6;\n#endif'
       );
   };

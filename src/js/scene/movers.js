@@ -1,0 +1,53 @@
+/* ---------- Bewegte Kleinteile: Tiere und Leute aus Instanzen, die sich als Gruppe ein Stück verschieben ---------- */
+// Jeder Eintrag merkt sich, welche Instanzen zu ihm gehören und wo sie in Ruhe stehen; die Bildschleife verschiebt sie gemeinsam.
+let movers = [];
+const MOVES = {
+  // Schafe: gemächlich hin und her, ab und zu ein kleiner Hüpfer
+  graze: (m, t) => [
+    Math.sin(t * 0.22 + m.ph) * 0.07,
+    Math.max(0, Math.sin(t * 1.7 + m.ph * 3)) ** 8 * 0.012,
+    Math.cos(t * 0.17 + m.ph * 1.7) * 0.06
+  ],
+  // Enten: ziehen Schleifen und wippen auf dem Wasser
+  swim: (m, t) => [Math.sin(t * 0.3 + m.ph) * 0.12, Math.sin(t * 2.1 + m.ph) * 0.003, Math.sin(t * 0.23 + m.ph * 2) * 0.1],
+  // Schmetterlinge: flattern in Bögen über der Wiese
+  flutter: (m, t) => [
+    Math.sin(t * 0.9 + m.ph) * 0.2,
+    0.03 + Math.abs(Math.sin(t * 6 + m.ph)) * 0.035,
+    Math.cos(t * 0.7 + m.ph * 1.3) * 0.18
+  ],
+  // Leute: gehen eine kurze Strecke auf und ab
+  walk: (m, t) => {
+    const s = Math.sin(t * 0.4 + m.ph) * m.amp;
+    return [m.dx * s, Math.abs(Math.sin(t * 5 + m.ph)) * 0.004, m.dz * s];
+  }
+};
+// alles, was `build` in die Instanzlisten legt, bewegt sich später gemeinsam nach dem Muster `spec.kind`
+function moving(spec, build) {
+  if (!W.main || RM || !CUR.movers) return build(); // Vorschaubilder und „Bewegung reduzieren“ bleiben ruhig
+  const starts = W.pools.map(p => p.im.count);
+  build();
+  const ranges = [];
+  W.pools.forEach((p, i) => {
+    if (p.im.count > starts[i]) ranges.push({ p, s: starts[i], n: p.im.count - starts[i] });
+  });
+  CUR.movers.push(Object.assign({ ranges, ph: Math.random() * TAU }, spec));
+}
+function stepMovers(t) {
+  if (!movers.length || RM || (TIERS[quality.level] || {}).extras === false) return; // auf der kleinsten Grafikstufe bleibt alles stehen
+  for (const m of movers) {
+    if (m.owner && anims.includes(m.owner)) continue; // solange die Kachel noch fällt
+    const [ox, oy, oz] = MOVES[m.kind](m, t);
+    for (const rg of m.ranges) {
+      if (rg.s + rg.n > rg.p.im.count) continue; // der Zug wurde zurückgenommen
+      const arr = rg.p.im.instanceMatrix.array;
+      for (let i = 0; i < rg.n; i++) {
+        const k = (rg.s + i) * 16;
+        arr[k + 12] = rg.base[i * 16 + 12] + ox;
+        arr[k + 13] = rg.base[i * 16 + 13] + oy;
+        arr[k + 14] = rg.base[i * 16 + 14] + oz;
+      }
+      rg.p.touch(rg.s, rg.s + rg.n);
+    }
+  }
+}

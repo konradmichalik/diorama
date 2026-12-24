@@ -53,6 +53,7 @@ function transformTile(t, nv, wait) {
       at.needsUpdate = true;
     }
     anims = anims.filter(a => a !== b);
+    movers = movers.filter(mv => mv.owner !== b);
   }
   if (t.type === 'dorf') {
     const l = LIGHTS.find(x => !x.userData.free && Math.abs(x.position.x - cx) < 0.01 && Math.abs(x.position.z - cz - 0.1) < 0.01);

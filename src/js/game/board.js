@@ -10,6 +10,8 @@ function construct(t, animate, lift, wait) {
   built.g0 = g0;
   built.g1 = glow.n;
   t.built = built;
+  for (const mv of built.movers) mv.owner = built;
+  movers.push(...built.movers);
   if (animate && !RM) anims.push(Object.assign(built, { t0: performance.now() / 1000 + (wait || 0), h: lift || 1.7 }));
 }
 let holes = 0;

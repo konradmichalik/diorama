@@ -5,8 +5,7 @@ const joinsRiver = t => !!t && (t.type === 'fluss' || t.type === 'wasser');
 // Winkel der sechs Seiten in der Reihenfolge von DIRS; erst beim ersten Bau berechnet, weil DIRS später geladen wird
 let riverAngles = null;
 const RIVER_ANGLES = () => riverAngles || (riverAngles = DIRS.map(([q, r]) => Math.atan2(1.5 * r, 1.732 * (q + r / 2))));
-const RIVER_BLUE = '#58B4DE',
-  RIVER_BANK = '#D8C79A';
+const RIVER_BANK = '#D8C79A';
 // zeichnet Ufer und Wasser und gibt die Winkel der Arme zurück, damit die Varianten ihren Schmuck daneben setzen können
 function riverBed(P, cx, cz, rand) {
   let arms = riverArms ? RIVER_ANGLES().filter((a, i) => riverArms[i]) : [RIVER_ANGLES()[0], RIVER_ANGLES()[1]]; // Vorschaubilder: ein gerader Lauf
@@ -17,11 +16,11 @@ function riverBed(P, cx, cz, rand) {
     const x = Math.cos(a) * len * 0.5,
       z = Math.sin(a) * len * 0.5;
     part('plain', P, x, 0.004, z, len, 0.012, 0.36, -a, 0, 0, col(RIVER_BANK));
-    part('plain', P, x, 0.01, z, len, 0.014, 0.24, -a, 0, 0, col(RIVER_BLUE));
+    part('stream', P, x, 0.01, z, len, 0.014, 0.24, -a);
   }
   const pool = spring ? 0.24 : arms.length > 2 ? 0.2 : 0.15;
   L.blob.push({ m: m4(cx, 0.002, cz, pool + 0.07, 0.014, pool + 0.07), c: col(RIVER_BANK) });
-  L.blob.push({ m: m4(cx, 0.008, cz, pool, 0.014, pool), c: col(RIVER_BLUE) });
+  for (const turnBy of [0, Math.PI / 4]) part('stream', P, 0, 0.01, 0, pool * 1.7, 0.014, pool * 1.7, turnBy);
   // Kiesel am Ufer
   for (const a of arms)
     for (let k = 0; k < 3; k++) {

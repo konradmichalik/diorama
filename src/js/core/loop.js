@@ -49,6 +49,7 @@ function frame() {
     a.done = k >= 1;
   }
   if (anims.length) anims = anims.filter(a => !a.done);
+  stepMovers(T);
   flush(MAIN);
 
   /* Tageszeit folgt dem Stapel */
@@ -74,6 +75,7 @@ function frame() {
   sun.target.position.set(isle.c.x, 0, isle.c.z);
   sun.target.updateMatrixWorld();
   windU.value = T;
+  flowU.value = T;
   updateAtmosphere();
 
   /* Kamera folgt der wachsenden Insel */
@@ -168,13 +170,13 @@ function frame() {
     fp.needsUpdate = true;
   }
   /* ohne Fokus (etwa in einem Fenster neben dem Chat) reicht jedes zweite Bild */
-  /* Akku: ruht das Spiel einige Sekunden, genügen 30 Bilder, nach einer Minute 15; jede Berührung weckt es sofort */
+  /* Akku: ruht das Spiel einige Sekunden, genügen 30 Bilder; jede Berührung weckt es sofort */
   if (woke || anims.length || lookBusy) {
     lastActive = now;
     woke = false;
   }
   const rest = now - lastActive,
-    gap = rest > 60 ? 0.062 : rest > 6 || settings.cap30 ? 0.031 : 0;
+    gap = rest > 6 || settings.cap30 ? 0.031 : 0;
   if ((document.hasFocus() || fc2++ & 1) && now - lastDraw > gap) {
     renderer.render(scene, camera);
     lastDraw = now;

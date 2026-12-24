@@ -110,7 +110,8 @@ rare('wiese', 'schafe', (g, P, cx, cz, rand) => {
   for (let i = 0; i < 4; i++) fence(P, c[i][0], c[i][1], c[i + 1][0], c[i + 1][1]);
   for (let i = 0; i < 7; i++) {
     const [x, z] = randHex(rand, 0.42);
-    sheep(cx, cz, x, z, rand() * TAU, rand, i === 3);
+    const rot = rand() * TAU;
+    moving({ kind: 'graze' }, () => sheep(cx, cz, x, z, rot, rand, i === 3));
   }
   const [tx, tz] = turn(-0.3, 0.1, a0);
   part('wood', P, tx, 0.025, tz, 0.16, 0.035, 0.05, a0 + 0.4);
@@ -336,7 +337,7 @@ rare('berg', 'fall', (g, P, cx, cz, rand) => {
     [mid, end, 0.09]
   ]) {
     const d = p1.clone().sub(p0),
-      s = add(new THREE.BoxGeometry(w, d.length(), 0.018), tint('#DDF2FA'), 0, 0, 0, g, false);
+      s = add(new THREE.BoxGeometry(w, d.length(), 0.018), M.fall, 0, 0, 0, g, false);
     s.position
       .copy(p0)
       .add(p1)
@@ -344,6 +345,7 @@ rare('berg', 'fall', (g, P, cx, cz, rand) => {
       .addScaledVector(new THREE.Vector3(dx, 0.4, dz), 0.03);
     s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
   }
+  CUR.emitters.push(new THREE.Vector3(cx + end.x, 0.03, cz + end.z)); // Gischt steigt am Fuß auf
   for (let k = 0; k < 6; k++)
     L.blob.push({ m: m4(cx + end.x + (rand() - 0.5) * 0.1, 0.02, cz + end.z + (rand() - 0.5) * 0.1, 0.03, 0.02, 0.03), c: col('#FFFFFF') });
   for (let k = 0; k < 10; k++) {

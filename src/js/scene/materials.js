@@ -165,3 +165,28 @@ const winMat = new THREE.MeshStandardMaterial({
   roughness: 0.25,
   metalness: 0.1
 });
+
+/* Fließendes Wasser: helle Schlieren wandern über Fluss und Wasserfall. Das Muster hängt am Ort in der Welt, also läuft es über Kachelgrenzen hinweg in eine Richtung; an senkrechten Flächen fällt es nach unten. */
+const flowU = { value: 0 };
+function addFlow(material) {
+  material.onBeforeCompile = sh => {
+    sh.uniforms.uFlowT = flowU;
+    sh.vertexShader =
+      'varying vec3 vFlowP;\n' +
+      sh.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n#ifdef USE_INSTANCING\n  vFlowP = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;\n#else\n  vFlowP = (modelMatrix * vec4(position, 1.0)).xyz;\n#endif'
+      );
+    sh.fragmentShader =
+      'uniform float uFlowT;\nvarying vec3 vFlowP;\n' +
+      sh.fragmentShader.replace(
+        '#include <color_fragment>',
+        '#include <color_fragment>\n  float flA = sin(vFlowP.x * 9.0 + vFlowP.z * 6.0 - vFlowP.y * 16.0 - uFlowT * 2.4);\n  float flB = sin(vFlowP.x * 4.0 - vFlowP.z * 11.0 - vFlowP.y * 9.0 - uFlowT * 1.5);\n  diffuseColor.rgb += vec3(0.2, 0.2, 0.18) * smoothstep(0.45, 1.0, flA * flB);'
+      );
+  };
+  material.customProgramCacheKey = () => 'flow';
+}
+M.stream = mat('#58B4DE', { flatShading: false });
+M.fall = mat('#DDF2FA', { side: THREE.DoubleSide, flatShading: false });
+addFlow(M.stream);
+addFlow(M.fall);

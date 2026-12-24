@@ -46,6 +46,7 @@ const G_ = {
 };
 const BOXMAT = {
   plain: M.plain,
+  stream: M.stream,
   win: winMat,
   wall: M.wall,
   wall2: M.wall2,

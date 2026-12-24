@@ -266,6 +266,31 @@ const winMat = new THREE.MeshStandardMaterial({
   roughness: 0.25,
   metalness: 0.1
 });
+
+/* Fließendes Wasser: helle Schlieren wandern über Fluss und Wasserfall. Das Muster hängt am Ort in der Welt, also läuft es über Kachelgrenzen hinweg in eine Richtung; an senkrechten Flächen fällt es nach unten. */
+const flowU = { value: 0 };
+function addFlow(material) {
+  material.onBeforeCompile = sh => {
+    sh.uniforms.uFlowT = flowU;
+    sh.vertexShader =
+      'varying vec3 vFlowP;\n' +
+      sh.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n#ifdef USE_INSTANCING\n  vFlowP = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;\n#else\n  vFlowP = (modelMatrix * vec4(position, 1.0)).xyz;\n#endif'
+      );
+    sh.fragmentShader =
+      'uniform float uFlowT;\nvarying vec3 vFlowP;\n' +
+      sh.fragmentShader.replace(
+        '#include <color_fragment>',
+        '#include <color_fragment>\n  float flA = sin(vFlowP.x * 9.0 + vFlowP.z * 6.0 - vFlowP.y * 16.0 - uFlowT * 2.4);\n  float flB = sin(vFlowP.x * 4.0 - vFlowP.z * 11.0 - vFlowP.y * 9.0 - uFlowT * 1.5);\n  diffuseColor.rgb += vec3(0.2, 0.2, 0.18) * smoothstep(0.45, 1.0, flA * flB);'
+      );
+  };
+  material.customProgramCacheKey = () => 'flow';
+}
+M.stream = mat('#58B4DE', { flatShading: false });
+M.fall = mat('#DDF2FA', { side: THREE.DoubleSide, flatShading: false });
+addFlow(M.stream);
+addFlow(M.fall);
 /* ---------- Wasser ---------- */
 function waterNormals() {
   const n = 256,
@@ -339,6 +364,59 @@ class Pool {
 }
 function part(key, P, x, y, z, sx, sy, sz, ry, rx, rz, color) {
   BOX[key].push({ m: P.clone().multiply(m4(x, y, z, sx, sy, sz, ry, rx, rz)), c: color || WHITEC });
+}
+/* ---------- Bewegte Kleinteile: Tiere und Leute aus Instanzen, die sich als Gruppe ein Stück verschieben ---------- */
+// Jeder Eintrag merkt sich, welche Instanzen zu ihm gehören und wo sie in Ruhe stehen; die Bildschleife verschiebt sie gemeinsam.
+let movers = [];
+const MOVES = {
+  // Schafe: gemächlich hin und her, ab und zu ein kleiner Hüpfer
+  graze: (m, t) => [
+    Math.sin(t * 0.22 + m.ph) * 0.07,
+    Math.max(0, Math.sin(t * 1.7 + m.ph * 3)) ** 8 * 0.012,
+    Math.cos(t * 0.17 + m.ph * 1.7) * 0.06
+  ],
+  // Enten: ziehen Schleifen und wippen auf dem Wasser
+  swim: (m, t) => [Math.sin(t * 0.3 + m.ph) * 0.12, Math.sin(t * 2.1 + m.ph) * 0.003, Math.sin(t * 0.23 + m.ph * 2) * 0.1],
+  // Schmetterlinge: flattern in Bögen über der Wiese
+  flutter: (m, t) => [
+    Math.sin(t * 0.9 + m.ph) * 0.2,
+    0.03 + Math.abs(Math.sin(t * 6 + m.ph)) * 0.035,
+    Math.cos(t * 0.7 + m.ph * 1.3) * 0.18
+  ],
+  // Leute: gehen eine kurze Strecke auf und ab
+  walk: (m, t) => {
+    const s = Math.sin(t * 0.4 + m.ph) * m.amp;
+    return [m.dx * s, Math.abs(Math.sin(t * 5 + m.ph)) * 0.004, m.dz * s];
+  }
+};
+// alles, was `build` in die Instanzlisten legt, bewegt sich später gemeinsam nach dem Muster `spec.kind`
+function moving(spec, build) {
+  if (!W.main || RM || !CUR.movers) return build(); // Vorschaubilder und „Bewegung reduzieren“ bleiben ruhig
+  const starts = W.pools.map(p => p.im.count);
+  build();
+  const ranges = [];
+  W.pools.forEach((p, i) => {
+    if (p.im.count > starts[i]) ranges.push({ p, s: starts[i], n: p.im.count - starts[i] });
+  });
+  CUR.movers.push(Object.assign({ ranges, ph: Math.random() * TAU }, spec));
+}
+function stepMovers(t) {
+  if (!movers.length || RM || (TIERS[quality.level] || {}).extras === false) return; // auf der kleinsten Grafikstufe bleibt alles stehen
+  for (const m of movers) {
+    if (m.owner && anims.includes(m.owner)) continue; // solange die Kachel noch fällt
+    const [ox, oy, oz] = MOVES[m.kind](m, t);
+    for (const rg of m.ranges) {
+      if (rg.s + rg.n > rg.p.im.count) continue; // der Zug wurde zurückgenommen
+      const arr = rg.p.im.instanceMatrix.array;
+      for (let i = 0; i < rg.n; i++) {
+        const k = (rg.s + i) * 16;
+        arr[k + 12] = rg.base[i * 16 + 12] + ox;
+        arr[k + 13] = rg.base[i * 16 + 13] + oy;
+        arr[k + 14] = rg.base[i * 16 + 14] + oz;
+      }
+      rg.p.touch(rg.s, rg.s + rg.n);
+    }
+  }
 }
 /* ---------- Bausteine der Landschaft: Bäume, Büsche, Felsen, Zäune, Wege ---------- */
 function pine(x, y, z, s, rand) {
@@ -1255,6 +1333,8 @@ function addSway(material, code, id) {
         '#include <begin_vertex>',
         '#include <begin_vertex>\n#ifdef USE_INSTANCING\n  float swP = uTime * 1.6 + instanceMatrix[3].x * 2.3 + instanceMatrix[3].z * 1.7;\n' +
           code +
+          // Böen: eine Welle zieht langsam über die Insel und lässt Halme und Wipfel stärker ausschlagen
+          '\n  swA *= 0.6 + 1.5 * smoothstep(0.1, 1.0, sin(uTime * 0.45 - instanceMatrix[3].x * 0.55 - instanceMatrix[3].z * 0.35));' +
           '\n  transformed.x += sin(swP) * swA;\n  transformed.z += cos(swP * 0.8) * swA * 0.6;\n#endif'
       );
   };
@@ -1410,6 +1490,7 @@ const G_ = {
 };
 const BOXMAT = {
   plain: M.plain,
+  stream: M.stream,
   win: winMat,
   wall: M.wall,
   wall2: M.wall2,
@@ -1755,6 +1836,14 @@ const VARIANTS = {
       (g, P, cx, cz, rand) => {
         // Blumenwiese mit Bienenstöcken
         tufts(cx, cz, rand, 85, '#5FA045');
+        // Schmetterlinge: je zwei kleine Flügel
+        for (let k = 0; k < 3; k++) {
+          const [bx, bz] = randHex(rand, 0.45),
+            tone = col(['#FFFFFF', '#FFD84D', '#F59AC0'][k]);
+          moving({ kind: 'flutter' }, () => {
+            for (const side of [-0.012, 0.012]) L.blob.push({ m: m4(cx + bx + side, 0.1, cz + bz, 0.011, 0.003, 0.009), c: tone });
+          });
+        }
         for (const tones of [
           ['#F25C5C', '#F59AC0'],
           ['#FFD84D', '#FFFFFF'],
@@ -2069,13 +2158,15 @@ const VARIANTS = {
             rot = rand() * TAU,
             S = P.clone().multiply(m4(x, -0.1, z, 1, 1, 1, rot)),
             tone = i === 0 ? '#5B4636' : '#F5F2EB';
-          let v = at(S, 0, 0.014, 0);
-          L.blob.push({ m: m4(v.x, v.y, v.z, 0.026, 0.02, 0.04, rot), c: col(tone) });
-          v = at(S, 0, 0.042, 0.03);
-          L.blob.push({ m: m4(v.x, v.y, v.z, 0.015, 0.015, 0.015), c: col(i === 0 ? '#2F6B4F' : tone) });
-          v = at(S, 0, 0.022, -0.038);
-          L.blob.push({ m: m4(v.x, v.y, v.z, 0.01, 0.012, 0.012), c: col(tone) });
-          part('plain', S, 0, 0.04, 0.05, 0.01, 0.006, 0.016, 0, 0, 0, col('#E8832E'));
+          moving({ kind: 'swim' }, () => {
+            let v = at(S, 0, 0.014, 0);
+            L.blob.push({ m: m4(v.x, v.y, v.z, 0.026, 0.02, 0.04, rot), c: col(tone) });
+            v = at(S, 0, 0.042, 0.03);
+            L.blob.push({ m: m4(v.x, v.y, v.z, 0.015, 0.015, 0.015), c: col(i === 0 ? '#2F6B4F' : tone) });
+            v = at(S, 0, 0.022, -0.038);
+            L.blob.push({ m: m4(v.x, v.y, v.z, 0.01, 0.012, 0.012), c: col(tone) });
+            part('plain', S, 0, 0.04, 0.05, 0.01, 0.006, 0.016, 0, 0, 0, col('#E8832E'));
+          });
         }
       }
     ],
@@ -2384,7 +2475,8 @@ rare('wiese', 'schafe', (g, P, cx, cz, rand) => {
   for (let i = 0; i < 4; i++) fence(P, c[i][0], c[i][1], c[i + 1][0], c[i + 1][1]);
   for (let i = 0; i < 7; i++) {
     const [x, z] = randHex(rand, 0.42);
-    sheep(cx, cz, x, z, rand() * TAU, rand, i === 3);
+    const rot = rand() * TAU;
+    moving({ kind: 'graze' }, () => sheep(cx, cz, x, z, rot, rand, i === 3));
   }
   const [tx, tz] = turn(-0.3, 0.1, a0);
   part('wood', P, tx, 0.025, tz, 0.16, 0.035, 0.05, a0 + 0.4);
@@ -2610,7 +2702,7 @@ rare('berg', 'fall', (g, P, cx, cz, rand) => {
     [mid, end, 0.09]
   ]) {
     const d = p1.clone().sub(p0),
-      s = add(new THREE.BoxGeometry(w, d.length(), 0.018), tint('#DDF2FA'), 0, 0, 0, g, false);
+      s = add(new THREE.BoxGeometry(w, d.length(), 0.018), M.fall, 0, 0, 0, g, false);
     s.position
       .copy(p0)
       .add(p1)
@@ -2618,6 +2710,7 @@ rare('berg', 'fall', (g, P, cx, cz, rand) => {
       .addScaledVector(new THREE.Vector3(dx, 0.4, dz), 0.03);
     s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
   }
+  CUR.emitters.push(new THREE.Vector3(cx + end.x, 0.03, cz + end.z)); // Gischt steigt am Fuß auf
   for (let k = 0; k < 6; k++)
     L.blob.push({ m: m4(cx + end.x + (rand() - 0.5) * 0.1, 0.02, cz + end.z + (rand() - 0.5) * 0.1, 0.03, 0.02, 0.03), c: col('#FFFFFF') });
   for (let k = 0; k < 10; k++) {
@@ -3542,8 +3635,7 @@ const joinsRiver = t => !!t && (t.type === 'fluss' || t.type === 'wasser');
 // Winkel der sechs Seiten in der Reihenfolge von DIRS; erst beim ersten Bau berechnet, weil DIRS später geladen wird
 let riverAngles = null;
 const RIVER_ANGLES = () => riverAngles || (riverAngles = DIRS.map(([q, r]) => Math.atan2(1.5 * r, 1.732 * (q + r / 2))));
-const RIVER_BLUE = '#58B4DE',
-  RIVER_BANK = '#D8C79A';
+const RIVER_BANK = '#D8C79A';
 // zeichnet Ufer und Wasser und gibt die Winkel der Arme zurück, damit die Varianten ihren Schmuck daneben setzen können
 function riverBed(P, cx, cz, rand) {
   let arms = riverArms ? RIVER_ANGLES().filter((a, i) => riverArms[i]) : [RIVER_ANGLES()[0], RIVER_ANGLES()[1]]; // Vorschaubilder: ein gerader Lauf
@@ -3554,11 +3646,11 @@ function riverBed(P, cx, cz, rand) {
     const x = Math.cos(a) * len * 0.5,
       z = Math.sin(a) * len * 0.5;
     part('plain', P, x, 0.004, z, len, 0.012, 0.36, -a, 0, 0, col(RIVER_BANK));
-    part('plain', P, x, 0.01, z, len, 0.014, 0.24, -a, 0, 0, col(RIVER_BLUE));
+    part('stream', P, x, 0.01, z, len, 0.014, 0.24, -a);
   }
   const pool = spring ? 0.24 : arms.length > 2 ? 0.2 : 0.15;
   L.blob.push({ m: m4(cx, 0.002, cz, pool + 0.07, 0.014, pool + 0.07), c: col(RIVER_BANK) });
-  L.blob.push({ m: m4(cx, 0.008, cz, pool, 0.014, pool), c: col(RIVER_BLUE) });
+  for (const turnBy of [0, Math.PI / 4]) part('stream', P, 0, 0.01, 0, pool * 1.7, 0.014, pool * 1.7, turnBy);
   // Kiesel am Ufer
   for (const a of arms)
     for (let k = 0; k < 3; k++) {
@@ -3679,7 +3771,16 @@ function buildTile(w, t, cx, cz) {
   DCZ = cz;
   const g0 = w.main ? glow.n : 0,
     g = baseTile(t.type, cx, cz, rand);
+  CUR.movers = w.main ? [] : null;
   BUILD[t.type](g, m4(cx, 0, cz, 1, 1, 1), cx, cz, rand, t.opt);
+  if (t.type === 'dorf' && w.main) {
+    // ein Spaziergänger am Dorfrand
+    const a = rand() * TAU,
+      [x, z] = [Math.cos(a) * 0.66, Math.sin(a) * 0.66];
+    moving({ kind: 'walk', dx: -Math.sin(a), dz: Math.cos(a), amp: 0.2 }, () =>
+      figure(cx, cz, x, 0, z, ['#C8402F', '#2F6B9A', '#4E8F45', '#E9C46A'][Math.floor(rand() * 4)], rand)
+    );
+  }
   const cur = CUR,
     turns = t.type === 'fluss' ? 0 : (t.seed >>> 4) % 6; // der Fluss zeigt auf seine Nachbarn und darf sich nicht drehen
   if (turns) {
@@ -3716,7 +3817,10 @@ function buildTile(w, t, cx, cz) {
       e = p.im.count;
     if (e > s) ranges.push({ p, s, base: p.im.instanceMatrix.array.slice(s * 16, e * 16) });
   });
-  return { g: cur.g, wg: cur.wg, ranges };
+  // Ruhelage der bewegten Kleinteile, nach der Drehung der Kachel
+  for (const mv of cur.movers || [])
+    for (const rg of mv.ranges) rg.base = rg.p.im.instanceMatrix.array.slice(rg.s * 16, (rg.s + rg.n) * 16);
+  return { g: cur.g, wg: cur.wg, ranges, movers: cur.movers || [] };
 }
 const MAIN = makeWorld(scene, 1, true);
 renderer.shadowMap.autoUpdate = false;
@@ -3848,9 +3952,13 @@ function updateAtmosphere() {
   waterMat.envMapIntensity = 0.2 + 0.8 * day;
   winMat.envMapIntensity = 0.5 * day;
   glow.p.material.opacity = nightK * 0.9;
-  motes.material.opacity = Math.max(0.5 * day, 0.95 * lookNow.snow, 0.9 * lookNow.leaves);
-  motes.material.size = 0.03 + 0.045 * lookNow.snow + 0.04 * lookNow.leaves;
-  motes.material.color.setRGB(1 - 0.1 * lookNow.leaves, 0.965 - 0.42 * lookNow.leaves, 0.86 - 0.68 * lookNow.leaves); // im Herbst treibt Laub, im Winter Schnee motes.position.set(isle.c.x, Math.sin(T * 0.3) * 0.12, isle.c.z); motes.rotation.y = T * 0.02; const k = isle.ext / 4; motes.scale.set(k, 1, k);
+  motes.material.opacity = Math.max(0.5 * day, 0.95 * lookNow.snow, 0.9 * lookNow.leaves, 0.9 * lookNow.petals);
+  motes.material.size = 0.03 + 0.045 * lookNow.snow + 0.04 * lookNow.leaves + 0.03 * lookNow.petals;
+  motes.material.color.setRGB(
+    1 - 0.1 * lookNow.leaves,
+    0.965 - 0.42 * lookNow.leaves - 0.2 * lookNow.petals,
+    0.86 - 0.68 * lookNow.leaves - 0.06 * lookNow.petals
+  ); // im Herbst treibt Laub, im Winter Schnee motes.position.set(isle.c.x, Math.sin(T * 0.3) * 0.12, isle.c.z); motes.rotation.y = T * 0.02; const k = isle.ext / 4; motes.scale.set(k, 1, k);
   skyU.cloudCol.value.setRGB(0.2 + 0.78 * day, 0.24 + 0.74 * day, 0.36 + 0.62 * day);
   skyU.uT.value = T;
   skyU.uClouds.value = !sea.visible ? 0 : quality.level >= 2 ? 2 : 1;
@@ -4413,6 +4521,7 @@ function transformTile(t, nv, wait) {
       at.needsUpdate = true;
     }
     anims = anims.filter(a => a !== b);
+    movers = movers.filter(mv => mv.owner !== b);
   }
   if (t.type === 'dorf') {
     const l = LIGHTS.find(x => !x.userData.free && Math.abs(x.position.x - cx) < 0.01 && Math.abs(x.position.z - cz - 0.1) < 0.01);
@@ -4460,6 +4569,8 @@ function construct(t, animate, lift, wait) {
   built.g0 = g0;
   built.g1 = glow.n;
   t.built = built;
+  for (const mv of built.movers) mv.owner = built;
+  movers.push(...built.movers);
   if (animate && !RM) anims.push(Object.assign(built, { t0: performance.now() / 1000 + (wait || 0), h: lift || 1.7 }));
 }
 let holes = 0;
@@ -4519,7 +4630,7 @@ function measure() {
 /* Jahreszeiten: alle SLEN Kacheln die nächste; jede verdoppelt eine Landschaft, der Winter friert das Wasser ein */
 const SLEN = 7;
 const SEASONS = [
-  { key: 'spring', name: 'Frühling', type: 'wiese', glyph: '✿', note: 'Wiesen zählen doppelt', sea: [0, 0, 1, 0], look: {} },
+  { key: 'spring', name: 'Frühling', type: 'wiese', glyph: '✿', note: 'Wiesen zählen doppelt', sea: [0, 0, 1, 0], look: { petals: 1 } },
   { key: 'summer', name: 'Sommer', type: 'feld', glyph: '☀\uFE0E', note: 'Felder zählen doppelt', sea: [0, 0, 0, 1], look: {} },
   { key: 'autumn', name: 'Herbst', type: 'wald', glyph: '❦', note: 'Wälder zählen doppelt', sea: [0, 1, 0, 0], look: { leaves: 1 } },
   {
@@ -4537,7 +4648,7 @@ const seasonAt = n =>
     ? SEASONS[Math.floor(Math.max(0, n) / SLEN) % 4]
     : (rule => (rule && rule.season ? SEASONS.find(S => S.key === rule.season) : null))(gameRule());
 /* Das Aussehen der Jahreszeit: Schnee, Laub und Blüten malt das Material (siehe addSeason), der Wechsel läuft als Welle über die Insel; Wasser und Flocken blenden weich über */
-const LOOK0 = { water: [0.247, 0.627, 0.808], rough: 0.24, snow: 0, leaves: 0 };
+const LOOK0 = { water: [0.247, 0.627, 0.808], rough: 0.24, snow: 0, leaves: 0, petals: 0 };
 /* Wasser: etwas rauer und mit flacheren Wellen, sonst zerfällt der Glanz von Mond und Sonne aus der Nähe in ein Raster heller Punkte */
 waterMat.roughness = LOOK0.rough;
 waterMat.normalScale.set(0.3, 0.3);
@@ -4844,6 +4955,7 @@ function resetWorld() {
   animated.blades.length = 0;
   animated.boats.length = 0;
   animated.homes.length = 0;
+  movers = [];
   anims = [];
   setGlow(0);
 }
@@ -5070,6 +5182,7 @@ function undo() {
       l.userData.free = m.lights[i];
     });
     animated.blades.length = m.blades;
+    movers = movers.filter(mv => mv.ranges.every(rg => rg.s + rg.n <= rg.p.im.count)); // was zur zurückgenommenen Kachel gehörte
     animated.boats.length = m.boats;
     setGlow(m.glow);
     tiles.pop();
@@ -7928,6 +8041,7 @@ function frame() {
     a.done = k >= 1;
   }
   if (anims.length) anims = anims.filter(a => !a.done);
+  stepMovers(T);
   flush(MAIN);
 
   /* Tageszeit folgt dem Stapel */
@@ -7953,6 +8067,7 @@ function frame() {
   sun.target.position.set(isle.c.x, 0, isle.c.z);
   sun.target.updateMatrixWorld();
   windU.value = T;
+  flowU.value = T;
   updateAtmosphere();
 
   /* Kamera folgt der wachsenden Insel */
@@ -8047,13 +8162,13 @@ function frame() {
     fp.needsUpdate = true;
   }
   /* ohne Fokus (etwa in einem Fenster neben dem Chat) reicht jedes zweite Bild */
-  /* Akku: ruht das Spiel einige Sekunden, genügen 30 Bilder, nach einer Minute 15; jede Berührung weckt es sofort */
+  /* Akku: ruht das Spiel einige Sekunden, genügen 30 Bilder; jede Berührung weckt es sofort */
   if (woke || anims.length || lookBusy) {
     lastActive = now;
     woke = false;
   }
   const rest = now - lastActive,
-    gap = rest > 60 ? 0.062 : rest > 6 || settings.cap30 ? 0.031 : 0;
+    gap = rest > 6 || settings.cap30 ? 0.031 : 0;
   if ((document.hasFocus() || fc2++ & 1) && now - lastDraw > gap) {
     renderer.render(scene, camera);
     lastDraw = now;
@@ -8424,7 +8539,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '5ecad18e';
+const VERSION = '8bcb8e92';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })),
   queue,
