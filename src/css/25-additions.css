@@ -97,3 +97,62 @@
   font-size: calc(12.5px * var(--ts));
   color: rgba(243, 239, 226, 0.75);
 }
+
+/* Menü: drei Gruppen mit Überschrift, jeder Eintrag mit einem kleinen Liniensymbol */
+.menuGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.menuGroup[hidden] {
+  display: none;
+}
+.menuGroup + .menuGroup {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(243, 239, 226, 0.1);
+}
+.menu .menuHead {
+  margin: 4px 12px 2px;
+  font: 700 calc(11px * var(--ts)) / 1 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #e9c46a;
+}
+.menuGroup button {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  column-gap: 12px;
+  row-gap: 1px;
+  align-items: center;
+  padding: 8px 12px;
+  min-height: 44px;
+}
+.menuGroup button > .mi {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  color: #e9c46a;
+}
+.menuGroup button > .mi svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.menuGroup button > span,
+.menuGroup button > small {
+  grid-column: 2;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .menuGroup button > small {
+    display: none;
+  }
+  .menuGroup button {
+    min-height: 38px;
+    padding: 5px 12px;
+  }
+}
