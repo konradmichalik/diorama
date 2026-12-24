@@ -10,16 +10,19 @@ function mileStats() {
 let mileSeen = null;
 on('newGame', () => {
   mileSeen = mileTiers();
+  gameMiles = [];
 });
-function mileCheck(delay) {
+let gameMiles = []; // auf dieser Insel erreichte Stufen, für die Abschlusskarte
+function mileCheck() {
   if (!mileSeen) mileSeen = mileTiers();
-  let k = 0;
+  const out = [];
   for (const M of MILESTONES) {
     const now = mileTier(M);
     if (now <= (mileSeen[M.id] || 0)) continue;
     mileSeen[M.id] = now;
-    celebrate(M.name, `${TIER_NAMES[now]} · ${M.steps[now - 1]} ${M.unit}`, delay + 700 * k++, 'Meilenstein', '✦');
+    out.push({ name: M.name, tier: TIER_NAMES[now], note: `${M.steps[now - 1]} ${M.unit}` });
   }
+  return out;
 }
 on('placed', ({ before }) => {
   if (demo || tutGame) return;
@@ -33,7 +36,7 @@ on('finished', () => {
   ms.area = Math.max(ms.area || 0, ...ORDER.map(t => largest(t)));
   if (mode === 'daily') ms.daily = (ms.daily || 0) + 1;
   ms.streak = Math.max(ms.streak || 0, stats.streak || 0);
-  mileCheck(2600);
+  gameMiles = mileCheck();
 });
 function openMiles() {
   menu.hidden = true;

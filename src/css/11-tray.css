@@ -172,10 +172,6 @@
   line-height: 1.4;
   color: #d7e4e2;
 }
-.done #doneMeta {
-  font-size: calc(13px * var(--ts));
-  color: var(--paper-soft);
-}
 .done .row {
   display: flex;
   flex-wrap: wrap;

@@ -182,10 +182,15 @@ function sfxUi(kind) {
   } else if (kind === 'undo') osc('sine', 520, t, 0.2, 0.13, sfxBus, 250);
   else osc('triangle', 900, t, 0.05, 0.05, sfxBus);
 }
-function sfxEnd() {
+function sfxEnd(wait) {
   if (!settings.sound || !audio()) return;
-  const t = ac.currentTime + 0.6;
+  const t = ac.currentTime + (wait || 0.6);
   [0, 2, 4, 7].forEach((n, k) => osc('triangle', SCALE[n], t + k * 0.16, 1.8, 0.1, sfxBus));
+}
+// leiser Einzelton für jede Zeile der Abschlusskarte, Schritt für Schritt höher
+function sfxStep(k, wait) {
+  if (!settings.sound || !audio()) return;
+  osc('triangle', PLUCK[Math.min(PLUCK.length - 1, 2 + k)], ac.currentTime + wait, 0.5, 0.05, sfxBus);
 }
 
 /* Hintergrundmusik: weiche Akkordflächen und einzelne gezupfte Töne mit Echo, nachts ruhiger und dunkler */

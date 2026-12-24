@@ -168,3 +168,7 @@
     left: 25px;
   }
 }
+.cheer.out {
+  opacity: 0;
+  transition: opacity 0.28s ease-out;
+}

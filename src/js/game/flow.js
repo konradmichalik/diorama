@@ -300,12 +300,17 @@ function finish() {
       stats.lastDaily = t;
     }
   }
+  // laufende Einblendungen weichen, damit die Insel einen Moment für sich hat
+  for (const c of document.querySelectorAll('#cheers .cheer')) {
+    c.classList.add('out');
+    setTimeout(() => c.remove(), 320);
+  }
   emit('finished', { record });
   saveStats();
   renderEnd(record, true, tripFrom);
   setTimeout(keepIsland, 1200); // erst wenn die letzte Kachel liegt und die Markierungen weg sind
   $('say').textContent = `Insel vollendet mit ${score} Punkten.`;
   controls.autoRotate = !RM;
-  sfxEnd();
+  sfxEnd(1.3);
 }
 let countTimer = 0;

@@ -540,6 +540,10 @@ body:has(#fail:not([hidden])) #loader {
     left: 25px;
   }
 }
+.cheer.out {
+  opacity: 0;
+  transition: opacity 0.28s ease-out;
+}
 .doneTop {
   display: flex;
   align-items: center;
@@ -626,39 +630,65 @@ body:has(#fail:not([hidden])) #loader {
   background-clip: text;
   color: transparent;
 }
+/* Abschluss: --b ist der Takt, in dem die Insel allein steht; alles Weitere setzt danach ein */
+.tray.ending {
+  animation: endRise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--b, 1.1s) - 0.35s) both;
+}
+@keyframes endRise {
+  from {
+    opacity: 0;
+    translate: 0 34px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.done {
+  --b: 1.1s;
+}
 .done.anim .medal {
-  animation: medalIn 1s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+  animation: medalIn 1s cubic-bezier(0.2, 0.9, 0.25, 1.15) var(--b) both;
 }
 .done.anim .medal::after {
-  animation: shine 1.3s ease-in-out 1s 2 both;
+  animation: shine 1.3s ease-in-out calc(var(--b) + 1s) 2 both;
 }
 .done.anim .doneNum {
-  animation: popIn 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.3) 0.3s both;
+  animation: popIn 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.3) calc(var(--b) + 0.3s) both;
+}
+.done.anim #doneName {
+  animation: fadeUp 0.45s ease-out calc(var(--b) + 0.55s) both;
 }
 .done.anim #doneTitle {
-  animation: popIn 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.2) 0.75s both;
+  animation: popIn 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.2) calc(var(--b) + 0.75s) both;
 }
 .done.anim.record #doneTitle {
   animation:
-    popIn 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.2) 0.75s both,
-    shimmer 2.2s linear 1.2s infinite;
+    popIn 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.2) calc(var(--b) + 0.75s) both,
+    shimmer 2.2s linear calc(var(--b) + 1.2s) infinite;
 }
 .done.anim .doneStats span {
   animation: popIn 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.3) both;
 }
 .done.anim .doneStats span:nth-child(1) {
-  animation-delay: 1.1s;
+  animation-delay: calc(var(--b) + 1.1s);
 }
 .done.anim .doneStats span:nth-child(2) {
-  animation-delay: 1.25s;
+  animation-delay: calc(var(--b) + 1.22s);
 }
 .done.anim .doneStats span:nth-child(3) {
-  animation-delay: 1.4s;
+  animation-delay: calc(var(--b) + 1.34s);
 }
 .done.anim #doneText,
-.done.anim #doneMeta,
 .done.anim .row {
-  animation: fadeUp 0.5s ease-out 1.6s both;
+  animation: fadeUp 0.5s ease-out calc(var(--b) + 1.5s) both;
+}
+/* ein Tipp auf die Karte: alles steht sofort */
+.tray.ending:has(.done.skip),
+.done.skip *,
+.done.skip *::after {
+  animation-duration: 0.01s !important;
+  animation-delay: 0s !important;
 }
 .doneNum output.bump {
   animation: bump 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.4);
@@ -770,48 +800,38 @@ body:has(#fail:not([hidden])) #loader {
   display: flex;
   justify-content: center;
 }
-.done .trip {
-  display: block;
-  width: 100%;
-  margin: 12px 0 0;
-  padding: 10px 12px 9px;
-  background: var(--ink-2);
-  border: 1px solid rgba(251, 248, 238, 0.18);
-  border-radius: 14px;
-  color: #d7e4e2;
-  font: inherit;
-  font-size: calc(12.5px * var(--ts));
-  font-weight: 400;
-  line-height: 1.35;
+/* Zeilen der Abschlusskarte: Etappe, Entdeckungen, Meilensteine. Gleicher Aufbau, eine nach der anderen. */
+.acts {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
   text-align: left;
-  position: relative;
-  cursor: pointer;
+}
+.done .act {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 7px;
+  width: 100%;
   min-height: 0;
-}
-.done .trip:hover {
-  border-color: var(--sun);
+  padding: 9px 12px;
   background: var(--ink-2);
+  border: 1px solid rgba(251, 248, 238, 0.16);
+  border-radius: 14px;
+  color: var(--paper);
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
 }
-.tripBar {
-  display: block;
-  height: 8px;
-  margin-right: 34px;
-  border-radius: 999px;
-  background: rgba(251, 248, 238, 0.14);
-  overflow: hidden;
-  margin-bottom: 7px;
+.done button.act {
+  cursor: pointer;
 }
-.tripBar i {
-  display: block;
-  height: 100%;
-  width: 0;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #7dbe5a, var(--sun));
+.done button.act:hover {
+  background: var(--ink-2);
+  border-color: var(--sun);
 }
-.tripStamp {
-  position: absolute;
-  right: 10px;
-  top: 4px;
+.actIco {
   width: 24px;
   height: 27px;
   display: grid;
@@ -820,9 +840,98 @@ body:has(#fail:not([hidden])) #loader {
   background: var(--sun);
   color: var(--ink);
   font: 800 calc(12px * var(--ts))/1 var(--font-display);
+  font-style: normal;
 }
-.done.anim .trip {
-  animation: fadeUp 0.5s ease-out 1.7s both;
+.act.miss .actIco {
+  background: rgba(251, 248, 238, 0.22);
+  color: var(--paper);
+}
+.actMain {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.actMain b {
+  font: 700 calc(13.5px * var(--ts))/1.25 var(--font-body);
+}
+.actMain small {
+  font-size: calc(11.5px * var(--ts));
+  line-height: 1.35;
+  color: #c3d3d1;
+}
+.actPips {
+  display: flex;
+  gap: 4px;
+}
+.actPips i {
+  width: 13px;
+  height: 15px;
+  clip-path: var(--hex);
+  background: rgba(251, 248, 238, 0.2);
+}
+.actPips i.on {
+  background: var(--sun);
+}
+.actPics {
+  display: flex;
+}
+.actPics img,
+.actPics em {
+  width: 30px;
+  height: 30px;
+  margin-left: -7px;
+  border-radius: 9px;
+  background: #e9f1ef;
+  border: 2px solid var(--ink-2);
+  object-fit: cover;
+}
+.actPics > :first-child {
+  margin-left: 0;
+}
+.actPics em {
+  display: grid;
+  place-items: center;
+  background: rgba(251, 248, 238, 0.16);
+  color: var(--paper);
+  font: 700 calc(11px * var(--ts))/1 var(--font-body);
+  font-style: normal;
+}
+.actBar {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(251, 248, 238, 0.14);
+  overflow: hidden;
+}
+.actBar i {
+  display: block;
+  height: 100%;
+  width: var(--to, 0%);
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7dbe5a, var(--sun));
+}
+.done.anim .act {
+  animation: fadeUp 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0s) both;
+}
+.done.anim .actIco {
+  animation: popIn 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.4) calc(var(--d, 0s) + 0.12s) both;
+}
+.done.anim .actPips i.now {
+  animation: popIn 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.6) calc(var(--d, 0s) + 0.4s) both;
+}
+.done.anim .actPics > * {
+  animation: popIn 0.4s cubic-bezier(0.2, 0.9, 0.25, 1.4) calc(var(--d, 0s) + 0.25s + var(--i, 0) * 0.09s) both;
+}
+.done.anim .actBar i {
+  animation: barTo 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--d, 0s) + 0.3s) both;
+}
+@keyframes barTo {
+  from {
+    width: var(--from, 0%);
+  }
+  to {
+    width: var(--to, 0%);
+  }
 }
 .settings.journal {
   width: min(520px, calc(100% - 20px));
@@ -839,6 +948,45 @@ body:has(#fail:not([hidden])) #loader {
   padding: 18px 20px 14px;
   background: linear-gradient(180deg, #1d4a57, #14323b);
   color: var(--paper);
+}
+/* Querformat am Telefon: wenig Höhe, darum einzeilige Zeilen ohne Balken und Nebentext */
+@media (orientation: landscape) and (max-height: 520px) {
+  .acts {
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .done .act {
+    padding: 5px 9px;
+    column-gap: 8px;
+    border-radius: 11px;
+  }
+  .actBar,
+  .actPips,
+  .act[data-act='finds'] small,
+  .act[data-act='miles'] b {
+    display: none;
+  }
+  .actMain small {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .actIco {
+    width: 20px;
+    height: 23px;
+  }
+  .done .act {
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+  }
+  .actPics img,
+  .actPics em {
+    width: 24px;
+    height: 24px;
+  }
+  .done .doneStats {
+    display: none;
+  }
 }
 .jrKicker {
   margin: 0 0 4px;
@@ -2161,10 +2309,6 @@ button.tag {
   font-size: calc(15px * var(--ts));
   line-height: 1.4;
   color: #d7e4e2;
-}
-.done #doneMeta {
-  font-size: calc(13px * var(--ts));
-  color: var(--paper-soft);
 }
 .done .row {
   display: flex;
@@ -4005,11 +4149,7 @@ body.tut-early .quests {
     <h2 id="doneTitle">Die Insel ist vollendet</h2>
     <p class="doneStats"><span><b id="dsTiles">0</b> Kacheln</span><span><b id="dsQuests">0</b> Aufträge</span><span><b id="dsBest">0</b> Bestwert</span></p>
     <p id="doneText"></p>
-    <p id="doneMeta"></p>
-    <button type="button" class="trip" id="trip" title="Reisekarte öffnen">
-      <span class="tripBar"><i id="tripFill"></i></span><span class="tripStamp" id="tripStep">1</span>
-      <span id="tripText"></span>
-    </button>
+    <div class="acts" id="acts"></div>
     <div class="row">
       <button id="again">Neue Insel</button>
       <button id="postcard" class="quiet">Postkarte</button>
@@ -4038,6 +4178,6 @@ body.tut-early .quests {
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="game.js?v=fcb169f3"></script>
+<script src="game.js?v=239befbe"></script>
 </body>
 </html>

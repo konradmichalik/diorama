@@ -11,23 +11,121 @@ const recipe = R =>
         ? 'Besondere Entdeckung'
         : 'Seltene Entdeckung'
     : `${TYPES[R.type].name} neben ${TYPES[R.near].name}`;
-function renderTrip(from, animate) {
-  const n = foundCount(),
-    news = gameFinds.map(id => RBY[id]).filter(Boolean),
-    fill = $('tripFill'),
-    end = (n / JR().length) * 100,
-    begin = ((n - news.length) / JR().length) * 100;
-  $('tripText').textContent = `Entdeckungen: ${n}` + (news.length ? ` · neu: ${news.map(R => R.name).join(', ')}` : ' · zur Reisekarte');
-  $('tripStep').textContent = n;
-  fill.style.transition = 'none';
-  fill.style.width = (animate && !RM ? begin : end) + '%';
-  if (animate && !RM)
-    setTimeout(() => {
-      fill.style.transition = 'width 1.4s cubic-bezier(.2,.8,.2,1)';
-      fill.style.width = end + '%';
-    }, 1900);
-  if (animate && news.length) setTimeout(() => showFinds(news), RM ? 600 : 3400);
+/* Die Abschlusskarte erzählt in ruhigen Zeilen nacheinander, was die Insel gebracht hat: Etappe, Entdeckungen, Meilensteine.
+   Jede Zeile bekommt ihren Einsatz als --d; ohne Animation stehen alle sofort da. */
+function actRow(kind, glyph, title, note, at) {
+  const row = document.createElement(kind === 'miles' ? 'div' : 'button'),
+    ico = document.createElement('i'),
+    main = document.createElement('span'),
+    b = document.createElement('b'),
+    sm = document.createElement('small');
+  row.className = 'act';
+  row.dataset.act = kind;
+  if (kind !== 'miles') row.type = 'button';
+  row.style.setProperty('--d', at.toFixed(2) + 's');
+  ico.className = 'actIco';
+  ico.textContent = glyph;
+  ico.setAttribute('aria-hidden', 'true');
+  main.className = 'actMain';
+  b.textContent = title;
+  sm.textContent = note;
+  main.append(b, sm);
+  row.append(ico, main);
+  return row;
 }
+function renderActs(start) {
+  const box = $('acts'),
+    rows = [],
+    STEP = 0.6;
+  let at = start;
+  if (mode === 'camp' && camp) {
+    const st = stageNow(),
+      have = Math.min(goalHave(st.goal), 99999),
+      ok = campHit || have >= st.goal[2],
+      row = actRow(
+        'stage',
+        ok ? '★' : '☆',
+        `${destOf(camp.type).name} · Etappe ${camp.i + 1} ${ok ? 'geschafft' : 'verfehlt'}`,
+        `${goalText(st.goal)} · erreicht: ${have}` + (ok ? (campNews ? ' · ' + campNews : '') : ' · noch einmal oder andere Etappe'),
+        at
+      ),
+      pips = document.createElement('span');
+    pips.className = 'actPips';
+    pips.setAttribute('aria-label', `${[0, 1, 2].filter(k => campDone(camp.type, k)).length} von 3 Etappen dieser Insel`);
+    for (let k = 0; k < 3; k++) {
+      const p = document.createElement('i');
+      if (campDone(camp.type, k)) p.className = k === camp.i && ok ? 'on now' : 'on';
+      pips.append(p);
+    }
+    row.append(pips);
+    row.classList.toggle('miss', !ok);
+    rows.push(row);
+    at += STEP;
+  }
+  if (mode !== 'zen') {
+    const n = foundCount(),
+      all = JR().length,
+      news = gameFinds.map(id => RBY[id]).filter(Boolean),
+      row = actRow(
+        'finds',
+        '✦',
+        news.length ? (news.length === 1 ? `Neue Entdeckung: ${news[0].name}` : `${news.length} neue Entdeckungen`) : 'Entdeckungen',
+        `${n} von ${all} gefunden` + (news.length ? '' : ' · zur Reisekarte'),
+        at
+      ),
+      bar = document.createElement('span'),
+      fill = document.createElement('i');
+    if (news.length) {
+      const pics = document.createElement('span'),
+        MAX = 6;
+      pics.className = 'actPics';
+      news.slice(0, news.length > MAX ? MAX - 1 : MAX).forEach((R, k) => {
+        const img = document.createElement('img'),
+          src = findImg(R.type, R.v);
+        img.alt = R.name;
+        img.title = R.name;
+        img.style.setProperty('--i', k);
+        if (src) img.src = src;
+        pics.append(img);
+      });
+      if (news.length > MAX) {
+        const more = document.createElement('em');
+        more.textContent = '+' + (news.length - MAX + 1);
+        more.style.setProperty('--i', MAX - 1);
+        pics.append(more);
+      }
+      row.append(pics);
+    }
+    bar.className = 'actBar';
+    fill.style.setProperty('--from', ((n - news.length) / all) * 100 + '%');
+    fill.style.setProperty('--to', (n / all) * 100 + '%');
+    bar.append(fill);
+    row.append(bar);
+    row.news = news;
+    rows.push(row);
+    at += STEP + (news.length ? 0.35 : 0);
+  }
+  if (gameMiles.length) {
+    const row = actRow(
+      'miles',
+      '◆',
+      gameMiles.length === 1 ? 'Meilenstein erreicht' : `${gameMiles.length} Meilensteine erreicht`,
+      gameMiles.map(m => `${m.name} (${m.tier})`).join(' · '),
+      at
+    );
+    rows.push(row);
+    at += STEP;
+  }
+  box.replaceChildren(...rows);
+  box.hidden = !rows.length;
+  return at;
+}
+$('acts').addEventListener('click', e => {
+  const row = e.target.closest('.act');
+  if (!row || row.dataset.act === 'miles') return;
+  if (row.dataset.act === 'finds' && row.news && row.news.length) showFinds(row.news);
+  else openJournal();
+});
 /* Die Reisekarte: die Inselkette als schwebender Pfad aus echten Kacheln, in 3D gerendert. Sichtbar sind nur erreichte Inseln und die nächste als nacktes Land; alles dahinter liegt noch im Dunst. */
 let tripMap = { key: '', url: '', isles: [], home: [0, 0] },
   jrArmed = 0;
@@ -406,4 +504,3 @@ $('jrClose').addEventListener('click', () => {
 });
 $('introJournal').addEventListener('click', openJournal);
 $('openJournal').addEventListener('click', openJournal);
-$('trip').addEventListener('click', openJournal);

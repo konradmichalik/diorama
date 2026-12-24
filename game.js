@@ -4862,6 +4862,7 @@ const fresh = new Set();
 function celebrate(title, reward, delay, kicker, glyph) {
   if (demo) return;
   setTimeout(() => {
+    if (over) return; // am Ende erzählt die Abschlusskarte, was erreicht wurde
     const el = document.createElement('div'),
       burst = document.createElement('div'),
       seal = document.createElement('div'),
@@ -5280,13 +5281,18 @@ function finish() {
       stats.lastDaily = t;
     }
   }
+  // laufende Einblendungen weichen, damit die Insel einen Moment für sich hat
+  for (const c of document.querySelectorAll('#cheers .cheer')) {
+    c.classList.add('out');
+    setTimeout(() => c.remove(), 320);
+  }
   emit('finished', { record });
   saveStats();
   renderEnd(record, true, tripFrom);
   setTimeout(keepIsland, 1200); // erst wenn die letzte Kachel liegt und die Markierungen weg sind
   $('say').textContent = `Insel vollendet mit ${score} Punkten.`;
   controls.autoRotate = !RM;
-  sfxEnd();
+  sfxEnd(1.3);
 }
 let countTimer = 0;
 /* ---------- Stürmische Insel: in festen Abständen reißt ein Sturm die ungeschützteste Randkachel fort ---------- */
@@ -5372,23 +5378,121 @@ const recipe = R =>
         ? 'Besondere Entdeckung'
         : 'Seltene Entdeckung'
     : `${TYPES[R.type].name} neben ${TYPES[R.near].name}`;
-function renderTrip(from, animate) {
-  const n = foundCount(),
-    news = gameFinds.map(id => RBY[id]).filter(Boolean),
-    fill = $('tripFill'),
-    end = (n / JR().length) * 100,
-    begin = ((n - news.length) / JR().length) * 100;
-  $('tripText').textContent = `Entdeckungen: ${n}` + (news.length ? ` · neu: ${news.map(R => R.name).join(', ')}` : ' · zur Reisekarte');
-  $('tripStep').textContent = n;
-  fill.style.transition = 'none';
-  fill.style.width = (animate && !RM ? begin : end) + '%';
-  if (animate && !RM)
-    setTimeout(() => {
-      fill.style.transition = 'width 1.4s cubic-bezier(.2,.8,.2,1)';
-      fill.style.width = end + '%';
-    }, 1900);
-  if (animate && news.length) setTimeout(() => showFinds(news), RM ? 600 : 3400);
+/* Die Abschlusskarte erzählt in ruhigen Zeilen nacheinander, was die Insel gebracht hat: Etappe, Entdeckungen, Meilensteine.
+   Jede Zeile bekommt ihren Einsatz als --d; ohne Animation stehen alle sofort da. */
+function actRow(kind, glyph, title, note, at) {
+  const row = document.createElement(kind === 'miles' ? 'div' : 'button'),
+    ico = document.createElement('i'),
+    main = document.createElement('span'),
+    b = document.createElement('b'),
+    sm = document.createElement('small');
+  row.className = 'act';
+  row.dataset.act = kind;
+  if (kind !== 'miles') row.type = 'button';
+  row.style.setProperty('--d', at.toFixed(2) + 's');
+  ico.className = 'actIco';
+  ico.textContent = glyph;
+  ico.setAttribute('aria-hidden', 'true');
+  main.className = 'actMain';
+  b.textContent = title;
+  sm.textContent = note;
+  main.append(b, sm);
+  row.append(ico, main);
+  return row;
 }
+function renderActs(start) {
+  const box = $('acts'),
+    rows = [],
+    STEP = 0.6;
+  let at = start;
+  if (mode === 'camp' && camp) {
+    const st = stageNow(),
+      have = Math.min(goalHave(st.goal), 99999),
+      ok = campHit || have >= st.goal[2],
+      row = actRow(
+        'stage',
+        ok ? '★' : '☆',
+        `${destOf(camp.type).name} · Etappe ${camp.i + 1} ${ok ? 'geschafft' : 'verfehlt'}`,
+        `${goalText(st.goal)} · erreicht: ${have}` + (ok ? (campNews ? ' · ' + campNews : '') : ' · noch einmal oder andere Etappe'),
+        at
+      ),
+      pips = document.createElement('span');
+    pips.className = 'actPips';
+    pips.setAttribute('aria-label', `${[0, 1, 2].filter(k => campDone(camp.type, k)).length} von 3 Etappen dieser Insel`);
+    for (let k = 0; k < 3; k++) {
+      const p = document.createElement('i');
+      if (campDone(camp.type, k)) p.className = k === camp.i && ok ? 'on now' : 'on';
+      pips.append(p);
+    }
+    row.append(pips);
+    row.classList.toggle('miss', !ok);
+    rows.push(row);
+    at += STEP;
+  }
+  if (mode !== 'zen') {
+    const n = foundCount(),
+      all = JR().length,
+      news = gameFinds.map(id => RBY[id]).filter(Boolean),
+      row = actRow(
+        'finds',
+        '✦',
+        news.length ? (news.length === 1 ? `Neue Entdeckung: ${news[0].name}` : `${news.length} neue Entdeckungen`) : 'Entdeckungen',
+        `${n} von ${all} gefunden` + (news.length ? '' : ' · zur Reisekarte'),
+        at
+      ),
+      bar = document.createElement('span'),
+      fill = document.createElement('i');
+    if (news.length) {
+      const pics = document.createElement('span'),
+        MAX = 6;
+      pics.className = 'actPics';
+      news.slice(0, news.length > MAX ? MAX - 1 : MAX).forEach((R, k) => {
+        const img = document.createElement('img'),
+          src = findImg(R.type, R.v);
+        img.alt = R.name;
+        img.title = R.name;
+        img.style.setProperty('--i', k);
+        if (src) img.src = src;
+        pics.append(img);
+      });
+      if (news.length > MAX) {
+        const more = document.createElement('em');
+        more.textContent = '+' + (news.length - MAX + 1);
+        more.style.setProperty('--i', MAX - 1);
+        pics.append(more);
+      }
+      row.append(pics);
+    }
+    bar.className = 'actBar';
+    fill.style.setProperty('--from', ((n - news.length) / all) * 100 + '%');
+    fill.style.setProperty('--to', (n / all) * 100 + '%');
+    bar.append(fill);
+    row.append(bar);
+    row.news = news;
+    rows.push(row);
+    at += STEP + (news.length ? 0.35 : 0);
+  }
+  if (gameMiles.length) {
+    const row = actRow(
+      'miles',
+      '◆',
+      gameMiles.length === 1 ? 'Meilenstein erreicht' : `${gameMiles.length} Meilensteine erreicht`,
+      gameMiles.map(m => `${m.name} (${m.tier})`).join(' · '),
+      at
+    );
+    rows.push(row);
+    at += STEP;
+  }
+  box.replaceChildren(...rows);
+  box.hidden = !rows.length;
+  return at;
+}
+$('acts').addEventListener('click', e => {
+  const row = e.target.closest('.act');
+  if (!row || row.dataset.act === 'miles') return;
+  if (row.dataset.act === 'finds' && row.news && row.news.length) showFinds(row.news);
+  else openJournal();
+});
 /* Die Reisekarte: die Inselkette als schwebender Pfad aus echten Kacheln, in 3D gerendert. Sichtbar sind nur erreichte Inseln und die nächste als nacktes Land; alles dahinter liegt noch im Dunst. */
 let tripMap = { key: '', url: '', isles: [], home: [0, 0] },
   jrArmed = 0;
@@ -5767,7 +5871,6 @@ $('jrClose').addEventListener('click', () => {
 });
 $('introJournal').addEventListener('click', openJournal);
 $('openJournal').addEventListener('click', openJournal);
-$('trip').addEventListener('click', openJournal);
 /* ---------- Karte der neuen Entdeckungen am Ende einer Insel ---------- */
 function showFinds(list) {
   // eine einzige Karte, auch wenn eine Insel viele Entdeckungen gebracht hat
@@ -6207,6 +6310,7 @@ const MILESTONES = [
 /* ---------- Die Reise im Spiel: Etappen starten, Ziele prüfen, Entdeckungen freischalten ---------- */
 let camp = null,
   campHit = false,
+  campNews = '', // was die geschaffte Etappe freigeschaltet hat, für die Abschlusskarte
   campMove = 0; // bester einzelner Zug dieser Etappe
 function campDone(t, i) {
   return !!(stats.camp && stats.camp[t] && stats.camp[t][i]);
@@ -6327,14 +6431,18 @@ on('placed', ({ q, r, before }) => {
         : camp.i === 1
           ? 'Besondere Entdeckungen offen'
           : `${destOf(camp.type).name} vollendet`;
+    campNews = first ? won : '';
     celebrate('Etappe geschafft', won, 900, MODES.camp.name, '★');
-    if (first && camp.type === 'wasser' && camp.i === 0)
+    if (first && camp.type === 'wasser' && camp.i === 0) {
+      campNews += ' · neue Landschaft: Fluss';
       celebrate('Neue Landschaft: Fluss', 'Ab der nächsten Insel im Beutel', 2600, 'Freigeschaltet', '≈');
+    }
   }
   hud();
 });
 on('newGame', () => {
   campMove = 0;
+  campNews = '';
 });
 /* ---------- Diorama teilen: Bild aus der laufenden Szene, Link und QR-Code ---------- */
 const GAME_URL = 'https://konradmichalik.github.io/diorama/',
@@ -6577,16 +6685,19 @@ function mileStats() {
 let mileSeen = null;
 on('newGame', () => {
   mileSeen = mileTiers();
+  gameMiles = [];
 });
-function mileCheck(delay) {
+let gameMiles = []; // auf dieser Insel erreichte Stufen, für die Abschlusskarte
+function mileCheck() {
   if (!mileSeen) mileSeen = mileTiers();
-  let k = 0;
+  const out = [];
   for (const M of MILESTONES) {
     const now = mileTier(M);
     if (now <= (mileSeen[M.id] || 0)) continue;
     mileSeen[M.id] = now;
-    celebrate(M.name, `${TIER_NAMES[now]} · ${M.steps[now - 1]} ${M.unit}`, delay + 700 * k++, 'Meilenstein', '✦');
+    out.push({ name: M.name, tier: TIER_NAMES[now], note: `${M.steps[now - 1]} ${M.unit}` });
   }
+  return out;
 }
 on('placed', ({ before }) => {
   if (demo || tutGame) return;
@@ -6600,7 +6711,7 @@ on('finished', () => {
   ms.area = Math.max(ms.area || 0, ...ORDER.map(t => largest(t)));
   if (mode === 'daily') ms.daily = (ms.daily || 0) + 1;
   ms.streak = Math.max(ms.streak || 0, stats.streak || 0);
-  mileCheck(2600);
+  gameMiles = mileCheck();
 });
 function openMiles() {
   menu.hidden = true;
@@ -6649,13 +6760,13 @@ function renderEnd(record, animate, tripFrom) {
       .slice()
       .reverse()
       .find(m => score < m[1]);
-  $('doneName').textContent = 'Insel ' + islandName();
+  $('doneName').textContent = 'Insel ' + islandName() + ' · ' + cfg().name;
   $('doneTitle').textContent = record ? 'Neuer Bestwert' : medal ? `${medal[0]} für deine Insel` : 'Die Insel ist vollendet';
   $('doneText').textContent =
     (medal && record ? `${medal[0]} für deine Insel. ` : '') +
-    (nextM ? `${nextM[0]} gibt es ab ${nextM[1]} Punkten.` : medal ? 'Mehr geht nicht: die höchste Auszeichnung.' : '');
+    (nextM ? `${nextM[0]} gibt es ab ${nextM[1]} Punkten.` : medal ? 'Mehr geht nicht: die höchste Auszeichnung.' : '') +
+    (mode === 'daily' ? ` Serie: ${stats.streak} ${stats.streak === 1 ? 'Tag' : 'Tage'}.` : '');
   $('doneText').hidden = !$('doneText').textContent;
-  $('doneMeta').textContent = cfg().name + (mode === 'daily' ? ` · Serie: ${stats.streak} ${stats.streak === 1 ? 'Tag' : 'Tage'}` : '');
   $('dsTiles').textContent = placed;
   $('dsQuests').textContent = questsDone;
   $('dsBest').textContent = stats.bestBy[mode] || score;
@@ -6668,10 +6779,7 @@ function renderEnd(record, animate, tripFrom) {
     const st = stageNow(),
       ok2 = campHit || goalHave(st.goal) >= st.goal[2];
     $('doneTitle').textContent = ok2 ? 'Etappe geschafft' : 'Ziel verfehlt';
-    $('doneText').textContent =
-      `Ziel: ${goalText(st.goal)} · erreicht: ${Math.min(goalHave(st.goal), 99999)}` +
-      (ok2 ? '' : '. Versuch es noch einmal oder wähle auf der Reisekarte eine andere Etappe.');
-    $('doneText').hidden = false;
+    $('doneText').hidden = true; // Ziel und Stand stehen in der Etappen-Zeile
   }
   $('otherMode').textContent = 'Zur Reisekarte';
   $('coach').hidden = true;
@@ -6688,24 +6796,31 @@ function renderEnd(record, animate, tripFrom) {
     $('again').dataset.go = failed || mode === 'zen' ? '' : journeyDone ? 'free' : nextStage() ? 'next' : '';
   }
   $('share').textContent = 'Ergebnis kopieren';
-  $('trip').hidden = mode === 'zen';
-  renderTrip(tripFrom === undefined ? stats.journey || 0 : tripFrom, !!animate);
   clearInterval(countTimer);
-  const out = $('doneScore');
+  const out = $('doneScore'),
+    tray = box.closest('.tray');
+  box.classList.remove('anim', 'skip');
+  tray.classList.remove('ending');
   if (!animate || RM) {
-    box.classList.remove('anim');
+    renderActs(0);
     out.textContent = score;
     return;
   }
-  /* verspielter Abschluss: Auszeichnung fällt ein, die Punkte zählen hoch, Sechseck-Konfetti regnet */
-  box.classList.remove('anim');
+  /* Abschluss in drei Takten: erst gehört der Blick der Insel, dann steigt die Karte auf (Auszeichnung, Punkte),
+     danach erzählen die Zeilen nacheinander von Etappe, Entdeckungen und Meilensteinen. Ein Tipp auf die Karte überspringt alles. */
+  const BEAT = 1.1,
+    dur = Math.min(1400, 500 + score * 1.2),
+    rowsAt = BEAT + 0.45 + dur / 1000 + 0.25;
+  renderActs(rowsAt);
+  [...$('acts').children].forEach((row, k) => sfxStep(k, parseFloat(row.style.getPropertyValue('--d')) + 0.15));
+  box.style.setProperty('--b', BEAT + 's');
   void box.offsetWidth;
   box.classList.add('anim');
-  const t0 = performance.now(),
-    dur = Math.min(1600, 500 + score * 1.4);
+  tray.classList.add('ending');
+  const t0 = performance.now() + BEAT * 1000 + 450;
   out.textContent = '0';
   countTimer = setInterval(() => {
-    const k = Math.min(1, (performance.now() - t0 - 450) / dur);
+    const k = box.classList.contains('skip') ? 1 : Math.min(1, (performance.now() - t0) / dur);
     if (k < 0) return;
     out.textContent = Math.round(score * (1 - Math.pow(1 - k, 3)));
     if (k >= 1) {
@@ -6717,13 +6832,13 @@ function renderEnd(record, animate, tripFrom) {
   }, 33);
   const layer = $('cheers'),
     tones = ['#F6CF57', '#7DBE5A', '#4FB0DC', '#E9806A', '#FBF8EE', '#EDCF70'],
-    n = medal || record ? 44 : 22;
+    n = medal || record ? 36 : 16;
   for (let k = 0; k < n; k++) {
     const p = document.createElement('i');
     p.className = 'rain';
     p.style.left = Math.random() * 100 + '%';
     p.style.background = tones[k % tones.length];
-    p.style.setProperty('--t', Math.random() * 1.3 + 's');
+    p.style.setProperty('--t', BEAT + 0.3 + Math.random() * 1.3 + 's');
     p.style.setProperty('--s', 2.4 + Math.random() * 1.8 + 's');
     p.style.setProperty('--x', Math.random() * 120 - 60 + 'px');
     p.style.setProperty('--r', Math.random() * 720 - 360 + 'deg');
@@ -6731,9 +6846,13 @@ function renderEnd(record, animate, tripFrom) {
     p.style.width = sz + 'px';
     p.style.height = sz * 1.14 + 'px';
     layer.append(p);
-    setTimeout(() => p.remove(), 5600);
+    setTimeout(() => p.remove(), 5600 + BEAT * 1000);
   }
 }
+// ein Tipp auf die Abschlusskarte zeigt sofort alles
+$('done').addEventListener('click', e => {
+  if (!e.target.closest('button')) $('done').classList.add('skip');
+});
 function hud() {
   const S = seasonAt(over ? placed - 1 : placed);
   const sc = $('score');
@@ -7112,10 +7231,15 @@ function sfxUi(kind) {
   } else if (kind === 'undo') osc('sine', 520, t, 0.2, 0.13, sfxBus, 250);
   else osc('triangle', 900, t, 0.05, 0.05, sfxBus);
 }
-function sfxEnd() {
+function sfxEnd(wait) {
   if (!settings.sound || !audio()) return;
-  const t = ac.currentTime + 0.6;
+  const t = ac.currentTime + (wait || 0.6);
   [0, 2, 4, 7].forEach((n, k) => osc('triangle', SCALE[n], t + k * 0.16, 1.8, 0.1, sfxBus));
+}
+// leiser Einzelton für jede Zeile der Abschlusskarte, Schritt für Schritt höher
+function sfxStep(k, wait) {
+  if (!settings.sound || !audio()) return;
+  osc('triangle', PLUCK[Math.min(PLUCK.length - 1, 2 + k)], ac.currentTime + wait, 0.5, 0.05, sfxBus);
 }
 
 /* Hintergrundmusik: weiche Akkordflächen und einzelne gezupfte Töne mit Echo, nachts ruhiger und dunkler */
@@ -8594,7 +8718,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = 'fcb169f3';
+const VERSION = '239befbe';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })),
   queue,

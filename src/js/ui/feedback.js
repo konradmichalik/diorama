@@ -9,6 +9,7 @@ const fresh = new Set();
 function celebrate(title, reward, delay, kicker, glyph) {
   if (demo) return;
   setTimeout(() => {
+    if (over) return; // am Ende erzählt die Abschlusskarte, was erreicht wurde
     const el = document.createElement('div'),
       burst = document.createElement('div'),
       seal = document.createElement('div'),

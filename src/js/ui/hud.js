@@ -7,13 +7,13 @@ function renderEnd(record, animate, tripFrom) {
       .slice()
       .reverse()
       .find(m => score < m[1]);
-  $('doneName').textContent = 'Insel ' + islandName();
+  $('doneName').textContent = 'Insel ' + islandName() + ' · ' + cfg().name;
   $('doneTitle').textContent = record ? 'Neuer Bestwert' : medal ? `${medal[0]} für deine Insel` : 'Die Insel ist vollendet';
   $('doneText').textContent =
     (medal && record ? `${medal[0]} für deine Insel. ` : '') +
-    (nextM ? `${nextM[0]} gibt es ab ${nextM[1]} Punkten.` : medal ? 'Mehr geht nicht: die höchste Auszeichnung.' : '');
+    (nextM ? `${nextM[0]} gibt es ab ${nextM[1]} Punkten.` : medal ? 'Mehr geht nicht: die höchste Auszeichnung.' : '') +
+    (mode === 'daily' ? ` Serie: ${stats.streak} ${stats.streak === 1 ? 'Tag' : 'Tage'}.` : '');
   $('doneText').hidden = !$('doneText').textContent;
-  $('doneMeta').textContent = cfg().name + (mode === 'daily' ? ` · Serie: ${stats.streak} ${stats.streak === 1 ? 'Tag' : 'Tage'}` : '');
   $('dsTiles').textContent = placed;
   $('dsQuests').textContent = questsDone;
   $('dsBest').textContent = stats.bestBy[mode] || score;
@@ -26,10 +26,7 @@ function renderEnd(record, animate, tripFrom) {
     const st = stageNow(),
       ok2 = campHit || goalHave(st.goal) >= st.goal[2];
     $('doneTitle').textContent = ok2 ? 'Etappe geschafft' : 'Ziel verfehlt';
-    $('doneText').textContent =
-      `Ziel: ${goalText(st.goal)} · erreicht: ${Math.min(goalHave(st.goal), 99999)}` +
-      (ok2 ? '' : '. Versuch es noch einmal oder wähle auf der Reisekarte eine andere Etappe.');
-    $('doneText').hidden = false;
+    $('doneText').hidden = true; // Ziel und Stand stehen in der Etappen-Zeile
   }
   $('otherMode').textContent = 'Zur Reisekarte';
   $('coach').hidden = true;
@@ -46,24 +43,31 @@ function renderEnd(record, animate, tripFrom) {
     $('again').dataset.go = failed || mode === 'zen' ? '' : journeyDone ? 'free' : nextStage() ? 'next' : '';
   }
   $('share').textContent = 'Ergebnis kopieren';
-  $('trip').hidden = mode === 'zen';
-  renderTrip(tripFrom === undefined ? stats.journey || 0 : tripFrom, !!animate);
   clearInterval(countTimer);
-  const out = $('doneScore');
+  const out = $('doneScore'),
+    tray = box.closest('.tray');
+  box.classList.remove('anim', 'skip');
+  tray.classList.remove('ending');
   if (!animate || RM) {
-    box.classList.remove('anim');
+    renderActs(0);
     out.textContent = score;
     return;
   }
-  /* verspielter Abschluss: Auszeichnung fällt ein, die Punkte zählen hoch, Sechseck-Konfetti regnet */
-  box.classList.remove('anim');
+  /* Abschluss in drei Takten: erst gehört der Blick der Insel, dann steigt die Karte auf (Auszeichnung, Punkte),
+     danach erzählen die Zeilen nacheinander von Etappe, Entdeckungen und Meilensteinen. Ein Tipp auf die Karte überspringt alles. */
+  const BEAT = 1.1,
+    dur = Math.min(1400, 500 + score * 1.2),
+    rowsAt = BEAT + 0.45 + dur / 1000 + 0.25;
+  renderActs(rowsAt);
+  [...$('acts').children].forEach((row, k) => sfxStep(k, parseFloat(row.style.getPropertyValue('--d')) + 0.15));
+  box.style.setProperty('--b', BEAT + 's');
   void box.offsetWidth;
   box.classList.add('anim');
-  const t0 = performance.now(),
-    dur = Math.min(1600, 500 + score * 1.4);
+  tray.classList.add('ending');
+  const t0 = performance.now() + BEAT * 1000 + 450;
   out.textContent = '0';
   countTimer = setInterval(() => {
-    const k = Math.min(1, (performance.now() - t0 - 450) / dur);
+    const k = box.classList.contains('skip') ? 1 : Math.min(1, (performance.now() - t0) / dur);
     if (k < 0) return;
     out.textContent = Math.round(score * (1 - Math.pow(1 - k, 3)));
     if (k >= 1) {
@@ -75,13 +79,13 @@ function renderEnd(record, animate, tripFrom) {
   }, 33);
   const layer = $('cheers'),
     tones = ['#F6CF57', '#7DBE5A', '#4FB0DC', '#E9806A', '#FBF8EE', '#EDCF70'],
-    n = medal || record ? 44 : 22;
+    n = medal || record ? 36 : 16;
   for (let k = 0; k < n; k++) {
     const p = document.createElement('i');
     p.className = 'rain';
     p.style.left = Math.random() * 100 + '%';
     p.style.background = tones[k % tones.length];
-    p.style.setProperty('--t', Math.random() * 1.3 + 's');
+    p.style.setProperty('--t', BEAT + 0.3 + Math.random() * 1.3 + 's');
     p.style.setProperty('--s', 2.4 + Math.random() * 1.8 + 's');
     p.style.setProperty('--x', Math.random() * 120 - 60 + 'px');
     p.style.setProperty('--r', Math.random() * 720 - 360 + 'deg');
@@ -89,9 +93,13 @@ function renderEnd(record, animate, tripFrom) {
     p.style.width = sz + 'px';
     p.style.height = sz * 1.14 + 'px';
     layer.append(p);
-    setTimeout(() => p.remove(), 5600);
+    setTimeout(() => p.remove(), 5600 + BEAT * 1000);
   }
 }
+// ein Tipp auf die Abschlusskarte zeigt sofort alles
+$('done').addEventListener('click', e => {
+  if (!e.target.closest('button')) $('done').classList.add('skip');
+});
 function hud() {
   const S = seasonAt(over ? placed - 1 : placed);
   const sc = $('score');

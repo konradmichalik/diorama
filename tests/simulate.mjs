@@ -45,21 +45,27 @@ T.OrbitControls = class {
 const element = () =>
   new Proxy(function () {}, {
     get: (t, k) =>
-      k === 'style'
-        ? { setProperty() {} }
-        : k === 'classList'
-          ? { toggle() {}, add() {}, remove() {}, contains: () => false }
-          : k === 'dataset'
-            ? {}
-            : k === 'clientWidth'
-              ? 1200
-              : k === 'clientHeight'
-                ? 800
-                : k === 'hidden'
-                  ? false
-                  : k === 'getBoundingClientRect'
-                    ? () => ({ left: 0, top: 0, width: 1200, height: 800 })
-                    : () => undefined,
+      k === 'children'
+        ? []
+        : k === 'closest'
+          ? () => element()
+          : k === 'querySelectorAll'
+            ? () => []
+            : k === 'style'
+              ? { setProperty() {}, getPropertyValue: () => '' }
+              : k === 'classList'
+                ? { toggle() {}, add() {}, remove() {}, contains: () => false }
+                : k === 'dataset'
+                  ? {}
+                  : k === 'clientWidth'
+                    ? 1200
+                    : k === 'clientHeight'
+                      ? 800
+                      : k === 'hidden'
+                        ? false
+                        : k === 'getBoundingClientRect'
+                          ? () => ({ left: 0, top: 0, width: 1200, height: 800 })
+                          : () => undefined,
     set: () => true
   });
 const context = new Proxy(
@@ -86,6 +92,7 @@ Object.assign(globalThis, {
     body: element(),
     getElementById: () => element(),
     querySelector: () => element(),
+    querySelectorAll: () => [],
     createElement: tag => (tag === 'canvas' ? { width: 0, height: 0, getContext: () => context } : element())
   },
   matchMedia: () => ({ matches: false }),

@@ -1,6 +1,7 @@
 /* ---------- Die Reise im Spiel: Etappen starten, Ziele prüfen, Entdeckungen freischalten ---------- */
 let camp = null,
   campHit = false,
+  campNews = '', // was die geschaffte Etappe freigeschaltet hat, für die Abschlusskarte
   campMove = 0; // bester einzelner Zug dieser Etappe
 function campDone(t, i) {
   return !!(stats.camp && stats.camp[t] && stats.camp[t][i]);
@@ -121,12 +122,16 @@ on('placed', ({ q, r, before }) => {
         : camp.i === 1
           ? 'Besondere Entdeckungen offen'
           : `${destOf(camp.type).name} vollendet`;
+    campNews = first ? won : '';
     celebrate('Etappe geschafft', won, 900, MODES.camp.name, '★');
-    if (first && camp.type === 'wasser' && camp.i === 0)
+    if (first && camp.type === 'wasser' && camp.i === 0) {
+      campNews += ' · neue Landschaft: Fluss';
       celebrate('Neue Landschaft: Fluss', 'Ab der nächsten Insel im Beutel', 2600, 'Freigeschaltet', '≈');
+    }
   }
   hud();
 });
 on('newGame', () => {
   campMove = 0;
+  campNews = '';
 });
