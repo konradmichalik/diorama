@@ -5821,7 +5821,7 @@ function openJournal() {
   $('jrBack').hidden = true;
   const seen = DEST.filter(d => reached(d.type)).length,
     n = foundCount();
-  $('jrKicker').textContent = 'Diorama';
+  $('jrKicker').textContent = 'insularium';
   $('jrTitle').textContent = 'Die Reise';
   $('jrCount').textContent = `${seen} ${seen === 1 ? 'Insel' : 'Inseln'} erreicht · ${n} ${n === 1 ? 'Entdeckung' : 'Entdeckungen'}`;
   $('jrNextText').textContent = nextText();
@@ -6615,10 +6615,10 @@ on('newGame', () => {
   campMove = 0;
   campNews = '';
 });
-/* ---------- Diorama teilen: Bild aus der laufenden Szene, Link und QR-Code ---------- */
-const GAME_URL = 'https://konradmichalik.github.io/diorama/',
+/* ---------- insularium teilen: Bild aus der laufenden Szene, Link und QR-Code ---------- */
+const GAME_URL = 'https://konradmichalik.github.io/insularium/',
   SHARE_TEXT =
-    'Probier mal Diorama aus: ein ruhiges Legespiel, bei dem du Kachel für Kachel eine schwebende Insel baust und die Landschaft auf ihre Nachbarn reagiert. Läuft direkt im Browser, ohne Installation.';
+    'Probier mal insularium aus: ein ruhiges Legespiel, bei dem du Kachel für Kachel eine schwebende Insel baust und die Landschaft auf ihre Nachbarn reagiert. Läuft direkt im Browser, ohne Installation.';
 const QR =
   '11111110011100101111001111111/10000010010001011100101000001/10111010100110001011001011101/10111010101011100101001011101/10111010101100001011101011101/10000010110100011100101000001/11111110101010101010101111111/00000000100100110000000000000/10111110000111100101001111100/01010001101111001111111110001/11001010100000110010010000000/01010101100100111000100011010/10010110110011110101000101100/10110100000000001001111110001/10101110001110011000100001100/00010000000100101010010100010/11011110010101000100000001100/11000001101101000111111110101/10100111010111111010001100100/10110000110010101010000100010/10011011110000000101111110111/00000000101101001000100011111/11111110011101111001101011100/10000010110001010001100010000/10111010111000100100111110111/10111010110101001011100001111/10111010101100110110011111110/10000010000100001010111101010/11111110110011100111000000100'.split(
     '/'
@@ -6729,7 +6729,7 @@ function makeShareImage() {
   c.fillStyle = '#F3EFE2';
   c.textBaseline = 'alphabetic';
   c.font = font(700, 104);
-  c.fillText('Diorama', 62, 300);
+  c.fillText('insularium', 62, 300);
   c.fillStyle = '#D7E4E2';
   c.font = font(500, 34);
   c.fillText('Bau Kachel für Kachel', 66, 362);
@@ -6739,7 +6739,7 @@ function makeShareImage() {
   c.fillText('Jetzt im Browser spielen', 66, 506);
   c.fillStyle = '#F3EFE2';
   c.font = font(500, 24);
-  c.fillText('konradmichalik.github.io/diorama', 66, 546);
+  c.fillText('konradmichalik.github.io/insularium', 66, 546);
   return shot;
 }
 function openShare() {
@@ -6802,9 +6802,9 @@ function openShare() {
 }
 $('shareGo').addEventListener('click', () => {
   const msg = $('shareMsg'),
-    data = { title: 'Diorama', text: SHARE_TEXT, url: GAME_URL };
+    data = { title: 'insularium', text: SHARE_TEXT, url: GAME_URL };
   try {
-    const file = shareBlob && typeof File === 'function' ? new File([shareBlob], 'diorama.jpg', { type: 'image/jpeg' }) : null;
+    const file = shareBlob && typeof File === 'function' ? new File([shareBlob], 'insularium.jpg', { type: 'image/jpeg' }) : null;
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) data.files = [file];
     if (navigator.share) {
       navigator.share(data).catch(() => {});
@@ -7667,7 +7667,7 @@ canvas.addEventListener('pointerdown', () => {
 $('share').addEventListener('click', ev => {
   const b = ev.currentTarget,
     text =
-      `Diorama · ${cfg().name}${mode === 'daily' ? ' ' + today() : ''}: ${score} Punkte, ${placed} Kacheln, ${questsDone} Aufträge` +
+      `insularium · ${cfg().name}${mode === 'daily' ? ' ' + today() : ''}: ${score} Punkte, ${placed} Kacheln, ${questsDone} Aufträge` +
       (mode === 'zen' ? '' : `. Spiel dieselbe Insel: ${shareLink()}`);
   try {
     navigator.clipboard.writeText(text).then(
@@ -7800,7 +7800,7 @@ async function storageNote() {
 // In der eingebetteten Ansicht (ohne Versionskennung) sind Dateien gesperrt; dort geht der Spielstand als Text hin und her
 const textBackup = () => VERSION === 'dev';
 function backupData(lean) {
-  const data = { app: 'diorama', format: 1, saved: new Date().toISOString(), store: {} };
+  const data = { app: 'insularium', format: 1, saved: new Date().toISOString(), store: {} };
   for (const k of BACKUP_KEYS) {
     try {
       const v = localStorage.getItem(k);
@@ -7816,7 +7816,7 @@ function readBackup(text) {
   try {
     data = JSON.parse(text);
   } catch (e) {}
-  const s = data && data.app === 'diorama' && data.store && data.store['diorama-stats'];
+  const s = data && (data.app === 'insularium' || data.app === 'diorama') && data.store && data.store['diorama-stats'];
   return s && typeof s === 'object' && !Array.isArray(s) ? data : null;
 }
 $('saveOut').addEventListener('click', async () => {
@@ -7835,12 +7835,12 @@ $('saveOut').addEventListener('click', async () => {
     );
     return;
   }
-  const name = `diorama-spielstand-${today()}.json`;
+  const name = `insularium-spielstand-${today()}.json`;
   const blob = new Blob([JSON.stringify(backupData())], { type: 'application/json' });
   try {
     const file = new File([blob], name, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'Diorama Spielstand' });
+      await navigator.share({ files: [file], title: 'insularium Spielstand' });
       saveNote('Spielstand geteilt. Leg die Datei an einem sicheren Ort ab.');
       return;
     }
@@ -7892,7 +7892,7 @@ $('saveFile').addEventListener('change', async ev => {
 // zeigt, was gefunden wurde; der nächste Tipp auf den Knopf ersetzt den Spielstand
 function offerBackup(data) {
   if (!data) {
-    saveNote('Das ist keine Diorama-Sicherung.');
+    saveNote('Das ist keine insularium-Sicherung.');
     return;
   }
   const s = data.store['diorama-stats'];
@@ -8031,7 +8031,7 @@ function dbgDraw() {
 function dbgReport() {
   const st = dbgStats(),
     L = [];
-  L.push('Diorama Leistungsprotokoll, Laufzeit ' + dbgTime());
+  L.push('insularium Leistungsprotokoll, Laufzeit ' + dbgTime());
   L.push('Grafikkarte: ' + (dbg.gpu || 'unbekannt'));
   L.push(
     'Bildschirm: ' +
@@ -8813,7 +8813,7 @@ function makeCard() {
   c.fillStyle = '#14323B';
   c.textAlign = 'center';
   c.font = font(800, 20);
-  c.fillText('DIORAMA', 0, -14);
+  c.fillText('insularium', 0, -14);
   c.font = font(800, 40);
   c.fillText(S ? S.glyph.replace('\uFE0E', '') : '★', 0, 30);
   c.restore();
@@ -8883,7 +8883,7 @@ function shareCard() {
   try {
     const file = cardBlob && typeof File === 'function' ? new File([cardBlob], name, { type: 'image/jpeg' }) : null;
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: 'Diorama · ' + islandName() }).catch(() => {});
+      navigator.share({ files: [file], title: 'insularium · ' + islandName() }).catch(() => {});
       return;
     }
   } catch (e) {}
@@ -8912,7 +8912,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = 'a239992d';
+const VERSION = 'd737fbc3';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })),
   queue,

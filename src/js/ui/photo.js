@@ -130,7 +130,7 @@ function makeCard() {
   c.fillStyle = '#14323B';
   c.textAlign = 'center';
   c.font = font(800, 20);
-  c.fillText('DIORAMA', 0, -14);
+  c.fillText('insularium', 0, -14);
   c.font = font(800, 40);
   c.fillText(S ? S.glyph.replace('\uFE0E', '') : '★', 0, 30);
   c.restore();
@@ -200,7 +200,7 @@ function shareCard() {
   try {
     const file = cardBlob && typeof File === 'function' ? new File([cardBlob], name, { type: 'image/jpeg' }) : null;
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: 'Diorama · ' + islandName() }).catch(() => {});
+      navigator.share({ files: [file], title: 'insularium · ' + islandName() }).catch(() => {});
       return;
     }
   } catch (e) {}

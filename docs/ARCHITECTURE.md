@@ -1,6 +1,6 @@
 # Architecture
 
-Diorama is a single-page browser game without a framework. three.js r147 and
+insularium is a single-page browser game without a framework. three.js r147 and
 the fonts are vendored in `vendor/` and `fonts/`, so the published game makes no
 requests to other hosts.
 
@@ -136,7 +136,7 @@ a later file first.
 - `python3 tests/play.py` starts a stage or mode in headless Chromium, plays a
   number of moves and saves screenshots to `tests/.shots/`. Without `--fresh` it
   loads `tests/fixtures/stats-full.json`, a save with the journey completed.
-- `DIORAMA_HOOK=tests/hooks/depth.js npm test` compares a player that looks one
+- `INSULARIUM_HOOK=tests/hooks/depth.js npm test` compares a player that looks one
   move ahead with one that takes the best cell, as a measure of decision depth.
 
 The simulation and the smoke test do not look at the picture. Visual changes
@@ -152,3 +152,6 @@ journey, gallery), `diorama-settings` and `diorama-resume`. The latter holds the
 is written when the page goes to the background and before an update, and read
 once at the next start.
 `diorama-best` is a legacy high score that is still read once.
+
+The keys keep the prefix `diorama-` from the game's former name, so existing
+saves stay readable. Backup files written under either name are accepted.

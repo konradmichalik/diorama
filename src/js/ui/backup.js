@@ -25,7 +25,7 @@ async function storageNote() {
 // In der eingebetteten Ansicht (ohne Versionskennung) sind Dateien gesperrt; dort geht der Spielstand als Text hin und her
 const textBackup = () => VERSION === 'dev';
 function backupData(lean) {
-  const data = { app: 'diorama', format: 1, saved: new Date().toISOString(), store: {} };
+  const data = { app: 'insularium', format: 1, saved: new Date().toISOString(), store: {} };
   for (const k of BACKUP_KEYS) {
     try {
       const v = localStorage.getItem(k);
@@ -41,7 +41,7 @@ function readBackup(text) {
   try {
     data = JSON.parse(text);
   } catch (e) {}
-  const s = data && data.app === 'diorama' && data.store && data.store['diorama-stats'];
+  const s = data && (data.app === 'insularium' || data.app === 'diorama') && data.store && data.store['diorama-stats'];
   return s && typeof s === 'object' && !Array.isArray(s) ? data : null;
 }
 $('saveOut').addEventListener('click', async () => {
@@ -60,12 +60,12 @@ $('saveOut').addEventListener('click', async () => {
     );
     return;
   }
-  const name = `diorama-spielstand-${today()}.json`;
+  const name = `insularium-spielstand-${today()}.json`;
   const blob = new Blob([JSON.stringify(backupData())], { type: 'application/json' });
   try {
     const file = new File([blob], name, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'Diorama Spielstand' });
+      await navigator.share({ files: [file], title: 'insularium Spielstand' });
       saveNote('Spielstand geteilt. Leg die Datei an einem sicheren Ort ab.');
       return;
     }
@@ -117,7 +117,7 @@ $('saveFile').addEventListener('change', async ev => {
 // zeigt, was gefunden wurde; der nächste Tipp auf den Knopf ersetzt den Spielstand
 function offerBackup(data) {
   if (!data) {
-    saveNote('Das ist keine Diorama-Sicherung.');
+    saveNote('Das ist keine insularium-Sicherung.');
     return;
   }
   const s = data.store['diorama-stats'];

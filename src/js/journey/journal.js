@@ -297,7 +297,7 @@ function openJournal() {
   $('jrBack').hidden = true;
   const seen = DEST.filter(d => reached(d.type)).length,
     n = foundCount();
-  $('jrKicker').textContent = 'Diorama';
+  $('jrKicker').textContent = 'insularium';
   $('jrTitle').textContent = 'Die Reise';
   $('jrCount').textContent = `${seen} ${seen === 1 ? 'Insel' : 'Inseln'} erreicht · ${n} ${n === 1 ? 'Entdeckung' : 'Entdeckungen'}`;
   $('jrNextText').textContent = nextText();

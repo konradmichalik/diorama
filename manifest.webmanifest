@@ -1,6 +1,6 @@
 {
-  "name": "Diorama",
-  "short_name": "Diorama",
+  "name": "insularium",
+  "short_name": "insularium",
   "description": "Calm hex tile-laying game in real-time 3D",
   "start_url": ".",
   "scope": ".",

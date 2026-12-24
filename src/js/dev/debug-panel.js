@@ -117,7 +117,7 @@ function dbgDraw() {
 function dbgReport() {
   const st = dbgStats(),
     L = [];
-  L.push('Diorama Leistungsprotokoll, Laufzeit ' + dbgTime());
+  L.push('insularium Leistungsprotokoll, Laufzeit ' + dbgTime());
   L.push('Grafikkarte: ' + (dbg.gpu || 'unbekannt'));
   L.push(
     'Bildschirm: ' +

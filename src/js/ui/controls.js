@@ -2,7 +2,7 @@
 $('share').addEventListener('click', ev => {
   const b = ev.currentTarget,
     text =
-      `Diorama · ${cfg().name}${mode === 'daily' ? ' ' + today() : ''}: ${score} Punkte, ${placed} Kacheln, ${questsDone} Aufträge` +
+      `insularium · ${cfg().name}${mode === 'daily' ? ' ' + today() : ''}: ${score} Punkte, ${placed} Kacheln, ${questsDone} Aufträge` +
       (mode === 'zen' ? '' : `. Spiel dieselbe Insel: ${shareLink()}`);
   try {
     navigator.clipboard.writeText(text).then(

@@ -13,11 +13,25 @@
 }
 #loader .wordmark {
   font:
-    600 calc(40px * var(--ts))/1 'Bricolage Grotesque',
+    800 calc(44px * var(--ts))/1 'Bricolage Grotesque',
     'Avenir Next',
     'Segoe UI',
     sans-serif;
-  letter-spacing: 0.06em;
+  letter-spacing: -0.015em;
+}
+#loader .wmI {
+  position: relative;
+  display: inline-block;
+}
+#loader .wmI i {
+  position: absolute;
+  left: 50%;
+  top: 0.02em;
+  width: 0.25em;
+  height: 0.29em;
+  margin-left: -0.125em;
+  background: #ffd15c;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
 #loader p {
   animation: ldBreath 2.4s ease-in-out infinite;

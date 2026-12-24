@@ -1,11 +1,11 @@
 ---
-name: diorama-game-feel
-description: Presentation rules for Diorama. Use when adding or changing feedback, hints, celebrations, dialogs, HUD elements, end-of-island screens or anything animated.
+name: insularium-game-feel
+description: Presentation rules for insularium. Use when adding or changing feedback, hints, celebrations, dialogs, HUD elements, end-of-island screens or anything animated.
 ---
 
 # Calm, clear, one thing at a time
 
-Diorama is a quiet game. Feedback should feel like a small reward, never like a slot machine, and the player must always know what to do next.
+insularium is a quiet game. Feedback should feel like a small reward, never like a slot machine, and the player must always know what to do next.
 
 ## Rules
 
@@ -33,4 +33,4 @@ German, short, concrete, no exclamation marks. Name the thing and the number: "W
 
 ## Check
 
-Use the `diorama-playtest` skill at all three viewports, once with a fresh save and once with a full one.
+Use the `insularium-playtest` skill at all three viewports, once with a fresh save and once with a full one.

@@ -1,11 +1,11 @@
 ---
-name: diorama-dev
-description: How to change Diorama's code safely. Use before editing anything under src/, tools/ or tests/, before a build, and before a commit.
+name: insularium-dev
+description: How to change insularium's code safely. Use before editing anything under src/, tools/ or tests/, before a build, and before a commit.
 ---
 
-# Working on Diorama
+# Working on insularium
 
-Diorama is one IIFE assembled from many files. There is no bundler and there are no modules: every file in `src/manifest.json` shares one scope, in the listed order.
+insularium is one IIFE assembled from many files. There is no bundler and there are no modules: every file in `src/manifest.json` shares one scope, in the listed order.
 
 ## Layout
 
@@ -34,7 +34,7 @@ node tests/simulate.mjs --quick # loads the game without a browser
 python3 tests/smoke.py          # also: 852 393 and 1024 768
 ```
 
-Run the full `node tests/simulate.mjs` (about five minutes) when rules, goals, tiles or scoring changed; see the `diorama-balance` skill. Look at the result in a browser when anything visible changed; see `diorama-playtest`.
+Run the full `node tests/simulate.mjs` (about five minutes) when rules, goals, tiles or scoring changed; see the `insularium-balance` skill. Look at the result in a browser when anything visible changed; see `insularium-playtest`.
 
 `tests/simulate.mjs` runs the game against a minimal DOM stub. New DOM calls in game code (`closest`, `querySelectorAll`, `children`, style getters) may need the stub extended; a `TypeError` in the quick run usually means exactly that.
 

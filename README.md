@@ -1,15 +1,15 @@
 <div align="center">
 
-# Diorama
+# insularium
 
-**[Play in the browser](https://konradmichalik.github.io/diorama/)**
+**[Play in the browser](https://konradmichalik.github.io/insularium/)**
 
 ![A floating island of hex tiles with forest, village, field, mountain and water](docs/images/screenshot.jpg)
 
 </div>
 
 Tile-laying games such as Dorfromantik need a download and a long session.
-Diorama runs in a browser tab on a laptop, tablet or phone, and a game takes a
+insularium runs in a browser tab on a laptop, tablet or phone, and a game takes a
 few minutes. Every model, texture and sound is generated in code, so there are
 no assets to load. The in-game text is German.
 
@@ -36,15 +36,15 @@ no assets to load. The in-game text is German.
 
 ### Online
 
-Nothing to install: open <https://konradmichalik.github.io/diorama/>.
+Nothing to install: open <https://konradmichalik.github.io/insularium/>.
 
 ## 🚀 Quick start
 
 Serve the folder with any static web server. `index.html` and `game.js` are committed build results, so playing needs no build step.
 
 ```sh
-git clone https://github.com/konradmichalik/diorama.git
-cd diorama
+git clone https://github.com/konradmichalik/insularium.git
+cd insularium
 python3 -m http.server 8000
 ```
 

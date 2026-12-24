@@ -1,6 +1,6 @@
 ---
-name: diorama-playtest
-description: Look at Diorama in a real browser and judge the result. Use after any visible change (layout, animation, HUD, dialogs, 3D scene) and when a bug report comes with a screenshot.
+name: insularium-playtest
+description: Look at insularium in a real browser and judge the result. Use after any visible change (layout, animation, HUD, dialogs, 3D scene) and when a bug report comes with a screenshot.
 ---
 
 # Playtesting in a headless browser

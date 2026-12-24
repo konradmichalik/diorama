@@ -1,6 +1,6 @@
 ---
-name: diorama-balance
-description: Measure and tune Diorama's rules with bot players. Use when changing scoring, tiles, quests, journey goals, modes or the tile bag, and when asked whether the game is fun, fair or deep enough.
+name: insularium-balance
+description: Measure and tune insularium's rules with bot players. Use when changing scoring, tiles, quests, journey goals, modes or the tile bag, and when asked whether the game is fun, fair or deep enough.
 ---
 
 # Balancing with simulated players
@@ -11,7 +11,7 @@ Bots do not measure fun. They do show whether skill pays off, whether a goal is 
 
 ```bash
 node tests/simulate.mjs                                   # all modes and all 21 journey stages, about five minutes
-DIORAMA_HOOK=tests/hooks/depth.js node tests/simulate.mjs  # decision depth on the free island
+INSULARIUM_HOOK=tests/hooks/depth.js node tests/simulate.mjs  # decision depth on the free island
 ```
 
 Journey lines read `camp <island> <stage> <goal> | aim x/24 … | greedy x/24 … | random x/24 …`:

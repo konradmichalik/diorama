@@ -63,9 +63,31 @@
 }
 .wordmark {
   margin: 0;
-  font: 600 calc(42px * var(--ts))/1 var(--font-display);
-  letter-spacing: 0.06em;
+  font: 800 calc(46px * var(--ts))/1 var(--font-display);
+  letter-spacing: -0.015em;
   color: #f3efe2;
+}
+/* die beiden i tragen statt des Punkts eine schwebende goldene Kachel */
+.wmI {
+  position: relative;
+  display: inline-block;
+}
+.wmI i {
+  position: absolute;
+  left: 50%;
+  top: 0.02em;
+  width: 0.25em;
+  height: 0.29em;
+  margin-left: -0.125em;
+  background: var(--sun);
+  clip-path: var(--hex);
+}
+.introKicker {
+  margin: 0 0 6px;
+  font: 700 calc(11px * var(--ts))/1.2 var(--font-body);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--paper-soft);
 }
 .introCard .lead {
   margin-top: 10px;
