@@ -4024,6 +4024,32 @@ body.tut-early .quests {
   border: 1px solid rgba(233, 196, 106, 0.55);
   color: #fbf8ee;
 }
+/* Übersicht der Aufträge im Menü */
+.questHead {
+  margin: 6px 0 -2px;
+  font: 700 calc(11px * var(--ts))/1.2 var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--paper-soft);
+}
+.questRow {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-color: rgba(233, 196, 106, 0.5);
+}
+.questRow b {
+  font: 700 calc(15px * var(--ts))/1.2 var(--font-body);
+}
+.questCount {
+  font: 600 calc(12px * var(--ts))/1.2 var(--font-body);
+  color: #e9c46a;
+}
 </style>
 </head>
 <body>
@@ -4081,6 +4107,7 @@ body.tut-early .quests {
     <p class="menuHead" id="mgKeep">Sammlung</p>
     <button id="openGallery"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="m3.600 14 3.900-4 3 3 2.400-2.400 3.500 3.400"/><circle cx="13" cy="7.700" r="1.100"/></svg></i><span>Meine Inseln</span><small>Bilder deiner vollendeten Inseln</small></button>
     <button id="openMiles"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m10 2.800 2.200 4.500 5 .7-3.600 3.500.9 4.900L10 14l-4.500 2.400.9-4.900L2.800 8l5-.7z"/></svg></i><span>Meilensteine</span><small>Erreichtes über alle Inseln hinweg</small></button>
+    <button id="openQuests"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5 3.500h10v13H5zM7.500 7h5M7.500 10h5M7.500 13h3"/></svg></i><span>Aufträge</span><small>Laufende Aufträge und alle Arten</small></button>
     <button id="openPhoto"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 7h3l1.200-2h5.600L14 7h3v9H3z"/><circle cx="10" cy="11.300" r="2.600"/></svg></i><span>Fotomodus</span><small>Die Insel als Postkarte</small></button>
   </div>
   <div class="menuGroup" role="group" aria-labelledby="mgMore">
@@ -4127,6 +4154,12 @@ body.tut-early .quests {
   <p class="milesLead" id="milesLead"></p>
   <div class="miles" id="milesList"></div>
   <div class="foot"><button class="btn" id="milesClose">Fertig</button></div>
+</div>
+<div class="settings" id="questsBox" role="dialog" aria-labelledby="questsTitle" hidden>
+  <h2 id="questsTitle">Aufträge</h2>
+  <p class="milesLead" id="questsLead"></p>
+  <div class="miles" id="questsList"></div>
+  <div class="foot"><button class="btn" id="questsClose">Fertig</button></div>
 </div>
 <div class="settings" id="galleryBox" role="dialog" aria-labelledby="galTitle" hidden>
   <h2 id="galTitle">Meine Inseln</h2>
@@ -4257,6 +4290,6 @@ body.tut-early .quests {
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="game.js?v=d569a866"></script>
+<script src="game.js?v=78da2666"></script>
 </body>
 </html>

@@ -188,3 +188,29 @@
   border: 1px solid rgba(233, 196, 106, 0.55);
   color: #fbf8ee;
 }
+/* Übersicht der Aufträge im Menü */
+.questHead {
+  margin: 6px 0 -2px;
+  font: 700 calc(11px * var(--ts))/1.2 var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--paper-soft);
+}
+.questRow {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-color: rgba(233, 196, 106, 0.5);
+}
+.questRow b {
+  font: 700 calc(15px * var(--ts))/1.2 var(--font-body);
+}
+.questCount {
+  font: 600 calc(12px * var(--ts))/1.2 var(--font-body);
+  color: #e9c46a;
+}

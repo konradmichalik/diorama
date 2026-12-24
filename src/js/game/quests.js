@@ -82,3 +82,92 @@ function questHit(qu, type, g, nb, distinct, size) {
   if (qu.kind === 'fill') return nb >= qu.n;
   return type === 'dorf' && distinct >= qu.n;
 }
+/* Übersicht im Menü: oben, was auf dieser Insel gerade läuft, darunter alle Auftragsarten mit dem, was sie verlangen */
+const QUEST_KINDS = [
+  {
+    kind: 'area',
+    name: 'Gebiet',
+    eg: 'Wald-Gebiet mit 5',
+    text: 'Gleiche Kacheln so legen, dass sie sich berühren und zusammen die geforderte Größe erreichen.'
+  },
+  {
+    kind: 'count',
+    name: 'Anzahl',
+    eg: '3× Feld legen',
+    text: 'Eine Landschaft mehrmals legen, egal wohin. Gezählt wird ab dem Erscheinen des Auftrags.'
+  },
+  { kind: 'score', name: 'Großer Zug', eg: 'Ein Zug mit 30 Punkten', text: 'Mit einer einzigen Kachel die geforderte Punktzahl holen.' },
+  {
+    kind: 'fill',
+    name: 'Lücke füllen',
+    eg: 'Kachel mit 4 Nachbarn legen',
+    text: 'Eine Kachel in eine Bucht legen, die schon an vier Kacheln grenzt.'
+  },
+  {
+    kind: 'mix',
+    name: 'Dorf mit Aussicht',
+    eg: 'Dorf neben 3 Landschaftsarten',
+    text: 'Ein Dorf dorthin legen, wo drei verschiedene Landschaften angrenzen.'
+  }
+];
+function openQuests() {
+  menu.hidden = true;
+  const C = cfg(),
+    live = !demo && !over && C.quests ? quests.filter(Boolean) : [],
+    total = stats.quests || 0,
+    rows = [],
+    head = text => {
+      const h = document.createElement('p');
+      h.className = 'questHead';
+      h.textContent = text;
+      return h;
+    };
+  $('questsLead').textContent =
+    `Ein erfüllter Auftrag bringt ${C.bonus ? 'eine zusätzliche Kachel und 30 Punkte' : '60 Punkte'}, danach kommt sofort ein neuer. ` +
+    `Bisher ${total} ${total === 1 ? 'Auftrag' : 'Aufträge'} erfüllt.`;
+  if (live.length) {
+    rows.push(head('Auf dieser Insel'));
+    for (const qu of live) {
+      const b = document.createElement('button'),
+        t = document.createElement('b'),
+        sm = document.createElement('small'),
+        cur = qu.kind === 'area' ? largest(qu.type) : qu.kind === 'count' ? Math.min(qu.p, qu.n) : null;
+      b.type = 'button';
+      b.className = 'mile questRow';
+      t.textContent = qu.text;
+      sm.textContent = cur === null ? 'Antippen für die Erklärung' : `Stand: ${cur} von ${qu.n} · antippen für die Erklärung`;
+      b.append(t, sm);
+      b.addEventListener('click', () => {
+        $('questsBox').hidden = true;
+        showQuest(qu);
+      });
+      rows.push(b);
+    }
+  }
+  rows.push(head('Alle Arten'));
+  for (const K of QUEST_KINDS) {
+    const row = document.createElement('div'),
+      hd = document.createElement('div'),
+      t = document.createElement('b'),
+      n = document.createElement('span'),
+      sm = document.createElement('small'),
+      done = (stats.qk && stats.qk[K.kind]) || 0;
+    row.className = 'mile';
+    hd.className = 'mileHead';
+    t.textContent = K.name;
+    n.className = 'questCount';
+    n.textContent = done ? `${done}× erfüllt` : '';
+    hd.append(t, n);
+    sm.textContent = `${K.text} Zum Beispiel: „${K.eg}“.`;
+    row.append(hd, sm);
+    rows.push(row);
+  }
+  $('questsList').replaceChildren(...rows);
+  $('questsBox').hidden = false;
+  $('questsClose').focus({ preventScroll: true });
+  $('questsBox').scrollTop = 0;
+}
+$('openQuests').addEventListener('click', openQuests);
+$('questsClose').addEventListener('click', () => {
+  $('questsBox').hidden = true;
+});

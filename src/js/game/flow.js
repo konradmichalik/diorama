@@ -170,6 +170,10 @@ function placeTile(q, r) {
     if (qu.kind === 'count' && item.type === qu.type) qu.p++;
     if (!hit) return;
     questsDone++;
+    if (!demo && !tutGame) {
+      stats.qk = stats.qk || {};
+      stats.qk[qu.kind] = (stats.qk[qu.kind] || 0) + 1; // gespeichert wird mit dem Ende der Insel
+    }
     bonusHit = true;
     fresh.add(i);
     if (C.bonus) {
