@@ -182,3 +182,4 @@ window.__fishBody = () => {
   fish.lift.getWorldPosition(v);
   return [toScreen(v.x, v.y, v.z), fish.body.visible, v.toArray().map(n => +n.toFixed(2))];
 };
+window.__share = () => makeShareImage().toDataURL('image/jpeg', 0.9);

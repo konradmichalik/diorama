@@ -1,8 +1,8 @@
 // Erzeugt von tools/build.mjs aus src/ – nicht von Hand ändern.
 // Service Worker: hält das Spiel für den Start ohne Netz vor. Die Versionskennung setzt das Bauskript ein.
-const VERSION = '67586b57';
+const VERSION = '1a05cbeb';
 const CACHE = 'insularium-' + VERSION;
-const FILES = ["./","index.html","game.js?v=67586b57","vendor/three.min.js","vendor/OrbitControls.js","fonts/figtree-latin-wght-normal.woff2","fonts/bricolage-grotesque-latin-opsz-normal.woff2","manifest.webmanifest","favicon.png","apple-touch-icon.png","icon-192.png"];
+const FILES = ["./","index.html","game.js?v=1a05cbeb","vendor/three.min.js","vendor/OrbitControls.js","fonts/figtree-latin-wght-normal.woff2","fonts/bricolage-grotesque-latin-opsz-normal.woff2","manifest.webmanifest","favicon.png","apple-touch-icon.png","icon-192.png"];
 
 self.addEventListener('install', event => {
   event.waitUntil(

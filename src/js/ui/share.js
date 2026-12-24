@@ -111,11 +111,19 @@ function makeShareImage() {
   c.fill();
   c.fillStyle = '#F3EFE2';
   c.textBaseline = 'alphabetic';
-  c.font = font(700, 104);
-  c.fillText('insularium', 62, 300);
+  c.font = font(800, 104);
+  // der Schriftzug wie im Spiel: statt der i-Punkte je eine goldene Kachel
+  const word = 'ınsularıum';
+  c.fillText(word, 62, 300);
+  c.fillStyle = '#E9C46A';
+  for (let k = 0; k < word.length; k++) {
+    if (word[k] !== 'ı') continue;
+    hexPath(c, 62 + c.measureText(word.slice(0, k)).width + c.measureText('ı').width / 2, 300 - 76, 15);
+    c.fill();
+  }
   c.fillStyle = '#D7E4E2';
   c.font = font(500, 34);
-  c.fillText('Bau Kachel für Kachel', 66, 362);
+  c.fillText('Leg Kachel für Kachel', 66, 362);
   c.fillText('eine schwebende Insel.', 66, 406);
   c.fillStyle = '#E9C46A';
   c.font = font(600, 26);
