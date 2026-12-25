@@ -79,6 +79,11 @@ function buildTile(w, t, cx, cz) {
       at.needsUpdate = true;
     }
   }
+  // Übergänge zu den Nachbarn und Zeichen großer Gebiete liegen in Weltlage: sie kommen nach der Drehung dazu
+  if (w.main && t.q !== undefined) {
+    seams(t, cx, cz);
+    if (t.big) grand(t, cx, cz);
+  }
   if (w.main) cur.emitters.forEach(addSmoke);
   const ranges = [];
   w.pools.forEach((p, i) => {

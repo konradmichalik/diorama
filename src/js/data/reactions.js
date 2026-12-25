@@ -3,6 +3,7 @@ const RARES = [
   {
     type: 'wald',
     key: 'saege',
+    gift: true,
     name: 'Sägewerk',
     when: n => n.has.dorf && n.has.wasser,
     how: 'Wald neben Dorf und Wasser',
@@ -48,6 +49,7 @@ const RARES = [
   {
     type: 'feld',
     key: 'speicher',
+    gift: true,
     name: 'Kornspeicher',
     when: n => n.cnt.feld >= 3,
     how: 'Feld mit drei Feldern ringsum',
@@ -57,6 +59,7 @@ const RARES = [
   {
     type: 'dorf',
     key: 'markt',
+    gift: true,
     name: 'Marktplatz',
     when: n => n.kinds >= 4,
     how: 'Dorf mit vier verschiedenen Landschaften ringsum',
@@ -93,6 +96,7 @@ const RARES = [
   {
     type: 'wasser',
     key: 'muehle',
+    gift: true,
     name: 'Wassermühle',
     when: n => n.has.feld && n.has.dorf,
     how: 'Wasser neben Feld und Dorf',
@@ -166,6 +170,7 @@ const REACTIONS = [
     near: 'wasser',
     v: 3,
     name: 'Fischerdorf',
+    gift: true,
     text: 'Am Wasser bauen die Leute einen Steg, ziehen das Boot an Land und hängen den Fang zum Trocknen auf.'
   },
   { type: 'dorf', near: 'feld', v: 1, name: 'Bauernhof', text: 'Neben dem Feld steht ein Hof mit Scheune, Heu und Koppel.' },
@@ -315,6 +320,7 @@ REACTIONS.push(
     near: 'dorf',
     v: 2,
     name: 'Karawanserei',
+    gift: true,
     text: 'Am Rand des Dorfs steht ein ummauerter Hof mit Brunnen. Wer durch den Sand kommt, rastet hier.'
   },
   { type: 'wueste', near: 'berg', v: 3, name: 'Tafelberg', text: 'Am Gebirge bleibt vom Fels ein roter Klotz mit flachem Dach stehen.' },

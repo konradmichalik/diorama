@@ -193,3 +193,5 @@ window.__turnPut = () => {
   return [c.q, c.r, c.turn];
 };
 window.__fx = () => { const t = tiles[tiles.length - 1], [x, z] = pos(t.q, t.r); turnFx(x, z, 0, 1); return [RM, demo]; };
+window.__big = () => [tiles.filter(t => t.big).length, remaining, Object.keys(gifted).length, tiles.length];
+window.__undo = () => undo();

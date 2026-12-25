@@ -32,6 +32,7 @@ function addTile(q, r, item, animate) {
   };
   tiles.push(t);
   map.set(key(q, r), t);
+  t.big = item.big !== undefined ? !!item.big : !t.opt && !!BIG_AT[t.type] && groupSize(q, r) >= BIG_AT[t.type];
   construct(t, animate);
   return t;
 }

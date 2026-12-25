@@ -10,7 +10,7 @@ function showFinds(list) {
   $('findKicker').textContent = one ? 'Neue Entdeckung · ' + recipe(one) : 'Auf dieser Insel entdeckt';
   $('findTitle').textContent = one ? one.name : `${list.length} neue Entdeckungen`;
   $('findText').textContent = one
-    ? one.text
+    ? one.text + (one.gift ? ' Schenkt einmal je Insel eine Kachel.' : '')
     : 'Wie sie entstanden sind und was noch fehlt, steht auf der Reisekarte bei der jeweiligen Insel.';
   $('findPics').classList.toggle('many', !one);
   $('findPics').replaceChildren(

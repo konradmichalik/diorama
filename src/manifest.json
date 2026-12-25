@@ -51,6 +51,7 @@
     "js/tiles/special.js",
     "js/tiles/desert.js",
     "js/tiles/river.js",
+    "js/tiles/seams.js",
     "js/tiles/build.js",
     "js/scene/atmosphere.js",
     "js/scene/thumbnails.js",

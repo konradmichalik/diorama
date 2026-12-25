@@ -194,3 +194,11 @@ saves stay readable. Backup files written under either name are accepted.
 - `ui/overviews.js`: tapping the score hex opens `#scoreBox` (where the points of this island come from, medals, best move), tapping the tile dial opens `#bagBox` (next tiles, what is left in the bag, day and season). The sources are counted in `pts` (`game/state.js`), saved with the running island and restored on undo.
 - `openQuests()` (`game/quests.js`) shows quest kinds as cards with miniatures from `thumb()`; `thumb` knows the extra kinds `join`, `four` and `big`.
 - `voyage(type, i)` (`journey/campaign.js`) is the short screen between journey map and island: it fades in, starts the stage behind it and leaves after 2.6 s or on tap. Tests and hooks call `startStage` directly and skip it.
+
+## Transformations, seams and large areas
+
+- **Staging.** A transformation calls `turnFx` (glow ring and sparks in `#labels`, `ui/feedback.js`), `sfxTurn` and a gold `popup` with the name. A tile that already arrives transformed gets the same.
+- **Hint.** `turnsAt(q, r, item)` (`game/discoveries.js`) puts the next tile on a frontier cell for a moment and reports 0 (nothing), 1 (known transformation) or 2 (new discovery). Only 2 is shown: the label glows gold and carries ✦.
+- **Gifts.** Reactions with `gift: true` (`data/reactions.js`) give one tile once per island (`gifted`, saved and undone with the move); in modes without bonus tiles they give 20 points instead.
+- **Seams.** `seams(t, cx, cz)` (`tiles/seams.js`) decorates the edge towards each older neighbour of another type (reeds, stones, forest edge, fences, scree). The later tile owns the edge, so a rebuild looks the same as live play.
+- **Large areas.** From `BIG_AT` tiles of one type a tile gets `big` and `grand()` adds a landmark (tall pines, old tree, scarecrow, bell tower). Older tiles of the group are rebuilt when the group crosses the threshold; `big` is saved with the island.

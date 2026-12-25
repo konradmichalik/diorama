@@ -1,7 +1,8 @@
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
 const VERSION = /*VERSION*/ 'dev';
 const snap = () => ({
-  tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })),
+  tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
+  gifted: { ...gifted },
   queue,
   remaining,
   score,

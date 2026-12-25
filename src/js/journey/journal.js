@@ -396,7 +396,7 @@ function pickFind(R) {
     }
   $('jrStopName').textContent = found ? R.name : shut ? 'Noch verschlossen' : 'Noch unentdeckt';
   $('jrStopText').textContent = found
-    ? R.text
+    ? R.text + (R.gift ? ' Schenkt einmal je Insel eine Kachel.' : '')
     : shut
       ? `Schaffe Etappe ${R.special ? 2 : 1} dieser Insel, dann kann diese Entdeckung entstehen.`
       : R.rare

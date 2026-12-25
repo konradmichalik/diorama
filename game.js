@@ -2762,6 +2762,7 @@ const RARES = [
   {
     type: 'wald',
     key: 'saege',
+    gift: true,
     name: 'Sägewerk',
     when: n => n.has.dorf && n.has.wasser,
     how: 'Wald neben Dorf und Wasser',
@@ -2807,6 +2808,7 @@ const RARES = [
   {
     type: 'feld',
     key: 'speicher',
+    gift: true,
     name: 'Kornspeicher',
     when: n => n.cnt.feld >= 3,
     how: 'Feld mit drei Feldern ringsum',
@@ -2816,6 +2818,7 @@ const RARES = [
   {
     type: 'dorf',
     key: 'markt',
+    gift: true,
     name: 'Marktplatz',
     when: n => n.kinds >= 4,
     how: 'Dorf mit vier verschiedenen Landschaften ringsum',
@@ -2852,6 +2855,7 @@ const RARES = [
   {
     type: 'wasser',
     key: 'muehle',
+    gift: true,
     name: 'Wassermühle',
     when: n => n.has.feld && n.has.dorf,
     how: 'Wasser neben Feld und Dorf',
@@ -2925,6 +2929,7 @@ const REACTIONS = [
     near: 'wasser',
     v: 3,
     name: 'Fischerdorf',
+    gift: true,
     text: 'Am Wasser bauen die Leute einen Steg, ziehen das Boot an Land und hängen den Fang zum Trocknen auf.'
   },
   { type: 'dorf', near: 'feld', v: 1, name: 'Bauernhof', text: 'Neben dem Feld steht ein Hof mit Scheune, Heu und Koppel.' },
@@ -3074,6 +3079,7 @@ REACTIONS.push(
     near: 'dorf',
     v: 2,
     name: 'Karawanserei',
+    gift: true,
     text: 'Am Rand des Dorfs steht ein ummauerter Hof mit Brunnen. Wer durch den Sand kommt, rastet hier.'
   },
   { type: 'wueste', near: 'berg', v: 3, name: 'Tafelberg', text: 'Am Gebirge bleibt vom Fels ein roter Klotz mit flachem Dach stehen.' },
@@ -3730,6 +3736,104 @@ VARIANTS.fluss = [
     }
   ]
 ];
+/* ---------- Übergänge und große Gebiete: was zwischen zwei Kacheln wächst und was ein Gebiet zeigt, wenn es groß geworden ist ---------- */
+const SEAM_I = m4(0, 0, 0, 1, 1, 1);
+const isWet = type => type === 'wasser' || type === 'fluss';
+/* Jede Kante gehört der später gelegten Kachel: sie schmückt ihre Seite zum älteren Nachbarn.
+   So entsteht der Übergang beim Legen und sieht nach einem Neuaufbau der Insel genauso aus. */
+function seams(t, cx, cz) {
+  const me = tiles.indexOf(t);
+  if (me < 0 || t.opt === 'home') return;
+  const rand = rng((t.seed ^ 0x51ed270b) >>> 0);
+  for (const [a, b] of DIRS) {
+    const n = map.get(key(t.q + a, t.r + b));
+    if (!n || n.type === t.type || tiles.indexOf(n) > me) continue;
+    const [nx, nz] = pos(n.q, n.r),
+      len = Math.hypot(nx - cx, nz - cz),
+      ux = (nx - cx) / len,
+      uz = (nz - cz) / len,
+      spot = (along, side) => [cx + (ux * along - uz * side) * R, cz + (uz * along + ux * side) * R],
+      row = (count, along, make) => {
+        for (let i = 0; i < count; i++) {
+          const [x, z] = spot(along + (rand() - 0.5) * 0.08, (rand() - 0.5) * 0.8);
+          make(x, z);
+        }
+      },
+      A = t.type,
+      B = n.type;
+    if (isWet(B) && !isWet(A)) {
+      // Ufer: Schilf und ein paar Steine am Land
+      if (A !== 'wueste' && A !== 'berg')
+        row(5, 0.8, (x, z) => {
+          const h = 0.6 + rand() * 0.7;
+          L.reed.push({ m: m4(x, 0.08 * h, z, 1, h, 1, 0, (rand() - 0.5) * 0.2, (rand() - 0.5) * 0.2), c: shade('#6C9A4A', rand, 0.3) });
+        });
+      row(2, 0.82, (x, z) => rockAt(x, 0, z, 0.35 + rand() * 0.4, rand));
+    } else if (A === 'wasser' && !isWet(B)) {
+      // im Wasser: Steine vor dem Ufer
+      row(2, 0.74, (x, z) => rockAt(x, -0.11, z, 0.5 + rand() * 0.5, rand, 0.5));
+    } else if (B === 'wald' && (A === 'wiese' || A === 'feld' || A === 'dorf')) {
+      // Waldrand: junge Bäume und Büsche laufen in die Nachbarkachel aus
+      row(1, 0.74, (x, z) => pine(x, 0, z, 0.42 + rand() * 0.14, rand));
+      row(2, 0.8, (x, z) => bush(x, 0, z, 0.8 + rand() * 0.5, rand));
+    } else if (A === 'wald' && (B === 'wiese' || B === 'feld' || B === 'dorf')) {
+      row(3, 0.82, (x, z) => bush(x, 0, z, 0.8 + rand() * 0.5, rand));
+    } else if ((A === 'feld' && (B === 'wiese' || B === 'dorf')) || (A === 'wiese' && B === 'feld')) {
+      // Weidezaun zwischen Feld und Wiese, mit einer Lücke als Durchgang
+      const [x1, z1] = spot(0.83, -0.42),
+        [x2, z2] = spot(0.83, -0.08),
+        [x3, z3] = spot(0.83, 0.12),
+        [x4, z4] = spot(0.83, 0.42);
+      fence(SEAM_I, x1, z1, x2, z2);
+      fence(SEAM_I, x3, z3, x4, z4);
+    } else if (B === 'berg' && !isWet(A)) {
+      // Geröll am Fuß des Bergs
+      row(3, 0.8, (x, z) => rockAt(x, 0, z, 0.5 + rand() * 0.7, rand));
+    } else if (A === 'berg' && !isWet(B)) {
+      row(2, 0.84, (x, z) => rockAt(x, 0, z, 0.4 + rand() * 0.5, rand));
+    }
+  }
+}
+/* Ab dieser Größe zeigt ein Gebiet, dass es groß ist */
+const BIG_AT = { wald: 5, wiese: 5, feld: 5, dorf: 4 };
+const BIG_NAME = { wald: 'Großer Wald', wiese: 'Weite Wiesen', feld: 'Weites Ackerland', dorf: 'Große Siedlung' };
+function grand(t, cx, cz) {
+  const rand = rng((t.seed ^ 0x2b1d93c7) >>> 0),
+    [ox, oz] = randHex(rand, 0.35),
+    x = cx + ox,
+    z = cz + oz;
+  if (t.type === 'wald') {
+    // alte, hohe Bäume überragen den Wald
+    pine(x, 0, z, 1.5 + rand() * 0.3, rand);
+    if (rand() < 0.6) pine(cx - ox * 1.4, 0, cz - oz * 1.4, 1.25 + rand() * 0.25, rand);
+  } else if (t.type === 'wiese') {
+    if (t.seed & 2) birch(x, z, 1.7 + rand() * 0.3, rand);
+    flowers(cx, cz, rand, 10, ['#F6EBD2', '#F2A7B5', '#FFD15C']);
+  } else if (t.type === 'feld') {
+    if (t.seed & 2) {
+      // Vogelscheuche
+      const S = m4(x, 0, z, 1, 1, 1, rand() * TAU);
+      part('wood', S, 0, 0.11, 0, 0.014, 0.22, 0.014);
+      part('wood', S, 0, 0.16, 0, 0.16, 0.012, 0.012);
+      part('plain', S, 0, 0.15, 0, 0.07, 0.08, 0.03, 0, 0, 0, col('#C8402F'));
+      part('plain', S, 0, 0.225, 0, 0.04, 0.04, 0.04, 0, 0, 0, col('#E9C46A'));
+    }
+  } else if (t.type === 'dorf') {
+    if (t.seed & 2) {
+      // Glockenturm
+      const S = m4(x, 0, z, 1, 1, 1, rand() * TAU);
+      part('plain', S, 0, 0.19, 0, 0.09, 0.38, 0.09, 0, 0, 0, col('#F3EEE2'));
+      part('plain', S, 0, 0.4, 0, 0.11, 0.04, 0.11, 0, 0, 0, col('#B5523B'));
+      part('plain', S, 0, 0.45, 0, 0.07, 0.07, 0.07, 0, 0, 0, col('#B5523B'));
+      part('plain', S, 0, 0.3, 0.047, 0.03, 0.05, 0.004, 0, 0, 0, col('#3A2E24'));
+    } else {
+      // Fahnenmast auf dem Platz
+      const S = m4(x, 0, z, 1, 1, 1, rand() * TAU);
+      part('wood', S, 0, 0.14, 0, 0.012, 0.28, 0.012);
+      part('plain', S, 0.035, 0.25, 0, 0.07, 0.04, 0.006, 0, 0, 0, col('#E9C46A'));
+    }
+  }
+}
 /* ---------- buildTile: setzt eine Kachel aus Sockel, Variante und Drehung zusammen ---------- */
 for (const R of RARES) {
   R.v = RV[R.key];
@@ -3810,6 +3914,11 @@ function buildTile(w, t, cx, cz) {
       }
       at.needsUpdate = true;
     }
+  }
+  // Übergänge zu den Nachbarn und Zeichen großer Gebiete liegen in Weltlage: sie kommen nach der Drehung dazu
+  if (w.main && t.q !== undefined) {
+    seams(t, cx, cz);
+    if (t.big) grand(t, cx, cz);
   }
   if (w.main) cur.emitters.forEach(addSmoke);
   const ranges = [];
@@ -4238,6 +4347,7 @@ let tiles = [],
   frontier = new Map();
 let remaining = 26,
   score = 0,
+  gifted = {}, // welche Werkstätten auf dieser Insel ihre Kachel schon geschenkt haben
   pts = { tile: 0, find: 0, quest: 0, gap: 0, meet: 0, storm: 0, best: 0 }, // woher die Punkte dieser Insel kommen
   placed = 0,
   over = false,
@@ -4813,6 +4923,7 @@ function addTile(q, r, item, animate) {
   };
   tiles.push(t);
   map.set(key(q, r), t);
+  t.big = item.big !== undefined ? !!item.big : !t.opt && !!BIG_AT[t.type] && groupSize(q, r) >= BIG_AT[t.type];
   construct(t, animate);
   return t;
 }
@@ -5279,6 +5390,7 @@ function newGame(m, fixedBase) {
   gameFinds = [];
   if (m !== 'camp') camp = null;
   campHit = false;
+  gifted = {};
   desertGame = m !== 'daily' && desertOpen();
   riverGame = m !== 'daily' && riverOpen();
   tiles = [];
@@ -5335,6 +5447,22 @@ function place(q, r) {
   placeTile(q, r);
   if (placed > before.placed) emit('placed', { q, r, before });
 }
+/* Werkstätten schenken einmal je Insel eine Kachel */
+function gift(R, x, z, delay) {
+  if (!R || !R.gift || gifted[R.id] || mode === 'zen' || demo) return;
+  gifted[R.id] = 1;
+  if (cfg().bonus) remaining += 1;
+  else {
+    // wo die Insel eine feste Form hat, gibt es statt der Kachel Punkte
+    score += 20;
+    pts.find += 20;
+  }
+  popup(x, 1.15, z, cfg().bonus ? '+1 Kachel' : 'Geschenk +20', false, delay, 'turn');
+  tipOnce(
+    'gift',
+    'Manche Entdeckungen schenken einmal je Insel eine Kachel: Sägewerk, Kornspeicher, Marktplatz, Wassermühle, Fischerdorf und Karawanserei.'
+  );
+}
 function placeTile(q, r) {
   const cell = frontier.get(key(q, r));
   if (!cell || over) return;
@@ -5348,6 +5476,7 @@ function placeTile(q, r) {
     r,
     item,
     score,
+    gifted: { ...gifted },
     pts: { ...pts },
     remaining,
     placed,
@@ -5365,6 +5494,23 @@ function placeTile(q, r) {
   };
   const laid = addTile(q, r, item, true);
   lastMove.transforms = [];
+  lastMove.grown = [];
+  const [px0, pz0] = pos(q, r);
+  if (laid.big) {
+    // das Gebiet ist groß geworden: seine älteren Kacheln ziehen nach
+    const seenBig = new Set();
+    groupSize(q, r, seenBig);
+    let k = 0;
+    for (const id of seenBig) {
+      const m = map.get(id);
+      if (m === laid || m.big || m.opt) continue;
+      m.big = true;
+      lastMove.grown.push(m);
+      transformTile(m, m.v, 0.5 + k++ * 0.06);
+    }
+    if (lastMove.grown.length) popup(px0, 1.6, pz0, '❖ ' + BIG_NAME[laid.type], false, 1100, 'turn');
+  }
+  gift(RBY[laid.type + laid.v], px0, pz0, 1300);
   if (!laid.opt && RBY[laid.type + laid.v]) {
     // die neue Kachel kommt schon verwandelt an: auch das leuchtet auf und nennt seinen Namen
     const [lx, lz] = pos(q, r),
@@ -5395,6 +5541,7 @@ function placeTile(q, r) {
     }
     turnFx(nx, nz, 450 + turned * 160, R && R.special ? 2 : R && R.rare ? 1 : 0);
     sfxTurn(0.45 + turned * 0.16, R && R.special ? 2 : R && R.rare ? 1 : 0, turned);
+    gift(R, nx, nz, 1000 + turned * 160);
     if (R) {
       popup(nx, 0.75, nz, '✦ ' + (mode === 'zen' ? R.name : R.name + ' +' + bonus), true, 600 + turned * 160, 'turn');
       discover(R.id, 1700 + turned * 900);
@@ -5511,7 +5658,9 @@ function undo() {
   const m = lastMove;
   if (!m) return;
   settle();
-  if (m.transforms && m.transforms.length) {
+  for (const g of m.grown || []) g.big = false;
+  if (m.gifted) gifted = m.gifted;
+  if ((m.transforms && m.transforms.length) || (m.grown && m.grown.length)) {
     // Nachbarn hatten sich verwandelt: zurückstellen und die Insel neu aufbauen
     for (const [n, ov] of m.transforms) n.v = ov;
     tiles.pop();
@@ -6518,7 +6667,7 @@ function pickFind(R) {
     }
   $('jrStopName').textContent = found ? R.name : shut ? 'Noch verschlossen' : 'Noch unentdeckt';
   $('jrStopText').textContent = found
-    ? R.text
+    ? R.text + (R.gift ? ' Schenkt einmal je Insel eine Kachel.' : '')
     : shut
       ? `Schaffe Etappe ${R.special ? 2 : 1} dieser Insel, dann kann diese Entdeckung entstehen.`
       : R.rare
@@ -6551,7 +6700,7 @@ function showFinds(list) {
   $('findKicker').textContent = one ? 'Neue Entdeckung · ' + recipe(one) : 'Auf dieser Insel entdeckt';
   $('findTitle').textContent = one ? one.name : `${list.length} neue Entdeckungen`;
   $('findText').textContent = one
-    ? one.text
+    ? one.text + (one.gift ? ' Schenkt einmal je Insel eine Kachel.' : '')
     : 'Wie sie entstanden sind und was noch fehlt, steht auf der Reisekarte bei der jeweiligen Insel.';
   $('findPics').classList.toggle('many', !one);
   $('findPics').replaceChildren(
@@ -9386,6 +9535,7 @@ function start(data) {
       riverGame = data.mode !== 'daily' && riverOpen();
       camp = data.mode === 'camp' && data.camp && STAGES[data.camp.type] ? { type: data.camp.type, i: data.camp.i | 0 } : null;
       campHit = !!data.campHit;
+      gifted = data.gifted || {};
       if (data.pts) pts = data.pts;
       else pts = { tile: data.score | 0, find: 0, quest: 0, gap: 0, meet: 0, storm: 0, best: 0 };
       meetDone = !!data.meet;
@@ -9673,9 +9823,10 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = 'fcaa45c4';
+const VERSION = '560ee934';
 const snap = () => ({
-  tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })),
+  tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
+  gifted: { ...gifted },
   queue,
   remaining,
   score,

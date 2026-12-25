@@ -27,6 +27,7 @@ function newGame(m, fixedBase) {
   gameFinds = [];
   if (m !== 'camp') camp = null;
   campHit = false;
+  gifted = {};
   desertGame = m !== 'daily' && desertOpen();
   riverGame = m !== 'daily' && riverOpen();
   tiles = [];
@@ -83,6 +84,22 @@ function place(q, r) {
   placeTile(q, r);
   if (placed > before.placed) emit('placed', { q, r, before });
 }
+/* Werkstätten schenken einmal je Insel eine Kachel */
+function gift(R, x, z, delay) {
+  if (!R || !R.gift || gifted[R.id] || mode === 'zen' || demo) return;
+  gifted[R.id] = 1;
+  if (cfg().bonus) remaining += 1;
+  else {
+    // wo die Insel eine feste Form hat, gibt es statt der Kachel Punkte
+    score += 20;
+    pts.find += 20;
+  }
+  popup(x, 1.15, z, cfg().bonus ? '+1 Kachel' : 'Geschenk +20', false, delay, 'turn');
+  tipOnce(
+    'gift',
+    'Manche Entdeckungen schenken einmal je Insel eine Kachel: Sägewerk, Kornspeicher, Marktplatz, Wassermühle, Fischerdorf und Karawanserei.'
+  );
+}
 function placeTile(q, r) {
   const cell = frontier.get(key(q, r));
   if (!cell || over) return;
@@ -96,6 +113,7 @@ function placeTile(q, r) {
     r,
     item,
     score,
+    gifted: { ...gifted },
     pts: { ...pts },
     remaining,
     placed,
@@ -113,6 +131,23 @@ function placeTile(q, r) {
   };
   const laid = addTile(q, r, item, true);
   lastMove.transforms = [];
+  lastMove.grown = [];
+  const [px0, pz0] = pos(q, r);
+  if (laid.big) {
+    // das Gebiet ist groß geworden: seine älteren Kacheln ziehen nach
+    const seenBig = new Set();
+    groupSize(q, r, seenBig);
+    let k = 0;
+    for (const id of seenBig) {
+      const m = map.get(id);
+      if (m === laid || m.big || m.opt) continue;
+      m.big = true;
+      lastMove.grown.push(m);
+      transformTile(m, m.v, 0.5 + k++ * 0.06);
+    }
+    if (lastMove.grown.length) popup(px0, 1.6, pz0, '❖ ' + BIG_NAME[laid.type], false, 1100, 'turn');
+  }
+  gift(RBY[laid.type + laid.v], px0, pz0, 1300);
   if (!laid.opt && RBY[laid.type + laid.v]) {
     // die neue Kachel kommt schon verwandelt an: auch das leuchtet auf und nennt seinen Namen
     const [lx, lz] = pos(q, r),
@@ -143,6 +178,7 @@ function placeTile(q, r) {
     }
     turnFx(nx, nz, 450 + turned * 160, R && R.special ? 2 : R && R.rare ? 1 : 0);
     sfxTurn(0.45 + turned * 0.16, R && R.special ? 2 : R && R.rare ? 1 : 0, turned);
+    gift(R, nx, nz, 1000 + turned * 160);
     if (R) {
       popup(nx, 0.75, nz, '✦ ' + (mode === 'zen' ? R.name : R.name + ' +' + bonus), true, 600 + turned * 160, 'turn');
       discover(R.id, 1700 + turned * 900);
@@ -259,7 +295,9 @@ function undo() {
   const m = lastMove;
   if (!m) return;
   settle();
-  if (m.transforms && m.transforms.length) {
+  for (const g of m.grown || []) g.big = false;
+  if (m.gifted) gifted = m.gifted;
+  if ((m.transforms && m.transforms.length) || (m.grown && m.grown.length)) {
     // Nachbarn hatten sich verwandelt: zurückstellen und die Insel neu aufbauen
     for (const [n, ov] of m.transforms) n.v = ov;
     tiles.pop();

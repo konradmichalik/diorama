@@ -5,6 +5,7 @@ let tiles = [],
   frontier = new Map();
 let remaining = 26,
   score = 0,
+  gifted = {}, // welche Werkstätten auf dieser Insel ihre Kachel schon geschenkt haben
   pts = { tile: 0, find: 0, quest: 0, gap: 0, meet: 0, storm: 0, best: 0 }, // woher die Punkte dieser Insel kommen
   placed = 0,
   over = false,
