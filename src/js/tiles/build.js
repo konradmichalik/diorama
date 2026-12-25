@@ -97,7 +97,7 @@ function buildTile(w, t, cx, cz) {
   const g0 = w.main ? glow.n : 0,
     g = baseTile(t.type, cx, cz, rand);
   CUR.movers = w.main ? [] : null;
-  const live0 = [animated.blades.length, animated.boats.length, animated.lights.length];
+  const live0 = [animated.blades.length, animated.boats.length, animated.lights.length, animated.homes.length];
   BUILD[t.type](g, m4(cx, 0, cz, 1, 1, 1), cx, cz, rand, t.opt);
   if (t.type === 'dorf' && w.main) {
     // ein Spaziergänger am Dorfrand
@@ -108,7 +108,15 @@ function buildTile(w, t, cx, cz) {
     );
   }
   if (w.main && fuseOn)
-    fuse(g, new Set([...animated.blades.slice(live0[0]), ...animated.boats.slice(live0[1]), ...animated.lights.slice(live0[2])]));
+    fuse(
+      g,
+      new Set([
+        ...animated.blades.slice(live0[0]),
+        ...animated.boats.slice(live0[1]),
+        ...animated.lights.slice(live0[2]),
+        ...animated.homes.slice(live0[3]).map(h => h.b)
+      ])
+    );
   const cur = CUR,
     turns = t.type === 'fluss' ? 0 : (t.seed >>> 4) % 6; // der Fluss zeigt auf seine Nachbarn und darf sich nicht drehen
   if (turns) {

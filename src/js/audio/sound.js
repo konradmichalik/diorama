@@ -348,6 +348,22 @@ function sfxVoyage(type) {
     osc('triangle', f * key * 2, t0 + k * 0.3, 0.5, 0.014, pluckBus);
   });
 }
+/* Abschluss der Reise: jede Insel bringt den Grundton ihres Themas mit, am Ende ruht alles auf dem Akkord des Hauptthemas */
+function sfxFinale(step) {
+  if (!musicOn || !ac || ac.state !== 'running') return;
+  const t0 = ac.currentTime + 0.7;
+  DEST.forEach((d, k) => {
+    const TH = THEMES[d.type],
+      f = CHORDS[TH.order[0]][0] * Math.pow(2, TH.semi / 12) * 2;
+    osc('sine', f, t0 + k * step, 2.2, 0.07, pluckBus);
+    osc('triangle', f * 2, t0 + k * step, 0.5, 0.014, pluckBus);
+  });
+  const end = t0 + DEST.length * step + 0.3;
+  [...CHORDS[0], CHORDS[0][0] * 4].forEach((f, k) => {
+    osc('sine', f * 2, end + k * 0.22, 3.6, 0.065, pluckBus);
+    osc('triangle', f * 4, end + k * 0.22, 0.6, 0.012, pluckBus);
+  });
+}
 let themeWas = null;
 function scheduleMusic() {
   if (!musicOn || !ac || ac.state !== 'running') return;

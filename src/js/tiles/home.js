@@ -2,8 +2,24 @@
 /* Sondervarianten (Kirche, Mühle, Boot) bleiben, wie sie sind; sonst entscheidet der Seed */
 /* Der Ankerplatz: mit dem Ballon kommt man an, hier beginnt jede Insel */
 M.balloon = mat('#ffffff', { vertexColors: true, flatShading: false, roughness: 0.75 });
+M.pennant = mat('#ffffff', { vertexColors: true, side: THREE.DoubleSide, roughness: 0.9 });
+/* Für jede ganz bereiste Insel hängt ein Wimpel in ihrer Farbe an der Ballonleine */
+const PENNANT = {
+  wald: '#3F8F4A',
+  wiese: '#9BD25C',
+  feld: '#EBC24F',
+  dorf: '#D9573F',
+  berg: '#AEB6BC',
+  wasser: '#4FA6D8',
+  wueste: '#E8B66A'
+};
+const isleDone = t => [0, 1, 2].every(i => campDone(t, i));
 animated.homes = [];
 function buildHome(g, P, cx, cz, rand, kind) {
+  const live = W.main && !demo,
+    st = live && mode === 'camp' && camp ? STAGES[camp.type][camp.i] : null,
+    snowy = !!st && st.season === 'winter',
+    night = live && !!(gameRule() || {}).night;
   add(new THREE.CylinderGeometry(0.27, 0.28, 0.012, 24), M.path, 0, 0.006, 0.12, g, false);
   const tent = add(new THREE.ConeGeometry(0.17, 0.2, 4), M.sail, -0.38, 0.1, 0.2, g);
   tent.rotation.y = 0.6;
@@ -27,11 +43,12 @@ function buildHome(g, P, cx, cz, rand, kind) {
     cols = new Float32Array(p.count * 3),
     a = col('#D9573F'),
     c2 = col('#F6EBD2'),
-    c3 = col('#E9C46A');
+    c3 = col('#E9C46A'),
+    white = col('#F7FAFC');
   for (let i = 0; i < p.count; i++) {
     const y = p.getY(i),
       stripe = Math.floor((Math.atan2(p.getZ(i), p.getX(i)) + Math.PI) / (TAU / 8) + 0.001) % 2,
-      c = y > 0.185 ? c3 : stripe ? a : c2;
+      c = snowy && y > 0.1 + (stripe ? 0.03 : 0) ? white : y > 0.185 ? c3 : stripe ? a : c2; // im Winter liegt Schnee auf der Hülle
     if (y < 0) p.setXYZ(i, p.getX(i) * (1 + y * 1.6), y * 1.25, p.getZ(i) * (1 + y * 1.6));
     cols[i * 3] = c.r;
     cols[i * 3 + 1] = c.g;
@@ -51,6 +68,37 @@ function buildHome(g, P, cx, cz, rand, kind) {
   rope.position.copy(from).add(peg).multiplyScalar(0.5).add(b.position);
   rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
   part('timber', P, 0.06 + 0.24, 0.025, -0.22 + 0.2, 0.022, 0.05, 0.022);
+  if (night) {
+    // Nachtetappen: eine Laterne am Korb
+    add(new THREE.CylinderGeometry(0.002, 0.002, 0.03, 4), M.timber, 0.07, 0.445, 0, b, false);
+    add(new THREE.BoxGeometry(0.024, 0.032, 0.024), winMat, 0.07, 0.415, 0, b, false);
+    addGlow(new THREE.Vector3(cx + b.position.x + 0.07, 0.415, cz + b.position.z));
+  }
+  const flags = live ? DEST.filter(d => isleDone(d.type)) : [];
+  if (flags.length) {
+    const top = from.clone().add(b.position),
+      along = dir.clone().normalize(),
+      side = new THREE.Vector3(-along.z, 0, along.x).normalize(),
+      pos = [],
+      cols2 = [];
+    flags.forEach((d, k) => {
+      const p = top.clone().addScaledVector(dir, 0.13 + k * 0.115),
+        c = col(PENNANT[d.type]);
+      // zwei gekreuzte Dreiecke: so ist der Wimpel aus jeder Blickrichtung zu sehen
+      for (const v of [along, side]) {
+        pos.push(p.x - v.x * 0.024, p.y - v.y * 0.024, p.z - v.z * 0.024);
+        pos.push(p.x + v.x * 0.024, p.y + v.y * 0.024, p.z + v.z * 0.024);
+        pos.push(p.x, p.y - 0.066, p.z);
+      }
+      for (let i = 0; i < 6; i++) cols2.push(c.r, c.g, c.b);
+    });
+    const fg = new THREE.BufferGeometry();
+    fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    fg.setAttribute('color', new THREE.Float32BufferAttribute(cols2, 3));
+    fg.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+    fg.computeVertexNormals();
+    add(fg, M.pennant, 0, 0, 0, g, false);
+  }
   W.main && animated.homes.push({ b, rope, ph: rand() * 6 });
   /* Der Lagerplatz bleibt derselbe, seine Umgebung richtet sich nach der Insel der Reise */
   const clear = [
@@ -62,8 +110,7 @@ function buildHome(g, P, cx, cz, rand, kind) {
     for (const [tx, tz] of [
       [0.52, -0.38],
       [-0.55, -0.25],
-      [-0.2, -0.6],
-      [0.62, 0.02]
+      [-0.2, -0.6]
     ])
       pine(cx + tx, 0, cz + tz, 0.8 + rand() * 0.5, rand);
     // Holzstapel und ein paar Pilze
@@ -125,6 +172,13 @@ function buildHome(g, P, cx, cz, rand, kind) {
     palm(g, 0.52, -0.38, 1.1, rand);
     palm(g, -0.55, -0.22, 0.9, rand);
     cactus(g, 0.6, 0.12, 0.7, rand, true);
+    // ein Sonnensegel über einem Teppich
+    for (const sx of [-0.1, 0.1])
+      for (const sz of [-0.075, 0.075])
+        part('timber', P, -0.2 + sx, 0.085 + (sx > 0 ? 0.012 : -0.012), -0.42 + sz, 0.01, 0.17 + (sx > 0 ? 0.024 : -0.024), 0.01);
+    part('plain', P, -0.2, 0.172, -0.42, 0.25, 0.005, 0.19, 0, 0, 0.12, col('#F6EBD2'));
+    part('plain', P, -0.2, 0.1745, -0.42, 0.05, 0.005, 0.192, 0, 0, 0.12, col('#D9573F'));
+    part('plain', P, -0.2, 0.012, -0.42, 0.16, 0.004, 0.11, 0, 0, 0, col('#B5523B'));
     tufts(cx, cz, rand, 26, '#A9A25A', [[0, 0.05, 0.74]]);
   } else if (kind === 'feld') {
     for (const [hx, hz, r] of [

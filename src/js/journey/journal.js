@@ -289,6 +289,18 @@ function openJournal() {
     const walked = arrived() && reached(DEST[k].type);
     row.insertAdjacentHTML('beforeend', miniPath(k % 2 === 1, walked));
   });
+  if (DEST.every(d => [0, 1, 2].every(i => campDone(d.type, i)))) {
+    // die ganze Reise ist geschafft: der Abschluss lässt sich noch einmal ansehen
+    const end = document.createElement('button');
+    end.type = 'button';
+    end.className = 'jrFinale';
+    end.textContent = 'Das insularium ansehen';
+    end.addEventListener('click', () => {
+      $('journal').hidden = true;
+      openFinale();
+    });
+    rows.push(end);
+  }
   $('jrRoute').replaceChildren(...rows);
   $('jrClose').focus({ preventScroll: true });
   const cur = rows.find(r => r.classList.contains('here'));

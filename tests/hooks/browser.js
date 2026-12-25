@@ -224,3 +224,4 @@ window.__sky = () => [
   clouds.filter(c => c.g.scale.x > 0.5).length,
   +M.soil.color.r.toFixed(2)
 ];
+window.__finale = () => openFinale();

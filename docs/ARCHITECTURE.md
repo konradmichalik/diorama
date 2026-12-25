@@ -244,3 +244,9 @@ Note: `construct()` hands the island tile to the builder as `src`. Seams, landma
 Read once when a tile is built: `UNDER[type]` (rock below the tile) and the surroundings of the anchorage in `tiles/home.js` (`kind`). The anchorage stays a `dorf` tile with tent, fire and balloon on every island, so scoring is unchanged.
 
 Music: `THEMES[type]` in `audio/sound.js` varies the one theme per island (chord order, transposition, pluck scale, density, bar length, filter; `steady`, `run`, `open`, `drone`, `bell`). `playBar` reads `theme()` at every bar and the theme restarts at its first chord when the island changes. `sfxVoyage(type)` plays four notes of the next theme on the crossing screen; `sfxPlace` adds a soft root note when the tile matches the island.
+
+## The balloon and the end of the journey
+
+The anchorage (`tiles/home.js`) shows the progress of the journey: one pennant per fully travelled island hangs on the balloon's rope (`PENNANT`, `isleDone`), built as one mesh with vertex colours. On night stages a lantern hangs on the basket, on winter stages snow lies on the envelope, and the desert camp has a sun sail. The balloon group is excluded from fusing so it keeps bobbing.
+
+When the last stage is done, the result card offers "Die Reise vollenden", which opens `openFinale()` (`journey/finale.js`): the seven islands rise one after another into an arc around the balloon, each with the root note of its theme (`sfxFinale`), then the wordmark appears. It can be watched again from the end of the journey route.

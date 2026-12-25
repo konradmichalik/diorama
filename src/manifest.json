@@ -75,6 +75,7 @@
     "js/game/winter.js",
     "js/ui/minis.js",
     "js/journey/journal.js",
+    "js/journey/finale.js",
     "js/ui/find-card.js",
     "js/ui/gallery.js",
     "js/ui/tips.js",

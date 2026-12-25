@@ -36,11 +36,11 @@ function renderEnd(record, animate, tripFrom) {
     $('again').textContent = failed
       ? 'Noch einmal'
       : journeyDone
-        ? 'Freie Insel'
+        ? 'Die Reise vollenden'
         : nextStage() && mode !== 'zen'
           ? 'Weiterreisen'
           : 'Neue Insel';
-    $('again').dataset.go = failed || mode === 'zen' ? '' : journeyDone ? 'free' : nextStage() ? 'next' : '';
+    $('again').dataset.go = failed || mode === 'zen' ? '' : journeyDone ? 'finale' : nextStage() ? 'next' : '';
   }
   $('share').textContent = 'Kopieren';
   clearInterval(countTimer);

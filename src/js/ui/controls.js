@@ -47,7 +47,7 @@ $('zenDay').addEventListener('click', () => {
 $('undo').addEventListener('click', undo);
 $('swap').addEventListener('click', swap);
 $('again').addEventListener('click', () =>
-  $('again').dataset.go === 'next' ? goNext() : $('again').dataset.go === 'free' ? newGame('free') : newGame(mode)
+  $('again').dataset.go === 'next' ? goNext() : $('again').dataset.go === 'finale' ? openFinale() : newGame(mode)
 );
 $('introFree').addEventListener('click', goNext);
 $('qiClose').addEventListener('click', () => {

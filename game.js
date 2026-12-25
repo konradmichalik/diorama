@@ -2471,8 +2471,24 @@ function shore(cx, cz, rand, reeds, rocks, lilies) {
 /* Sondervarianten (Kirche, Mühle, Boot) bleiben, wie sie sind; sonst entscheidet der Seed */
 /* Der Ankerplatz: mit dem Ballon kommt man an, hier beginnt jede Insel */
 M.balloon = mat('#ffffff', { vertexColors: true, flatShading: false, roughness: 0.75 });
+M.pennant = mat('#ffffff', { vertexColors: true, side: THREE.DoubleSide, roughness: 0.9 });
+/* Für jede ganz bereiste Insel hängt ein Wimpel in ihrer Farbe an der Ballonleine */
+const PENNANT = {
+  wald: '#3F8F4A',
+  wiese: '#9BD25C',
+  feld: '#EBC24F',
+  dorf: '#D9573F',
+  berg: '#AEB6BC',
+  wasser: '#4FA6D8',
+  wueste: '#E8B66A'
+};
+const isleDone = t => [0, 1, 2].every(i => campDone(t, i));
 animated.homes = [];
 function buildHome(g, P, cx, cz, rand, kind) {
+  const live = W.main && !demo,
+    st = live && mode === 'camp' && camp ? STAGES[camp.type][camp.i] : null,
+    snowy = !!st && st.season === 'winter',
+    night = live && !!(gameRule() || {}).night;
   add(new THREE.CylinderGeometry(0.27, 0.28, 0.012, 24), M.path, 0, 0.006, 0.12, g, false);
   const tent = add(new THREE.ConeGeometry(0.17, 0.2, 4), M.sail, -0.38, 0.1, 0.2, g);
   tent.rotation.y = 0.6;
@@ -2496,11 +2512,12 @@ function buildHome(g, P, cx, cz, rand, kind) {
     cols = new Float32Array(p.count * 3),
     a = col('#D9573F'),
     c2 = col('#F6EBD2'),
-    c3 = col('#E9C46A');
+    c3 = col('#E9C46A'),
+    white = col('#F7FAFC');
   for (let i = 0; i < p.count; i++) {
     const y = p.getY(i),
       stripe = Math.floor((Math.atan2(p.getZ(i), p.getX(i)) + Math.PI) / (TAU / 8) + 0.001) % 2,
-      c = y > 0.185 ? c3 : stripe ? a : c2;
+      c = snowy && y > 0.1 + (stripe ? 0.03 : 0) ? white : y > 0.185 ? c3 : stripe ? a : c2; // im Winter liegt Schnee auf der Hülle
     if (y < 0) p.setXYZ(i, p.getX(i) * (1 + y * 1.6), y * 1.25, p.getZ(i) * (1 + y * 1.6));
     cols[i * 3] = c.r;
     cols[i * 3 + 1] = c.g;
@@ -2520,6 +2537,37 @@ function buildHome(g, P, cx, cz, rand, kind) {
   rope.position.copy(from).add(peg).multiplyScalar(0.5).add(b.position);
   rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
   part('timber', P, 0.06 + 0.24, 0.025, -0.22 + 0.2, 0.022, 0.05, 0.022);
+  if (night) {
+    // Nachtetappen: eine Laterne am Korb
+    add(new THREE.CylinderGeometry(0.002, 0.002, 0.03, 4), M.timber, 0.07, 0.445, 0, b, false);
+    add(new THREE.BoxGeometry(0.024, 0.032, 0.024), winMat, 0.07, 0.415, 0, b, false);
+    addGlow(new THREE.Vector3(cx + b.position.x + 0.07, 0.415, cz + b.position.z));
+  }
+  const flags = live ? DEST.filter(d => isleDone(d.type)) : [];
+  if (flags.length) {
+    const top = from.clone().add(b.position),
+      along = dir.clone().normalize(),
+      side = new THREE.Vector3(-along.z, 0, along.x).normalize(),
+      pos = [],
+      cols2 = [];
+    flags.forEach((d, k) => {
+      const p = top.clone().addScaledVector(dir, 0.13 + k * 0.115),
+        c = col(PENNANT[d.type]);
+      // zwei gekreuzte Dreiecke: so ist der Wimpel aus jeder Blickrichtung zu sehen
+      for (const v of [along, side]) {
+        pos.push(p.x - v.x * 0.024, p.y - v.y * 0.024, p.z - v.z * 0.024);
+        pos.push(p.x + v.x * 0.024, p.y + v.y * 0.024, p.z + v.z * 0.024);
+        pos.push(p.x, p.y - 0.066, p.z);
+      }
+      for (let i = 0; i < 6; i++) cols2.push(c.r, c.g, c.b);
+    });
+    const fg = new THREE.BufferGeometry();
+    fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    fg.setAttribute('color', new THREE.Float32BufferAttribute(cols2, 3));
+    fg.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+    fg.computeVertexNormals();
+    add(fg, M.pennant, 0, 0, 0, g, false);
+  }
   W.main && animated.homes.push({ b, rope, ph: rand() * 6 });
   /* Der Lagerplatz bleibt derselbe, seine Umgebung richtet sich nach der Insel der Reise */
   const clear = [
@@ -2531,8 +2579,7 @@ function buildHome(g, P, cx, cz, rand, kind) {
     for (const [tx, tz] of [
       [0.52, -0.38],
       [-0.55, -0.25],
-      [-0.2, -0.6],
-      [0.62, 0.02]
+      [-0.2, -0.6]
     ])
       pine(cx + tx, 0, cz + tz, 0.8 + rand() * 0.5, rand);
     // Holzstapel und ein paar Pilze
@@ -2594,6 +2641,13 @@ function buildHome(g, P, cx, cz, rand, kind) {
     palm(g, 0.52, -0.38, 1.1, rand);
     palm(g, -0.55, -0.22, 0.9, rand);
     cactus(g, 0.6, 0.12, 0.7, rand, true);
+    // ein Sonnensegel über einem Teppich
+    for (const sx of [-0.1, 0.1])
+      for (const sz of [-0.075, 0.075])
+        part('timber', P, -0.2 + sx, 0.085 + (sx > 0 ? 0.012 : -0.012), -0.42 + sz, 0.01, 0.17 + (sx > 0 ? 0.024 : -0.024), 0.01);
+    part('plain', P, -0.2, 0.172, -0.42, 0.25, 0.005, 0.19, 0, 0, 0.12, col('#F6EBD2'));
+    part('plain', P, -0.2, 0.1745, -0.42, 0.05, 0.005, 0.192, 0, 0, 0.12, col('#D9573F'));
+    part('plain', P, -0.2, 0.012, -0.42, 0.16, 0.004, 0.11, 0, 0, 0, col('#B5523B'));
     tufts(cx, cz, rand, 26, '#A9A25A', [[0, 0.05, 0.74]]);
   } else if (kind === 'feld') {
     for (const [hx, hz, r] of [
@@ -4420,7 +4474,7 @@ function buildTile(w, t, cx, cz) {
   const g0 = w.main ? glow.n : 0,
     g = baseTile(t.type, cx, cz, rand);
   CUR.movers = w.main ? [] : null;
-  const live0 = [animated.blades.length, animated.boats.length, animated.lights.length];
+  const live0 = [animated.blades.length, animated.boats.length, animated.lights.length, animated.homes.length];
   BUILD[t.type](g, m4(cx, 0, cz, 1, 1, 1), cx, cz, rand, t.opt);
   if (t.type === 'dorf' && w.main) {
     // ein Spaziergänger am Dorfrand
@@ -4431,7 +4485,15 @@ function buildTile(w, t, cx, cz) {
     );
   }
   if (w.main && fuseOn)
-    fuse(g, new Set([...animated.blades.slice(live0[0]), ...animated.boats.slice(live0[1]), ...animated.lights.slice(live0[2])]));
+    fuse(
+      g,
+      new Set([
+        ...animated.blades.slice(live0[0]),
+        ...animated.boats.slice(live0[1]),
+        ...animated.lights.slice(live0[2]),
+        ...animated.homes.slice(live0[3]).map(h => h.b)
+      ])
+    );
   const cur = CUR,
     turns = t.type === 'fluss' ? 0 : (t.seed >>> 4) % 6; // der Fluss zeigt auf seine Nachbarn und darf sich nicht drehen
   if (turns) {
@@ -7239,6 +7301,18 @@ function openJournal() {
     const walked = arrived() && reached(DEST[k].type);
     row.insertAdjacentHTML('beforeend', miniPath(k % 2 === 1, walked));
   });
+  if (DEST.every(d => [0, 1, 2].every(i => campDone(d.type, i)))) {
+    // die ganze Reise ist geschafft: der Abschluss lässt sich noch einmal ansehen
+    const end = document.createElement('button');
+    end.type = 'button';
+    end.className = 'jrFinale';
+    end.textContent = 'Das insularium ansehen';
+    end.addEventListener('click', () => {
+      $('journal').hidden = true;
+      openFinale();
+    });
+    rows.push(end);
+  }
   $('jrRoute').replaceChildren(...rows);
   $('jrClose').focus({ preventScroll: true });
   const cur = rows.find(r => r.classList.contains('here'));
@@ -7367,6 +7441,68 @@ $('jrClose').addEventListener('click', () => {
 });
 $('introJournal').addEventListener('click', openJournal);
 $('openJournal').addEventListener('click', openJournal);
+/* ---------- Abschluss der Reise: das insularium, die Sammlung aller sieben Inseln ---------- */
+/* Die Inseln steigen nacheinander aus dem Wolkenmeer und ordnen sich im Bogen um den Ballon; jede bringt den Grundton ihres Themas mit.
+   Dann erscheint der Schriftzug. Bewusst ruhig: Lichter statt Feuerwerk, ein Schlussakkord statt Fanfare. */
+let finaleT = 0;
+function openFinale() {
+  const box = $('finale'),
+    ring = $('finaleRing'),
+    sky = $('finaleSky'),
+    n = DEST.length,
+    step = RM ? 0 : 0.5,
+    after = RM ? 0 : 0.7 + n * step;
+  ring.replaceChildren(
+    ...DEST.map((d, k) => {
+      const el = document.createElement('span'),
+        a = Math.PI * (1.08 - (1.16 * k) / (n - 1)); // Bogen von links unten über oben nach rechts unten
+      el.className = 'finaleIsle';
+      el.style.left = (50 + Math.cos(a) * 37).toFixed(1) + '%';
+      el.style.top = (66 - Math.sin(a) * 48).toFixed(1) + '%';
+      el.style.setProperty('--t', (0.7 + k * step).toFixed(2) + 's');
+      el.style.setProperty('--f', (k * 0.37).toFixed(2) + 's');
+      el.innerHTML = miniIsle(d.type); // dieselben Miniaturen wie auf der Reiseroute
+      return el;
+    })
+  );
+  const bal = document.createElement('span');
+  bal.className = 'finaleBalloon';
+  bal.style.setProperty('--t', after.toFixed(2) + 's');
+  bal.innerHTML = miniBalloon();
+  ring.append(bal);
+  sky.replaceChildren(
+    ...Array.from({ length: RM ? 0 : 26 }, (_, i) => {
+      const p = document.createElement('i'),
+        s = 2 + ((i * 7) % 4);
+      p.style.cssText = `left:${(i * 37 + 11) % 100}%;width:${s}px;height:${s}px;--t:${(after + (i % 9) * 0.6).toFixed(1)}s;--s:${7 + (i % 5)}s;--x:${((i % 7) - 3) * 9}px`;
+      return p;
+    })
+  );
+  const found = REACTIONS.filter(R => stats.found && stats.found[R.id]).length,
+    all = found >= REACTIONS.length;
+  $('finaleLine').textContent =
+    `Sieben Inseln, ${n * 3} Etappen, ${all ? 'alle ' + found : found + ' von ' + REACTIONS.length} Entdeckungen. Dein insularium ist beisammen.`;
+  box.style.setProperty('--after', after.toFixed(2) + 's');
+  box.classList.remove('out');
+  box.hidden = false;
+  sfxFinale(step);
+  clearTimeout(finaleT);
+  finaleT = setTimeout(() => $('finaleFree').focus({ preventScroll: true }), (after + 2.2) * 1000);
+}
+function closeFinale(then) {
+  const box = $('finale');
+  clearTimeout(finaleT);
+  box.classList.add('out');
+  finaleT = setTimeout(
+    () => {
+      box.hidden = true;
+    },
+    RM ? 0 : 500
+  );
+  then();
+}
+$('finaleFree').addEventListener('click', () => closeFinale(() => newGame('free')));
+$('finaleMap').addEventListener('click', () => closeFinale(openJournal));
 /* ---------- Karte der neuen Entdeckungen am Ende einer Insel ---------- */
 function showFinds(list) {
   // eine einzige Karte, auch wenn eine Insel viele Entdeckungen gebracht hat
@@ -8348,11 +8484,11 @@ function renderEnd(record, animate, tripFrom) {
     $('again').textContent = failed
       ? 'Noch einmal'
       : journeyDone
-        ? 'Freie Insel'
+        ? 'Die Reise vollenden'
         : nextStage() && mode !== 'zen'
           ? 'Weiterreisen'
           : 'Neue Insel';
-    $('again').dataset.go = failed || mode === 'zen' ? '' : journeyDone ? 'free' : nextStage() ? 'next' : '';
+    $('again').dataset.go = failed || mode === 'zen' ? '' : journeyDone ? 'finale' : nextStage() ? 'next' : '';
   }
   $('share').textContent = 'Kopieren';
   clearInterval(countTimer);
@@ -9184,6 +9320,22 @@ function sfxVoyage(type) {
     osc('triangle', f * key * 2, t0 + k * 0.3, 0.5, 0.014, pluckBus);
   });
 }
+/* Abschluss der Reise: jede Insel bringt den Grundton ihres Themas mit, am Ende ruht alles auf dem Akkord des Hauptthemas */
+function sfxFinale(step) {
+  if (!musicOn || !ac || ac.state !== 'running') return;
+  const t0 = ac.currentTime + 0.7;
+  DEST.forEach((d, k) => {
+    const TH = THEMES[d.type],
+      f = CHORDS[TH.order[0]][0] * Math.pow(2, TH.semi / 12) * 2;
+    osc('sine', f, t0 + k * step, 2.2, 0.07, pluckBus);
+    osc('triangle', f * 2, t0 + k * step, 0.5, 0.014, pluckBus);
+  });
+  const end = t0 + DEST.length * step + 0.3;
+  [...CHORDS[0], CHORDS[0][0] * 4].forEach((f, k) => {
+    osc('sine', f * 2, end + k * 0.22, 3.6, 0.065, pluckBus);
+    osc('triangle', f * 4, end + k * 0.22, 0.6, 0.012, pluckBus);
+  });
+}
 let themeWas = null;
 function scheduleMusic() {
   if (!musicOn || !ac || ac.state !== 'running') return;
@@ -9602,7 +9754,7 @@ $('zenDay').addEventListener('click', () => {
 $('undo').addEventListener('click', undo);
 $('swap').addEventListener('click', swap);
 $('again').addEventListener('click', () =>
-  $('again').dataset.go === 'next' ? goNext() : $('again').dataset.go === 'free' ? newGame('free') : newGame(mode)
+  $('again').dataset.go === 'next' ? goNext() : $('again').dataset.go === 'finale' ? openFinale() : newGame(mode)
 );
 $('introFree').addEventListener('click', goNext);
 $('qiClose').addEventListener('click', () => {
@@ -11012,7 +11164,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = 'e6a46168';
+const VERSION = '64abbd73';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },
