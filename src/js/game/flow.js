@@ -94,11 +94,8 @@ function gift(R, x, z, delay) {
     score += 20;
     pts.find += 20;
   }
-  popup(x, 1.15, z, cfg().bonus ? '+1 Kachel' : 'Geschenk +20', false, delay, 'turn');
-  tipOnce(
-    'gift',
-    'Manche Entdeckungen schenken einmal je Insel eine Kachel: Sägewerk, Kornspeicher, Marktplatz, Wassermühle, Fischerdorf und Karawanserei.'
-  );
+  popup(x, 0.45, z, cfg().bonus ? '+1 Kachel' : 'Geschenk +20', false, delay + 500, 'turn');
+  tipOnce('gift', 'Manche Entdeckungen schenken einmal je Insel eine Kachel.');
 }
 function placeTile(q, r) {
   const cell = frontier.get(key(q, r));
@@ -154,7 +151,7 @@ function placeTile(q, r) {
       L = RBY[laid.type + laid.v];
     turnFx(lx, lz, 520, L.special ? 2 : L.rare ? 1 : 0);
     sfxTurn(0.5, L.special ? 2 : L.rare ? 1 : 0, 0);
-    popup(lx, 1.25, lz, '✦ ' + L.name, false, 900, 'turn');
+    popup(lx, 1.35, lz, (isFound(L) ? '✦ ' : '✦ Neu · ') + L.name, false, 900, 'turn');
     discover(L.id, 1500);
   }
   let turned = 0;
@@ -180,7 +177,15 @@ function placeTile(q, r) {
     sfxTurn(0.45 + turned * 0.16, R && R.special ? 2 : R && R.rare ? 1 : 0, turned);
     gift(R, nx, nz, 1000 + turned * 160);
     if (R) {
-      popup(nx, 0.75, nz, '✦ ' + (mode === 'zen' ? R.name : R.name + ' +' + bonus), true, 600 + turned * 160, 'turn');
+      popup(
+        nx,
+        1.2 + turned * 0.4,
+        nz,
+        (isFound(R) ? '✦ ' : '✦ Neu · ') + (mode === 'zen' ? R.name : R.name + ' +' + bonus),
+        true,
+        600 + turned * 160,
+        'turn'
+      );
       discover(R.id, 1700 + turned * 900);
     }
     turned++;
@@ -368,6 +373,12 @@ function finish() {
     tripFrom = stats.journey || 0;
   stats.journey = tripFrom + score;
   stats.bestBy[mode] = Math.max(old, score);
+  if (mode === 'camp' && camp) {
+    // Bestwert je Etappe: daran misst sich, wer das Ziel schon erreicht hat
+    if (!stats.campBest) stats.campBest = {};
+    const row = (stats.campBest[camp.type] = stats.campBest[camp.type] || [0, 0, 0]);
+    row[camp.i] = Math.max(row[camp.i] || 0, score);
+  }
   stats.best = Math.max(stats.best, score);
   stats.games++;
   stats.quests += questsDone;

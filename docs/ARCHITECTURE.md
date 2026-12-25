@@ -209,3 +209,10 @@ saves stay readable. Backup files written under either name are accepted.
 - **Ultra.** A tier that is only chosen by hand; Auto never goes above Hoch. It adds `lush()` (`tiles/seams.js`: more grass, flowers, stones, lilies per tile; switching rebuilds the island once) and depth of field.
 - **Depth of field.** `drawScene()` (`scene/dof.js`) renders into a multisampled target with a depth texture and blurs by distance to the focus plane (the point the camera orbits). The target is marked so that three writes sRGB into plain RGBA8: translucent things then blend exactly as on screen. Frontier cells write depth while it is on. Photo mode renders directly.
 - **Ambience.** `stepAmbience` (`audio/sound.js`) runs about three times a second: looping filtered noise per landscape, mixed by which tiles lie around the camera target and faded in with zoom; single bird calls by day over forest and meadow, crickets at night. It follows the "Geräusche" switch.
+
+## Guidance rules
+
+- The arrival tutorial has four one-sentence steps; `tutAllow` (`ui/tutorial.js`) narrows the frontier so each step shows what it announces.
+- Tips (`tipOnce`): at most two per island, five moves apart, nine seconds on screen, one or two sentences.
+- Simple discoveries are announced only at the tile ("✦ Neu · Name"); the card at the top is kept for rare and special ones, quests and stage goals.
+- Once a stage goal is reached the chip shows the best score of that stage (`stats.campBest`) as the next thing to aim for.

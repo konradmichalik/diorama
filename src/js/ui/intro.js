@@ -3,6 +3,7 @@ let introDark = false;
 function startIntro() {
   $('introJournal').textContent = 'Reisekarte';
   $('introNext').textContent = nextText();
+  $('introFree').textContent = arrived() ? 'Weiterreisen' : 'Reise beginnen';
   // Grund zum Wiederkommen: die Insel des Tages mit ihrer Regel, ob sie heute schon gespielt ist und die Serie
   $('introDaily').hidden = !modeOpen('daily');
   $('introDaily').textContent =

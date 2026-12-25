@@ -4949,6 +4949,45 @@ body.tut-early .quests {
     opacity: 0;
   }
 }
+
+/* ---------- Feinschliff der Führung ---------- */
+/* Abschluss: ein Hauptknopf, darunter die drei Nebenwege klein in einer Zeile */
+#done .row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+#done .row #again {
+  grid-column: 1 / -1;
+}
+#done .row .quiet {
+  min-width: 0;
+  padding: 9px 6px;
+  font-size: calc(13px * var(--ts));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Punkte und Kachelbogen lassen sich antippen: ein kleiner Winkel zeigt es */
+#scoreLbl::after {
+  content: ' ›';
+  opacity: 0.7;
+}
+.bogen {
+  position: relative;
+}
+#bagBtn::after {
+  content: '›';
+  position: absolute;
+  right: 12px;
+  bottom: 7px;
+  font: 700 13px/1 var(--font-body);
+  color: rgba(20, 50, 59, 0.5);
+}
+/* der Hinweis zur Einführung und die Tipps bleiben flach */
+#coachText {
+  text-wrap: balance;
+}
 </style>
 </head>
 <body>
@@ -5195,7 +5234,7 @@ body.tut-early .quests {
       <button id="again">Neue Insel</button>
       <button id="postcard" class="quiet">Postkarte</button>
       <button id="otherMode" class="quiet">Andere Spielart</button>
-      <button id="share" class="quiet">Ergebnis kopieren</button>
+      <button id="share" class="quiet" title="Ergebnis kopieren">Kopieren</button>
     </div>
   </div>
 </section>
@@ -5224,6 +5263,6 @@ body.tut-early .quests {
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="game.js?v=7c702420"></script>
+<script src="game.js?v=77f98a46"></script>
 </body>
 </html>

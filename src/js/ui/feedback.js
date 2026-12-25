@@ -130,6 +130,7 @@ function turnFx(x, z, delay, grade) {
   }, delay);
 }
 function popup(x, y, z, text, big, delay, cls) {
+  if (demo) return; // die Vorschau-Insel des Startbilds meldet nichts
   setTimeout(() => {
     const [sx, sy] = toScreen(x, y, z),
       el = document.createElement('div');

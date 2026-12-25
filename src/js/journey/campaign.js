@@ -61,21 +61,13 @@ function startStage(type, i) {
   startMusic();
   // beim ersten Mal das Prinzip, später jede neue Zielart einmal
   const goal = stageNow().goal;
-  if (!(stats.tips && stats.tips.stage))
-    tipOnce(
-      'stage',
-      'Oben links steht das Ziel dieser Etappe; tippe darauf für Stand und Hilfe. Die Landschaft der Insel kommt hier häufiger, und es gilt eine Jahreszeit oder die Nacht.'
-    );
+  if (!(stats.tips && stats.tips.stage)) tipOnce('stage', 'Oben links steht das Ziel dieser Etappe. Tippe darauf für Stand und Hilfe.');
   else tipOnce('goal-' + goal[0], `Ziel dieser Etappe: ${goalText(goal)}. ${goalHow(goal)}`);
 }
 // nach jedem Zug: einmalige Tipps, dann prüfen, ob das Ziel der Etappe erreicht ist
 on('placed', ({ q, r, before }) => {
   if (!demo && !tut) {
-    if (questsDone > before.questsDone)
-      tipOnce(
-        'quest',
-        'Auftrag erfüllt. Die Karten oben sind Aufträge: Felder mit ★ erfüllen einen davon. Tippe auf eine Karte für die Erklärung.'
-      );
+    if (questsDone > before.questsDone) tipOnce('quest', 'Die Karten oben sind Aufträge. Felder mit ★ erfüllen einen davon.');
     const t0 = map.get(key(q, r)); // würde hier etwas entstehen, das die Reise noch nicht geöffnet hat?
     for (const t of [t0].concat(t0 ? neighbours(q, r) : [])) {
       if (!t || t.opt) continue;
@@ -85,25 +77,18 @@ on('placed', ({ q, r, before }) => {
         tipOnce(
           reached(R.isle) ? 'lock-rare' : 'lock',
           reached(R.isle)
-            ? 'Hier könnte etwas Seltenes entstehen. Seltene Entdeckungen einer Insel öffnen sich mit ihrer ersten Etappe, besondere mit der zweiten. Die Reisekarte zeigt, was noch verschlossen ist.'
-            : 'Diese Kachel könnte sich hier verwandeln. Viele Entdeckungen öffnen sich erst, wenn deine Reise ihre Insel erreicht. Die Reisekarte zeigt, welche das sind.'
+            ? 'Hier entstünde etwas Seltenes. Es öffnet sich mit der ersten Etappe seiner Insel.'
+            : 'Hier entstünde eine Verwandlung, die sich erst später auf deiner Reise öffnet.'
         );
         break;
       }
     }
   }
   if (!demo && !tut && queue[0] && queue[0].type === 'fluss')
-    tipOnce(
-      'river',
-      'Neu im Beutel: der Fluss. Er wächst an jeden Fluss und jedes Wasser nebenan heran und bringt dafür +10, neben Feldern +5.'
-    );
+    tipOnce('river', 'Neu im Beutel: der Fluss. Er wächst an Fluss und Wasser nebenan heran.');
   if (mode !== 'camp' || !camp) return;
   campMove = Math.max(campMove, score - before.score);
-  if (placed === 3)
-    tipOnce(
-      'swap',
-      'Passt eine Kachel nicht, tausch sie in der Ablage gegen die nächste. Ziehen dreht die Insel, mit zwei Fingern oder dem Mausrad zoomst du.'
-    );
+  if (placed === 3) tipOnce('swap', 'Passt eine Kachel nicht? „Tauschen“ holt die nächste, der Pfeil oben nimmt einen Zug zurück.');
   const st = stageNow();
   if (!campHit && goalHave(st.goal) >= st.goal[2]) {
     campHit = true;
@@ -183,4 +168,10 @@ function voyage(type, i) {
     },
     RM ? 0 : 420
   );
+}
+
+/* Ist das Etappenziel erreicht, zeigt der Chip, was es noch zu holen gibt: den eigenen Bestwert dieser Etappe */
+function campBest() {
+  const best = ((stats.campBest || {})[camp.type] || [])[camp.i] || 0;
+  return best > score ? ` · Bestwert ${best}` : best ? ' · neuer Bestwert' : ' · jetzt Punkte sammeln';
 }

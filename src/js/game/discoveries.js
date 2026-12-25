@@ -101,11 +101,12 @@ function discover(id, delay) {
         tipOnce(
           RBY[id].special ? 'special' : 'rare',
           RBY[id].special
-            ? 'Eine besondere Entdeckung: sie entsteht nur in einer bestimmten Jahreszeit oder bei Nacht und bleibt danach bestehen.'
-            : 'Eine seltene Entdeckung: sie braucht mehr als einen passenden Nachbarn. Auf der Seite der Insel steht zu jeder ein Rätselsatz.'
+            ? 'Besondere Entdeckungen entstehen nur in einer bestimmten Jahreszeit oder bei Nacht.'
+            : 'Seltene Entdeckungen brauchen mehr als einen passenden Nachbarn.'
         ),
       delay + 2500
     );
+  if (!RBY[id].rare) return; // einfache Entdeckungen nennt schon die Kachel selbst; die Karte oben bleibt Seltenem und Besonderem
   celebrate(
     RBY[id].name,
     'Neue Entdeckung',

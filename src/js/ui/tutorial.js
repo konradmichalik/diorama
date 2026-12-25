@@ -1,48 +1,32 @@
 /* ---------- Einführung: eine kurze geführte Insel beim ersten Start, später aus dem Menü ---------- */
 // Jeder Schritt erklärt genau eine Sache und endet mit dem nächsten gelegten Feld. `early` blendet die Aufträge noch aus.
 const TUT = [
+  { early: true, text: () => 'Tippe auf ein helles Feld am Inselrand, um den Wald zu legen.' },
+  { early: true, text: () => 'Die Zahl am Feld zeigt die Punkte. Wald neben Wald bringt +10: leg den zweiten Wald an den ersten.' },
+  { early: true, text: () => 'Jetzt ein Dorf. Leg es neben einen Wald und schau, was mit dem Wald passiert.' },
   {
-    early: true,
-    text: () =>
-      'Willkommen auf deiner ersten Insel. Unten liegt die Kachel, die du jetzt legst: ein Wald. Tippe auf eines der hellen Felder am Rand der Insel.'
-  },
-  {
-    early: true,
-    text: () =>
-      'Jede Kachel bringt Punkte, wenn sie zu ihren Nachbarn passt. Wald mag Wald: +10 je Wald nebenan. Die Zahl auf einem Feld zeigt, was es bringt. Leg den zweiten Wald auf die höchste Zahl.'
-  },
-  {
-    early: true,
     text: c =>
-      `${c.gain > 0 ? `Das waren +${c.gain} Punkte. ` : ''}Jetzt kommt ein Dorf. Manche Nachbarn verändern einander: Leg das Dorf direkt neben einen Wald und schau, was mit dem Wald passiert.`
-  },
-  {
-    early: true,
-    text: c =>
-      (c.turned || 'Liegt ein Dorf direkt neben einem Wald, wird aus dem Wald eine Lichtung. ') +
-      'So eine Verwandlung heißt Entdeckung: Sie bringt Extrapunkte und wird auf der Reisekarte gesammelt. Leg die nächste Kachel, wohin du magst.'
-  },
-  {
-    text: () =>
-      'Oben liegen jetzt Aufträge. Ein erfüllter Auftrag bringt Punkte und eine Kachel Nachschub. Felder mit ★ erfüllen einen davon. Tippst du auf einen Auftrag, wird er erklärt.'
-  },
-  {
-    text: () =>
-      'Passt eine Kachel gerade nicht? Mit „Tauschen“ in der Ablage holst du die nächste nach vorn. Mit dem Pfeil oben rechts nimmst du einen Zug zurück.'
-  },
-  {
-    text: () =>
-      'Oben siehst du, wie viele Kacheln noch kommen. Sind alle gelegt, ist die Insel fertig. Bau sie in Ruhe zu Ende, danach beginnt die Reise auf der Waldinsel.'
+      (c.turned || 'Neben einem Dorf wird ein Wald zur Lichtung. ') +
+      'Solche Verwandlungen sind Entdeckungen. Oben liegen jetzt Aufträge; bau die Insel in Ruhe zu Ende.'
   }
 ];
+/* Damit jeder Schritt zeigt, was er ankündigt: die ersten Wälder liegen nicht am Dorf (sonst gäbe es die Verwandlung zu früh),
+   das Dorf kommt neben einen Wald. Passt kein Feld, bleiben alle offen. */
+function tutAllow(q, r) {
+  const ns = neighbours(q, r);
+  if (tut === 1) return !ns.some(n => n.type === 'dorf');
+  if (tut === 2) return ns.some(n => n.type === 'wald') && !ns.some(n => n.type === 'dorf');
+  if (tut === 3) return ns.some(n => n.type === 'wald' && !n.opt);
+  return true;
+}
 let tut = 0,
   tutArmed = 0,
   tutGame = false;
 const tutSeen = { gain: 0, turned: '' };
-// wer die Ankunft gespielt hat, kennt Tauschen und Aufträge schon; diese Tipps kommen dann nicht noch einmal
+// wer die Ankunft gespielt hat, kennt die Aufträge schon; dieser Tipp kommt dann nicht noch einmal
 function tutLearned() {
   stats.tut = 1;
-  stats.tips = Object.assign(stats.tips || {}, { swap: 1, quest: 1 });
+  stats.tips = Object.assign(stats.tips || {}, { quest: 1 });
 }
 function showCoach() {
   const box = $('coach');
@@ -112,9 +96,9 @@ on('placed', ({ q, r, before }) => {
       near = neighbours(q, r).find(t => t && t.type === 'wald' && by(t)),
       any = tiles.find(t => by(t) && by(t).near);
     tutSeen.turned = near
-      ? `Der Wald neben dem Dorf ist zur ${by(near).name} geworden. `
+      ? `Der Wald ist zur ${by(near).name} geworden. `
       : any
-        ? `Schau auf die Insel: ${TYPES[any.type].name} neben ${TYPES[by(any).near].name} ist zu „${by(any).name}“ geworden. `
+        ? `${TYPES[any.type].name} neben ${TYPES[by(any).near].name} ist zu „${by(any).name}“ geworden. `
         : '';
   }
   if (tut < TUT.length && !over) {

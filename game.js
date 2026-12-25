@@ -4915,11 +4915,12 @@ function discover(id, delay) {
         tipOnce(
           RBY[id].special ? 'special' : 'rare',
           RBY[id].special
-            ? 'Eine besondere Entdeckung: sie entsteht nur in einer bestimmten Jahreszeit oder bei Nacht und bleibt danach bestehen.'
-            : 'Eine seltene Entdeckung: sie braucht mehr als einen passenden Nachbarn. Auf der Seite der Insel steht zu jeder ein Rätselsatz.'
+            ? 'Besondere Entdeckungen entstehen nur in einer bestimmten Jahreszeit oder bei Nacht.'
+            : 'Seltene Entdeckungen brauchen mehr als einen passenden Nachbarn.'
         ),
       delay + 2500
     );
+  if (!RBY[id].rare) return; // einfache Entdeckungen nennt schon die Kachel selbst; die Karte oben bleibt Seltenem und Besonderem
   celebrate(
     RBY[id].name,
     'Neue Entdeckung',
@@ -5165,6 +5166,10 @@ function refreshFrontier() {
           k = key(q, r);
         if (!map.has(k) && !frontier.has(k) && (!rad || hexDist(q, r) <= rad)) frontier.set(k, { q, r, g: gain(q, r, queue[0].type) });
       }
+  if (tut && frontier.size) {
+    const fit = [...frontier].filter(([, c]) => tutAllow(c.q, c.r));
+    if (fit.length) frontier = new Map(fit);
+  }
   if (frontier.size) {
     const gid = new Map(),
       gsize = [];
@@ -5392,6 +5397,7 @@ function turnFx(x, z, delay, grade) {
   }, delay);
 }
 function popup(x, y, z, text, big, delay, cls) {
+  if (demo) return; // die Vorschau-Insel des Startbilds meldet nichts
   setTimeout(() => {
     const [sx, sy] = toScreen(x, y, z),
       el = document.createElement('div');
@@ -5499,11 +5505,8 @@ function gift(R, x, z, delay) {
     score += 20;
     pts.find += 20;
   }
-  popup(x, 1.15, z, cfg().bonus ? '+1 Kachel' : 'Geschenk +20', false, delay, 'turn');
-  tipOnce(
-    'gift',
-    'Manche Entdeckungen schenken einmal je Insel eine Kachel: Sägewerk, Kornspeicher, Marktplatz, Wassermühle, Fischerdorf und Karawanserei.'
-  );
+  popup(x, 0.45, z, cfg().bonus ? '+1 Kachel' : 'Geschenk +20', false, delay + 500, 'turn');
+  tipOnce('gift', 'Manche Entdeckungen schenken einmal je Insel eine Kachel.');
 }
 function placeTile(q, r) {
   const cell = frontier.get(key(q, r));
@@ -5559,7 +5562,7 @@ function placeTile(q, r) {
       L = RBY[laid.type + laid.v];
     turnFx(lx, lz, 520, L.special ? 2 : L.rare ? 1 : 0);
     sfxTurn(0.5, L.special ? 2 : L.rare ? 1 : 0, 0);
-    popup(lx, 1.25, lz, '✦ ' + L.name, false, 900, 'turn');
+    popup(lx, 1.35, lz, (isFound(L) ? '✦ ' : '✦ Neu · ') + L.name, false, 900, 'turn');
     discover(L.id, 1500);
   }
   let turned = 0;
@@ -5585,7 +5588,15 @@ function placeTile(q, r) {
     sfxTurn(0.45 + turned * 0.16, R && R.special ? 2 : R && R.rare ? 1 : 0, turned);
     gift(R, nx, nz, 1000 + turned * 160);
     if (R) {
-      popup(nx, 0.75, nz, '✦ ' + (mode === 'zen' ? R.name : R.name + ' +' + bonus), true, 600 + turned * 160, 'turn');
+      popup(
+        nx,
+        1.2 + turned * 0.4,
+        nz,
+        (isFound(R) ? '✦ ' : '✦ Neu · ') + (mode === 'zen' ? R.name : R.name + ' +' + bonus),
+        true,
+        600 + turned * 160,
+        'turn'
+      );
       discover(R.id, 1700 + turned * 900);
     }
     turned++;
@@ -5773,6 +5784,12 @@ function finish() {
     tripFrom = stats.journey || 0;
   stats.journey = tripFrom + score;
   stats.bestBy[mode] = Math.max(old, score);
+  if (mode === 'camp' && camp) {
+    // Bestwert je Etappe: daran misst sich, wer das Ziel schon erreicht hat
+    if (!stats.campBest) stats.campBest = {};
+    const row = (stats.campBest[camp.type] = stats.campBest[camp.type] || [0, 0, 0]);
+    row[camp.i] = Math.max(row[camp.i] || 0, score);
+  }
   stats.best = Math.max(stats.best, score);
   stats.games++;
   stats.quests += questsDone;
@@ -6025,7 +6042,7 @@ function meetSpawn() {
   group.scale.setScalar(MEET_SIZE);
   scene.add(group);
   $('say').textContent = 'Auf der Insel ist jemand aufgetaucht.';
-  tipOnce('meet', 'Auf der Insel ist jemand aufgetaucht. Dreh die Insel, such die kleine Figur im goldenen Ring und tippe sie an.');
+  tipOnce('meet', 'Auf der Insel ist jemand aufgetaucht. Such die kleine Figur im goldenen Ring und tippe sie an.');
 }
 function meetGreet() {
   const f = meetFig;
@@ -6845,18 +6862,21 @@ function renderGallery() {
 /* ---------- Einmalige Tipps, die im passenden Moment erscheinen ---------- */
 /* Hinweise, die erst erscheinen, wenn etwas zum ersten Mal passiert */
 let tipTimer = 0,
-  tipAt = -9; // Zug, bei dem zuletzt ein Tipp erschien
+  tipAt = -9, // Zug, bei dem zuletzt ein Tipp erschien
+  tipCount = 0; // Tipps auf dieser Insel
 on('newGame', () => {
   tipAt = -9;
+  tipCount = 0;
 });
 function tipOnce(id, text) {
   if (demo || tut || tutGame || over || !text) return;
   // zwischen zwei Tipps liegen mindestens drei Züge; was jetzt nicht passt, kommt beim nächsten Anlass
-  if (placed < tipAt + 3) return;
+  if (placed < tipAt + 5 || tipCount >= 2) return; // höchstens zwei je Insel, mit Abstand
   if (!stats.tips) stats.tips = {};
   if (stats.tips[id]) return;
   stats.tips[id] = 1;
   tipAt = placed;
+  tipCount++;
   saveStats();
   const box = $('coach');
   $('coachText').textContent = text;
@@ -6869,7 +6889,7 @@ function tipOnce(id, text) {
   clearTimeout(tipTimer);
   tipTimer = setTimeout(() => {
     if (!tut) box.hidden = true;
-  }, 14000);
+  }, 9000);
 }
 /* ---------- Spielart wählen: ein eigener Schirm, vom Intro und aus dem Menü ---------- */
 
@@ -6957,48 +6977,32 @@ $('otherMode').addEventListener('click', openJournal);
 /* ---------- Einführung: eine kurze geführte Insel beim ersten Start, später aus dem Menü ---------- */
 // Jeder Schritt erklärt genau eine Sache und endet mit dem nächsten gelegten Feld. `early` blendet die Aufträge noch aus.
 const TUT = [
+  { early: true, text: () => 'Tippe auf ein helles Feld am Inselrand, um den Wald zu legen.' },
+  { early: true, text: () => 'Die Zahl am Feld zeigt die Punkte. Wald neben Wald bringt +10: leg den zweiten Wald an den ersten.' },
+  { early: true, text: () => 'Jetzt ein Dorf. Leg es neben einen Wald und schau, was mit dem Wald passiert.' },
   {
-    early: true,
-    text: () =>
-      'Willkommen auf deiner ersten Insel. Unten liegt die Kachel, die du jetzt legst: ein Wald. Tippe auf eines der hellen Felder am Rand der Insel.'
-  },
-  {
-    early: true,
-    text: () =>
-      'Jede Kachel bringt Punkte, wenn sie zu ihren Nachbarn passt. Wald mag Wald: +10 je Wald nebenan. Die Zahl auf einem Feld zeigt, was es bringt. Leg den zweiten Wald auf die höchste Zahl.'
-  },
-  {
-    early: true,
     text: c =>
-      `${c.gain > 0 ? `Das waren +${c.gain} Punkte. ` : ''}Jetzt kommt ein Dorf. Manche Nachbarn verändern einander: Leg das Dorf direkt neben einen Wald und schau, was mit dem Wald passiert.`
-  },
-  {
-    early: true,
-    text: c =>
-      (c.turned || 'Liegt ein Dorf direkt neben einem Wald, wird aus dem Wald eine Lichtung. ') +
-      'So eine Verwandlung heißt Entdeckung: Sie bringt Extrapunkte und wird auf der Reisekarte gesammelt. Leg die nächste Kachel, wohin du magst.'
-  },
-  {
-    text: () =>
-      'Oben liegen jetzt Aufträge. Ein erfüllter Auftrag bringt Punkte und eine Kachel Nachschub. Felder mit ★ erfüllen einen davon. Tippst du auf einen Auftrag, wird er erklärt.'
-  },
-  {
-    text: () =>
-      'Passt eine Kachel gerade nicht? Mit „Tauschen“ in der Ablage holst du die nächste nach vorn. Mit dem Pfeil oben rechts nimmst du einen Zug zurück.'
-  },
-  {
-    text: () =>
-      'Oben siehst du, wie viele Kacheln noch kommen. Sind alle gelegt, ist die Insel fertig. Bau sie in Ruhe zu Ende, danach beginnt die Reise auf der Waldinsel.'
+      (c.turned || 'Neben einem Dorf wird ein Wald zur Lichtung. ') +
+      'Solche Verwandlungen sind Entdeckungen. Oben liegen jetzt Aufträge; bau die Insel in Ruhe zu Ende.'
   }
 ];
+/* Damit jeder Schritt zeigt, was er ankündigt: die ersten Wälder liegen nicht am Dorf (sonst gäbe es die Verwandlung zu früh),
+   das Dorf kommt neben einen Wald. Passt kein Feld, bleiben alle offen. */
+function tutAllow(q, r) {
+  const ns = neighbours(q, r);
+  if (tut === 1) return !ns.some(n => n.type === 'dorf');
+  if (tut === 2) return ns.some(n => n.type === 'wald') && !ns.some(n => n.type === 'dorf');
+  if (tut === 3) return ns.some(n => n.type === 'wald' && !n.opt);
+  return true;
+}
 let tut = 0,
   tutArmed = 0,
   tutGame = false;
 const tutSeen = { gain: 0, turned: '' };
-// wer die Ankunft gespielt hat, kennt Tauschen und Aufträge schon; diese Tipps kommen dann nicht noch einmal
+// wer die Ankunft gespielt hat, kennt die Aufträge schon; dieser Tipp kommt dann nicht noch einmal
 function tutLearned() {
   stats.tut = 1;
-  stats.tips = Object.assign(stats.tips || {}, { swap: 1, quest: 1 });
+  stats.tips = Object.assign(stats.tips || {}, { quest: 1 });
 }
 function showCoach() {
   const box = $('coach');
@@ -7068,9 +7072,9 @@ on('placed', ({ q, r, before }) => {
       near = neighbours(q, r).find(t => t && t.type === 'wald' && by(t)),
       any = tiles.find(t => by(t) && by(t).near);
     tutSeen.turned = near
-      ? `Der Wald neben dem Dorf ist zur ${by(near).name} geworden. `
+      ? `Der Wald ist zur ${by(near).name} geworden. `
       : any
-        ? `Schau auf die Insel: ${TYPES[any.type].name} neben ${TYPES[by(any).near].name} ist zu „${by(any).name}“ geworden. `
+        ? `${TYPES[any.type].name} neben ${TYPES[by(any).near].name} ist zu „${by(any).name}“ geworden. `
         : '';
   }
   if (tut < TUT.length && !over) {
@@ -7230,21 +7234,13 @@ function startStage(type, i) {
   startMusic();
   // beim ersten Mal das Prinzip, später jede neue Zielart einmal
   const goal = stageNow().goal;
-  if (!(stats.tips && stats.tips.stage))
-    tipOnce(
-      'stage',
-      'Oben links steht das Ziel dieser Etappe; tippe darauf für Stand und Hilfe. Die Landschaft der Insel kommt hier häufiger, und es gilt eine Jahreszeit oder die Nacht.'
-    );
+  if (!(stats.tips && stats.tips.stage)) tipOnce('stage', 'Oben links steht das Ziel dieser Etappe. Tippe darauf für Stand und Hilfe.');
   else tipOnce('goal-' + goal[0], `Ziel dieser Etappe: ${goalText(goal)}. ${goalHow(goal)}`);
 }
 // nach jedem Zug: einmalige Tipps, dann prüfen, ob das Ziel der Etappe erreicht ist
 on('placed', ({ q, r, before }) => {
   if (!demo && !tut) {
-    if (questsDone > before.questsDone)
-      tipOnce(
-        'quest',
-        'Auftrag erfüllt. Die Karten oben sind Aufträge: Felder mit ★ erfüllen einen davon. Tippe auf eine Karte für die Erklärung.'
-      );
+    if (questsDone > before.questsDone) tipOnce('quest', 'Die Karten oben sind Aufträge. Felder mit ★ erfüllen einen davon.');
     const t0 = map.get(key(q, r)); // würde hier etwas entstehen, das die Reise noch nicht geöffnet hat?
     for (const t of [t0].concat(t0 ? neighbours(q, r) : [])) {
       if (!t || t.opt) continue;
@@ -7254,25 +7250,18 @@ on('placed', ({ q, r, before }) => {
         tipOnce(
           reached(R.isle) ? 'lock-rare' : 'lock',
           reached(R.isle)
-            ? 'Hier könnte etwas Seltenes entstehen. Seltene Entdeckungen einer Insel öffnen sich mit ihrer ersten Etappe, besondere mit der zweiten. Die Reisekarte zeigt, was noch verschlossen ist.'
-            : 'Diese Kachel könnte sich hier verwandeln. Viele Entdeckungen öffnen sich erst, wenn deine Reise ihre Insel erreicht. Die Reisekarte zeigt, welche das sind.'
+            ? 'Hier entstünde etwas Seltenes. Es öffnet sich mit der ersten Etappe seiner Insel.'
+            : 'Hier entstünde eine Verwandlung, die sich erst später auf deiner Reise öffnet.'
         );
         break;
       }
     }
   }
   if (!demo && !tut && queue[0] && queue[0].type === 'fluss')
-    tipOnce(
-      'river',
-      'Neu im Beutel: der Fluss. Er wächst an jeden Fluss und jedes Wasser nebenan heran und bringt dafür +10, neben Feldern +5.'
-    );
+    tipOnce('river', 'Neu im Beutel: der Fluss. Er wächst an Fluss und Wasser nebenan heran.');
   if (mode !== 'camp' || !camp) return;
   campMove = Math.max(campMove, score - before.score);
-  if (placed === 3)
-    tipOnce(
-      'swap',
-      'Passt eine Kachel nicht, tausch sie in der Ablage gegen die nächste. Ziehen dreht die Insel, mit zwei Fingern oder dem Mausrad zoomst du.'
-    );
+  if (placed === 3) tipOnce('swap', 'Passt eine Kachel nicht? „Tauschen“ holt die nächste, der Pfeil oben nimmt einen Zug zurück.');
   const st = stageNow();
   if (!campHit && goalHave(st.goal) >= st.goal[2]) {
     campHit = true;
@@ -7352,6 +7341,12 @@ function voyage(type, i) {
     },
     RM ? 0 : 420
   );
+}
+
+/* Ist das Etappenziel erreicht, zeigt der Chip, was es noch zu holen gibt: den eigenen Bestwert dieser Etappe */
+function campBest() {
+  const best = ((stats.campBest || {})[camp.type] || [])[camp.i] || 0;
+  return best > score ? ` · Bestwert ${best}` : best ? ' · neuer Bestwert' : ' · jetzt Punkte sammeln';
 }
 /* ---------- insularium teilen: Bild aus der laufenden Szene, Link und QR-Code ---------- */
 const GAME_URL = 'https://konradmichalik.github.io/insularium/',
@@ -7738,7 +7733,7 @@ function renderEnd(record, animate, tripFrom) {
           : 'Neue Insel';
     $('again').dataset.go = failed || mode === 'zen' ? '' : journeyDone ? 'free' : nextStage() ? 'next' : '';
   }
-  $('share').textContent = 'Ergebnis kopieren';
+  $('share').textContent = 'Kopieren';
   clearInterval(countTimer);
   const out = $('doneScore'),
     tray = box.closest('.tray');
@@ -7833,10 +7828,10 @@ function hud() {
           (S && S.key === 'winter' && queue[0].type !== 'wasser' ? ' · +5 je Eisfläche' : '');
     $('curReact').hidden = !!queue[0].opt;
     $('curReact').textContent =
-      'Verwandelt sich neben: ' +
+      '✦ neben ' +
       REACT[queue[0].type]
         .filter(R => !R.rare && can(R))
-        .map(R => TYPES[R.near].name + (stats.found && stats.found[R.id] ? ' (' + R.name + ')' : ''))
+        .map(R => TYPES[R.near].name)
         .join(' · ');
   }
   const chip = it => {
@@ -7866,9 +7861,9 @@ function hud() {
   tag.title = 'Spielart erklären';
   tag.textContent =
     mode === 'camp' && camp
-      ? (st => `${stageSky(st)[0]} ${goalText(st.goal)} · ${campHit ? '✓' : Math.min(goalHave(st.goal), st.goal[2]) + '/' + st.goal[2]}`)(
-          stageNow()
-        )
+      ? (st =>
+          `${stageSky(st)[0]} ${goalText(st.goal)} · ${campHit ? '✓' : Math.min(goalHave(st.goal), st.goal[2]) + '/' + st.goal[2]}` +
+          (campHit ? campBest() : ''))(stageNow())
       : mode === 'daily'
         ? `Insel des Tages · ${dailyRule(runBase).short}`
         : mode === 'storm'
@@ -8104,6 +8099,7 @@ let introDark = false;
 function startIntro() {
   $('introJournal').textContent = 'Reisekarte';
   $('introNext').textContent = nextText();
+  $('introFree').textContent = arrived() ? 'Weiterreisen' : 'Reise beginnen';
   // Grund zum Wiederkommen: die Insel des Tages mit ihrer Regel, ob sie heute schon gespielt ist und die Serie
   $('introDaily').hidden = !modeOpen('daily');
   $('introDaily').textContent =
@@ -10107,7 +10103,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '7c702420';
+const VERSION = '77f98a46';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },

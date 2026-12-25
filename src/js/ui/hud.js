@@ -42,7 +42,7 @@ function renderEnd(record, animate, tripFrom) {
           : 'Neue Insel';
     $('again').dataset.go = failed || mode === 'zen' ? '' : journeyDone ? 'free' : nextStage() ? 'next' : '';
   }
-  $('share').textContent = 'Ergebnis kopieren';
+  $('share').textContent = 'Kopieren';
   clearInterval(countTimer);
   const out = $('doneScore'),
     tray = box.closest('.tray');
@@ -137,10 +137,10 @@ function hud() {
           (S && S.key === 'winter' && queue[0].type !== 'wasser' ? ' · +5 je Eisfläche' : '');
     $('curReact').hidden = !!queue[0].opt;
     $('curReact').textContent =
-      'Verwandelt sich neben: ' +
+      '✦ neben ' +
       REACT[queue[0].type]
         .filter(R => !R.rare && can(R))
-        .map(R => TYPES[R.near].name + (stats.found && stats.found[R.id] ? ' (' + R.name + ')' : ''))
+        .map(R => TYPES[R.near].name)
         .join(' · ');
   }
   const chip = it => {
@@ -170,9 +170,9 @@ function hud() {
   tag.title = 'Spielart erklären';
   tag.textContent =
     mode === 'camp' && camp
-      ? (st => `${stageSky(st)[0]} ${goalText(st.goal)} · ${campHit ? '✓' : Math.min(goalHave(st.goal), st.goal[2]) + '/' + st.goal[2]}`)(
-          stageNow()
-        )
+      ? (st =>
+          `${stageSky(st)[0]} ${goalText(st.goal)} · ${campHit ? '✓' : Math.min(goalHave(st.goal), st.goal[2]) + '/' + st.goal[2]}` +
+          (campHit ? campBest() : ''))(stageNow())
       : mode === 'daily'
         ? `Insel des Tages · ${dailyRule(runBase).short}`
         : mode === 'storm'

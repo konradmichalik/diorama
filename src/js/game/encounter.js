@@ -149,7 +149,7 @@ function meetSpawn() {
   group.scale.setScalar(MEET_SIZE);
   scene.add(group);
   $('say').textContent = 'Auf der Insel ist jemand aufgetaucht.';
-  tipOnce('meet', 'Auf der Insel ist jemand aufgetaucht. Dreh die Insel, such die kleine Figur im goldenen Ring und tippe sie an.');
+  tipOnce('meet', 'Auf der Insel ist jemand aufgetaucht. Such die kleine Figur im goldenen Ring und tippe sie an.');
 }
 function meetGreet() {
   const f = meetFig;

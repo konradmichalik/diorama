@@ -48,6 +48,10 @@ function refreshFrontier() {
           k = key(q, r);
         if (!map.has(k) && !frontier.has(k) && (!rad || hexDist(q, r) <= rad)) frontier.set(k, { q, r, g: gain(q, r, queue[0].type) });
       }
+  if (tut && frontier.size) {
+    const fit = [...frontier].filter(([, c]) => tutAllow(c.q, c.r));
+    if (fit.length) frontier = new Map(fit);
+  }
   if (frontier.size) {
     const gid = new Map(),
       gsize = [];
