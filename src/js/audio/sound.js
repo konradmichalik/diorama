@@ -9,8 +9,7 @@ let ac = null,
   nextBar = 0,
   barNo = 0;
 const SCALE = [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880];
-const MUSVOL = 0.42,
-  BAR = 6;
+const MUSVOL = 0.42;
 /* iPhone: der Stummschalter schaltet Web-Audio ab, solange die Seite nicht als Wiedergabe gilt. Neuere Systeme kennen dafür eine Einstellung, ältere brauchen ein stilles Audio-Element, das mitläuft. */
 let hush = null,
   unlocked = false;
@@ -166,6 +165,12 @@ function sfxPlace(type, g, bonus) {
   osc('sine', 125, land, 0.24, 0.5, sfxBus, 46, 0.004);
   noise(land, 0.09, 0.18, sfxBus, 'lowpass', 950, 220);
   TEXTURE[type](land + 0.05);
+  if (type === moodKey()) {
+    // die Landschaft, nach der die Insel heißt, landet etwas voller: ein warmer Grundton in der Tonart der Insel
+    const f = CHORDS[0][0] * Math.pow(2, theme().semi / 12);
+    osc('sine', f, land + 0.02, 1.1, 0.07, sfxBus);
+    osc('sine', f * 1.5, land + 0.06, 0.8, 0.028, sfxBus);
+  }
   if (g > 0) {
     const k = Math.min(SCALE.length - 1, Math.round(g / 10) + 1);
     osc('triangle', SCALE[k], land + 0.13, 0.7, 0.15, sfxBus);
@@ -213,18 +218,93 @@ const CHORDS = [
   [98, 146.83, 196, 246.94]
 ];
 const PLUCK = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
+/* Jede Insel der Reise färbt dasselbe Thema anders: Reihenfolge und Lage der Akkorde, Tonvorrat, Tempo, Dichte und Klang der Zupftöne.
+   order: Folge der vier Akkorde · semi: Transposition in Halbtönen · open: nur Grundton und Quinte · drone: ein liegender Klang
+   pluck: Tonvorrat in Hz · count: Zupfstellen je Takt · skip: Anteil ausgelassener · steady: gleichmäßiger Takt statt freiem · run: aufsteigende Läufe
+   oct: Lage der Zupftöne · lp: Helligkeit der Fläche · bell: gelegentlicher Glockenton */
+const THEME0 = { order: [0, 1, 2, 3], semi: 0, pluck: PLUCK, count: 4, skip: 0.22, bar: 6, oct: 1, lp: 950 };
+const THEMES = {
+  // tiefer und dunkler: die Mollseite des Themas, wenige warme Töne
+  wald: {
+    order: [1, 2, 0, 3],
+    semi: 0,
+    pluck: [440, 523.25, 587.33, 659.25, 783.99, 880],
+    count: 3,
+    skip: 0.3,
+    bar: 6.6,
+    oct: 0.5,
+    lp: 760
+  },
+  // hell und etwas schneller, mehr Zupftöne
+  wiese: { order: [0, 3, 1, 2], semi: 2, pluck: PLUCK, count: 5, skip: 0.2, bar: 5.4, oct: 1, lp: 1150 },
+  // wiegender Dreiertakt
+  feld: {
+    order: [2, 0, 3, 0],
+    semi: 0,
+    pluck: [523.25, 587.33, 659.25, 783.99, 880],
+    count: 3,
+    skip: 0.08,
+    bar: 5.7,
+    oct: 1,
+    lp: 980,
+    steady: true
+  },
+  // die wärmste Fassung, ab und zu eine Glocke
+  dorf: { order: [0, 2, 1, 3], semi: -2, pluck: PLUCK, count: 4, skip: 0.25, bar: 6, oct: 1, lp: 900, bell: true },
+  // weit und langsam: offene Quinten, viel Raum
+  berg: {
+    order: [3, 0, 2, 0],
+    semi: -5,
+    pluck: [523.25, 783.99, 1046.5, 1174.66, 1567.98],
+    count: 2,
+    skip: 0.15,
+    bar: 7.5,
+    oct: 1,
+    lp: 1250,
+    open: true
+  },
+  // fließend: perlende Läufe aufwärts
+  wasser: {
+    order: [2, 1, 0, 3],
+    semi: 3,
+    pluck: [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5],
+    count: 6,
+    skip: 0.1,
+    bar: 6,
+    oct: 1,
+    lp: 1050,
+    run: true
+  },
+  // ein liegender Klang, darüber eine Tonleiter mit fremdem Einschlag, sparsam
+  wueste: {
+    order: [0, 0, 0, 0],
+    semi: 2,
+    pluck: [523.25, 554.37, 659.25, 698.46, 783.99, 830.61, 932.33, 1046.5],
+    count: 3,
+    skip: 0.35,
+    bar: 7,
+    oct: 0.5,
+    lp: 820,
+    drone: true
+  }
+};
+const theme = () => THEMES[moodKey()] || THEME0;
 function playBar(t, n) {
-  const chord = CHORDS[n % CHORDS.length],
+  const TH = theme(),
+    BAR = TH.bar,
+    key = Math.pow(2, TH.semi / 12),
+    base = CHORDS[TH.order[n % 4]],
+    chord = TH.drone ? [base[0], base[0] * 1.5, base[0] * 2] : TH.open ? [base[0], base[0] * 1.5, base[0] * 2, base[0] * 3] : base,
     lp = ac.createBiquadFilter();
   lp.type = 'lowpass';
-  lp.frequency.value = 950 - 400 * nightK;
+  lp.frequency.value = TH.lp - 400 * nightK;
   lp.connect(musBus);
   chord.forEach((f, k) => {
     for (const det of [-5, 6]) {
       const o = ac.createOscillator(),
         g = ac.createGain();
       o.type = k === 0 ? 'sine' : 'triangle';
-      o.frequency.value = f;
+      o.frequency.value = f * key;
       o.detune.value = det;
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(0.05, t + 2.2);
@@ -236,21 +316,49 @@ function playBar(t, n) {
       o.stop(t + BAR + 2);
     }
   });
-  const count = nightK > 0.5 ? 2 : 4;
+  const count = nightK > 0.5 ? Math.max(2, TH.count - 2) : TH.count,
+    start = Math.floor(Math.random() * TH.pluck.length);
   for (let k = 0; k < count; k++) {
-    if (Math.random() > 0.78) continue;
-    const when = t + ((k + Math.random() * 0.6) * BAR) / count,
-      f = PLUCK[Math.floor(Math.random() * PLUCK.length)] * (nightK > 0.5 ? 0.5 : 1);
+    if (Math.random() < TH.skip) continue;
+    const when = t + ((k + (TH.steady || TH.run ? 0.1 : Math.random() * 0.6)) * BAR) / count,
+      note = TH.run ? TH.pluck[(start + k) % TH.pluck.length] : TH.pluck[Math.floor(Math.random() * TH.pluck.length)],
+      f = note * key * TH.oct * (nightK > 0.5 ? 0.5 : 1);
     osc('sine', f, when, 1.7, 0.085, pluckBus);
     osc('triangle', f * 2, when, 0.45, 0.018, pluckBus);
   }
+  if (TH.bell && n % 4 === 3 && nightK < 0.5) {
+    // Dorfglocke: Grundton mit zwei leisen Obertönen, lang ausklingend
+    const f = base[0] * key * 4,
+      when = t + BAR * 0.5;
+    osc('sine', f, when, 3.2, 0.05, pluckBus);
+    osc('sine', f * 2.4, when, 1.6, 0.014, pluckBus);
+    osc('sine', f * 3.01, when, 1, 0.008, pluckBus);
+  }
 }
+/* Überfahrt: ein paar Töne aus dem Thema der nächsten Insel kündigen ihre Stimmung an */
+function sfxVoyage(type) {
+  const TH = THEMES[type];
+  if (!TH || !musicOn || !ac || ac.state !== 'running') return;
+  const key = Math.pow(2, TH.semi / 12),
+    base = CHORDS[TH.order[0]],
+    notes = TH.drone || TH.open ? [base[0] * 2, base[0] * 3, base[0] * 4, base[0] * 6] : base.map(f => f * 2),
+    t0 = ac.currentTime + 0.5;
+  notes.forEach((f, k) => {
+    osc('sine', f * key, t0 + k * 0.3, 1.9, 0.07, pluckBus);
+    osc('triangle', f * key * 2, t0 + k * 0.3, 0.5, 0.014, pluckBus);
+  });
+}
+let themeWas = null;
 function scheduleMusic() {
   if (!musicOn || !ac || ac.state !== 'running') return;
   if (nextBar < ac.currentTime) nextBar = ac.currentTime + 0.1;
+  if (theme() !== themeWas) {
+    themeWas = theme();
+    barNo = 0; // jede Insel beginnt ihr Thema mit dem ersten Akkord
+  }
   while (nextBar < ac.currentTime + 1.5) {
     playBar(nextBar, barNo++);
-    nextBar += BAR;
+    nextBar += theme().bar;
   }
 }
 function startMusic() {

@@ -32,19 +32,19 @@ loads three.js and the fonts from a CDN and registers no service worker.
 
 ## Layout of `src/`
 
-| Path | Content |
-| --- | --- |
-| `index.html` | Markup of all screens and dialogs; `<!--STYLES-->` and `<!--GAME-->` are filled by the build |
-| `css/` | Styles, numbered in cascade order |
-| `js/core/` | Renderer and camera setup, helpers, events, viewport (where the island sits on screen), frame loop, start, resume and update check |
-| `js/scene/` | Materials, instancing pools, props, buildings, light, seasons shader, atmosphere, thumbnails, quality levels |
-| `js/tiles/` | How each tile looks: base, variants, rare, special and desert tiles, and `buildTile` |
-| `js/data/` | Plain data: landscapes and modes, reactions (discoveries), journey islands and stages, milestones |
-| `js/game/` | Rules and state: bag, quests, discoveries, board, seasons, scoring, frontier, game flow, the rule of the running island, storm mode, encounters |
-| `js/journey/` | Campaign logic, the journey map, milestones and the rows of the result card |
-| `js/ui/` | HUD and result card, menu, dialogs, tutorial, tips, input, photo mode, sharing, backup |
-| `js/audio/` | Generated music and sounds |
-| `js/dev/` | Debug panel |
+| Path          | Content                                                                                                                                         |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`  | Markup of all screens and dialogs; `<!--STYLES-->` and `<!--GAME-->` are filled by the build                                                    |
+| `css/`        | Styles, numbered in cascade order                                                                                                               |
+| `js/core/`    | Renderer and camera setup, helpers, events, viewport (where the island sits on screen), frame loop, start, resume and update check              |
+| `js/scene/`   | Materials, instancing pools, props, buildings, light, seasons shader, atmosphere, thumbnails, quality levels                                    |
+| `js/tiles/`   | How each tile looks: base, variants, rare, special and desert tiles, and `buildTile`                                                            |
+| `js/data/`    | Plain data: landscapes and modes, reactions (discoveries), journey islands and stages, milestones                                               |
+| `js/game/`    | Rules and state: bag, quests, discoveries, board, seasons, scoring, frontier, game flow, the rule of the running island, storm mode, encounters |
+| `js/journey/` | Campaign logic, the journey map, milestones and the rows of the result card                                                                     |
+| `js/ui/`      | HUD and result card, menu, dialogs, tutorial, tips, input, photo mode, sharing, backup                                                          |
+| `js/audio/`   | Generated music and sounds                                                                                                                      |
+| `js/dev/`     | Debug panel                                                                                                                                     |
 
 ## How a move runs
 
@@ -236,3 +236,11 @@ Note: `construct()` hands the island tile to the builder as `src`. Seams, landma
 ## Winter
 
 `isWinter()` (`game/winter.js`) is true while the shown season is winter. Then the water is ice: no fish jumps, swimming movers and boats rest, the water layer of the ambience is silent. `stepWinter` keeps snowmen on about every fourth meadow and village tile (at least one) and removes them when the season changes or the tile goes.
+
+## Mood of each island
+
+`scene/mood.js` gives every island of the journey its own mood without touching the rules. `MOODS[type]` holds factors for sky and sun colour, hemisphere light, haze, the motes in the air, clouds (speed, height, number), birds (number, size, height, orbit, wing beat, colour) and the soil layer of the plinth. `moodKey()` returns the island being played (`null` for free islands, the daily island and the intro), `stepMood(dt)` eases `moodNow` towards it once per frame, and `applyDay`, `updateAtmosphere` and the frame loop read `moodNow`. Seasons still win over the mood for snow, leaves and petals. Keep the factors small: an island should feel different, not look like another game.
+
+Read once when a tile is built: `UNDER[type]` (rock below the tile) and the surroundings of the anchorage in `tiles/home.js` (`kind`). The anchorage stays a `dorf` tile with tent, fire and balloon on every island, so scoring is unchanged.
+
+Music: `THEMES[type]` in `audio/sound.js` varies the one theme per island (chord order, transposition, pluck scale, density, bar length, filter; `steady`, `run`, `open`, `drone`, `bell`). `playBar` reads `theme()` at every bar and the theme restarts at its first chord when the island changes. `sfxVoyage(type)` plays four notes of the next theme on the crossing screen; `sfxPlace` adds a soft root note when the tile matches the island.

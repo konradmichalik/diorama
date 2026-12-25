@@ -146,6 +146,7 @@ function voyage(type, i) {
   $('journal').hidden = true;
   menu.hidden = true;
   box.hidden = false;
+  sfxVoyage(type);
   let ready = false;
   const leave = () => {
     if (!ready || box.hidden) return;

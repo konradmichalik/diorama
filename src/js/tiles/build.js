@@ -24,7 +24,7 @@ for (const R of REACTIONS) {
 for (const type in VARIANTS)
   BUILD[type] = (g, P, cx, cz, rand, opt) => {
     if (opt && opt[0] === '#') return (VARIANTS[type][+opt.slice(1)] || VARIANTS[type][0])[1](g, P, cx, cz, rand);
-    if (opt === 'home') return buildHome(g, P, cx, cz, rand);
+    if (opt === 'home') return buildHome(g, P, cx, cz, rand, W.main ? moodKey() : null);
     if (opt) return BASE[type](g, P, cx, cz, rand, opt);
     return VARIANTS[type][0][1](g, P, cx, cz, rand, opt);
   };

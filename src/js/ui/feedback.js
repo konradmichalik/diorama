@@ -50,6 +50,7 @@ function celebrate(title, reward, delay, kicker, glyph) {
 function behindCloud(x, y, z) {
   const cp = camera.position;
   for (const c of clouds) {
+    if (c.g.scale.x < 0.5) continue; // auf dieser Insel nicht am Himmel
     const g = c.g,
       th = g.rotation.y,
       ca = Math.cos(th),

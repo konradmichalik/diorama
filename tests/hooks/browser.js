@@ -217,3 +217,10 @@ window.__bench = (base, moves, fuse) => {
   return tiles.length;
 };
 window.__snow = () => [isWinter(), snowmen.size, fish.g ? fish.g.visible : false];
+window.__music = () => [musicOn, ac ? ac.state : '-', barNo, theme().bar, moodKey()];
+window.__voySound = t => sfxVoyage(t);
+window.__sky = () => [
+  birds.filter(b => b.g.scale.x > 0.01).length,
+  clouds.filter(c => c.g.scale.x > 0.5).length,
+  +M.soil.color.r.toFixed(2)
+];

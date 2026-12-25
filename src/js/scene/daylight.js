@@ -35,14 +35,20 @@ function applyDay(u) {
   }
   const mix = (x, y) => x + (y - x) * k;
   sun.color.copy(cA.set(a.sun)).lerp(cB.set(b.sun), k);
+  sun.color.r *= moodNow.sun[0];
+  sun.color.g *= moodNow.sun[1];
+  sun.color.b *= moodNow.sun[2];
   sun.intensity = mix(a.i, b.i);
   const el = (mix(a.el, b.el) * Math.PI) / 180,
     az = (mix(a.az, b.az) * Math.PI) / 180;
   sun.position.set(Math.cos(el) * Math.sin(az) * 24, Math.sin(el) * 24, Math.cos(el) * Math.cos(az) * 24);
   scene.background.copy(cA.set(a.sky)).lerp(cB.set(b.sky), k);
+  scene.background.r *= moodNow.sky[0];
+  scene.background.g *= moodNow.sky[1];
+  scene.background.b *= moodNow.sky[2];
   scene.fog.color.copy(scene.background);
   hemi.color.copy(scene.background);
-  hemi.intensity = mix(a.hemi, b.hemi);
+  hemi.intensity = mix(a.hemi, b.hemi) * moodNow.hemi;
   renderer.toneMappingExposure = mix(a.exp, b.exp);
   const n = u >= 1 ? 1 - smooth(0.3, 1, k) : smooth(0.7, 0.9, u);
   nightK = n;

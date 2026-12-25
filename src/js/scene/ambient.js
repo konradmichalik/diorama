@@ -26,7 +26,7 @@ const clouds = [];
     g.castShadow = true;
     g.frustumCulled = false;
     scene.add(g);
-    clouds.push({ g, r: 4.8 + rand() * 3, a: i * 1.3 + rand(), y: 3.1 + rand() * 1.3, v: 0.018 + rand() * 0.02 });
+    clouds.push({ g, r: 4.8 + rand() * 3, a: i * 1.3 + rand(), y: 3.1 + rand() * 1.3, v: 0.018 + rand() * 0.02, i, t: 0 });
   }
 }
 const birds = [];
@@ -45,8 +45,9 @@ const birds = [];
     r.scale.x = -1;
     g.add(l, r);
     scene.add(g);
-    birds.push({ g, l, r, off: i * 0.3, ph: i * 1.7 });
+    birds.push({ g, l, r, i, off: i * 0.3, ph: i * 1.7, t: 0, fl: 0 });
   }
+  birds.mat = bm;
 }
 const stars = (() => {
   const pts = [],

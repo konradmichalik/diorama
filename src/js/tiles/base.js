@@ -26,7 +26,10 @@ function baseTile(type, cx, cz, rand) {
     L.soil.push({ m: m4(cx, -0.39, cz, 1, 1, 1) });
   }
   const depth = 0.7 + rand() * 1.2;
-  L.under.push({ m: m4(cx, -0.64 - depth / 2, cz, 1, depth, 1, (Math.floor(rand() * 6) * Math.PI) / 3), c: shade('#77706B', rand, 0.18) });
+  L.under.push({
+    m: m4(cx, -0.64 - depth / 2, cz, 1, depth, 1, (Math.floor(rand() * 6) * Math.PI) / 3),
+    c: shade((W.main && UNDER[moodKey()]) || '#77706B', rand, 0.18)
+  });
   for (let i = 0; i < 3; i++) {
     const a = rand() * TAU,
       d = 0.5 + rand() * 0.35;

@@ -3,7 +3,7 @@
 /* Der Ankerplatz: mit dem Ballon kommt man an, hier beginnt jede Insel */
 M.balloon = mat('#ffffff', { vertexColors: true, flatShading: false, roughness: 0.75 });
 animated.homes = [];
-function buildHome(g, P, cx, cz, rand) {
+function buildHome(g, P, cx, cz, rand, kind) {
   add(new THREE.CylinderGeometry(0.27, 0.28, 0.012, 24), M.path, 0, 0.006, 0.12, g, false);
   const tent = add(new THREE.ConeGeometry(0.17, 0.2, 4), M.sail, -0.38, 0.1, 0.2, g);
   tent.rotation.y = 0.6;
@@ -52,17 +52,109 @@ function buildHome(g, P, cx, cz, rand) {
   rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
   part('timber', P, 0.06 + 0.24, 0.025, -0.22 + 0.2, 0.022, 0.05, 0.022);
   W.main && animated.homes.push({ b, rope, ph: rand() * 6 });
-  for (const [tx, tz] of [
-    [0.52, -0.38],
-    [-0.55, -0.25]
-  ])
-    leafTree(cx + tx, cz + tz, 0.9 + rand() * 0.4, rand);
-  tufts(cx, cz, rand, 70, '#64A349', [
+  /* Der Lagerplatz bleibt derselbe, seine Umgebung richtet sich nach der Insel der Reise */
+  const clear = [
     [0, 0.12, 0.3],
     [-0.38, 0.2, 0.2],
     [0.06, -0.22, 0.14]
-  ]);
-  flowers(cx, cz, rand, 16, ['#FFFFFF', '#FFD84D', '#F59AC0']);
+  ];
+  if (kind === 'wald') {
+    for (const [tx, tz] of [
+      [0.52, -0.38],
+      [-0.55, -0.25],
+      [-0.2, -0.6],
+      [0.62, 0.02]
+    ])
+      pine(cx + tx, 0, cz + tz, 0.8 + rand() * 0.5, rand);
+    // Holzstapel und ein paar Pilze
+    for (let k = 0; k < 5; k++) {
+      const log = add(
+        new THREE.CylinderGeometry(0.022, 0.024, 0.17, 8),
+        M.wood,
+        -0.6 + (k % 3) * 0.047 + (k > 2 ? 0.024 : 0),
+        0.024 + (k > 2 ? 0.04 : 0),
+        0.38,
+        g
+      );
+      log.rotation.x = Math.PI / 2;
+    }
+    for (let i = 0; i < 6; i++) {
+      const [x, z] = randHex(rand, 0.85),
+        sc = 0.8 + rand() * 0.6;
+      L.mstem.push({ m: m4(cx + x, 0.012 * sc, cz + z, sc, sc, sc) });
+      L.mcap.push({ m: m4(cx + x, 0.024 * sc, cz + z, sc, sc, sc), c: col('#C8402F') });
+    }
+    tufts(cx, cz, rand, 60, '#4F8F40', clear);
+  } else if (kind === 'berg') {
+    for (let i = 0; i < 9; i++) {
+      const a = 2.6 + i * 0.42,
+        d = 0.62 + rand() * 0.2;
+      rockAt(cx + Math.cos(a) * d, 0, cz + Math.sin(a) * d, 0.7 + rand() * 1.3, rand);
+    }
+    // Steinmännchen als Wegzeichen
+    for (let k = 0; k < 4; k++) rockAt(cx + 0.5, k * 0.034, cz - 0.05, 0.62 - k * 0.13, rand, 0.7);
+    pine(cx - 0.56, 0, cz - 0.28, 0.6, rand);
+    pine(cx + 0.5, 0, cz - 0.42, 0.5, rand);
+    tufts(cx, cz, rand, 34, '#7A9A5E', clear);
+  } else if (kind === 'wasser') {
+    // ein Kahn an Land gezogen, daneben Schilf
+    const boat = add(new THREE.SphereGeometry(0.1, 14, 8, 0, TAU, 0, Math.PI / 2), M.wood, 0.5, 0.012, -0.34, g);
+    boat.scale.set(1.5, 0.5, 0.62);
+    boat.rotation.y = 0.5;
+    part('woodLight', P, 0.5, 0.062, -0.34, 0.26, 0.008, 0.012, 0.5);
+    for (let i = 0; i < 14; i++) {
+      const a = 3.4 + rand() * 1.6,
+        d = (0.72 + rand() * 0.14) * A,
+        h = 0.7 + rand() * 0.8,
+        x = Math.cos(a) * d,
+        z = Math.sin(a) * d;
+      L.reed.push({
+        m: m4(cx + x, 0.09 * h, cz + z, 1, h, 1, 0, (rand() - 0.5) * 0.2, (rand() - 0.5) * 0.2),
+        c: shade('#6C9A4A', rand, 0.3)
+      });
+      if (rand() < 0.5) L.cat.push({ m: m4(cx + x, 0.18 * h, cz + z, 1, 1, 1), c: col('#5A3B28') });
+    }
+    leafTree(cx - 0.55, cz - 0.25, 1 + rand() * 0.3, rand);
+    tufts(cx, cz, rand, 70, '#64A349', clear);
+    flowers(cx, cz, rand, 10, ['#FFFFFF', '#9CC8F0']);
+  } else if (kind === 'wueste') {
+    // Rast in einer kleinen Oase: Sand unter dem Lager, Palmen und ein Kaktus
+    add(new THREE.CylinderGeometry(0.72, 0.74, 0.008, 28), M.sand, 0, 0.004, 0.05, g, false);
+    DCX = cx;
+    DCZ = cz;
+    palm(g, 0.52, -0.38, 1.1, rand);
+    palm(g, -0.55, -0.22, 0.9, rand);
+    cactus(g, 0.6, 0.12, 0.7, rand, true);
+    tufts(cx, cz, rand, 26, '#A9A25A', [[0, 0.05, 0.74]]);
+  } else if (kind === 'feld') {
+    for (const [hx, hz, r] of [
+      [0.5, -0.36, 0.3],
+      [0.62, -0.2, 1.4],
+      [-0.56, -0.28, 0.8]
+    ])
+      add(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 16), M.hay, hx, 0.07, hz, g).rotation.set(0, r, Math.PI / 2);
+    leafTree(cx - 0.3, cz - 0.6, 0.9 + rand() * 0.3, rand);
+    tufts(cx, cz, rand, 60, '#8FA548', clear);
+    flowers(cx, cz, rand, 12, ['#D8362C', '#FFD84D']);
+  } else {
+    for (const [tx, tz] of [
+      [0.52, -0.38],
+      [-0.55, -0.25]
+    ])
+      leafTree(cx + tx, cz + tz, 0.9 + rand() * 0.4, rand);
+    if (kind === 'dorf') {
+      fence(P, 0.3, -0.62, 0.7, -0.38);
+      lamp(P, -0.16, -0.08);
+    }
+    tufts(cx, cz, rand, 70, '#64A349', clear);
+    flowers(
+      cx,
+      cz,
+      rand,
+      kind === 'wiese' ? 46 : 16,
+      ['#FFFFFF', '#FFD84D', '#F59AC0'].concat(kind === 'wiese' ? ['#B79BF0', '#F25C5C'] : [])
+    );
+  }
 }
 /* Die Landschaft reagiert auf ihre Nachbarn: liegt die richtige Landschaft daneben, verwandelt sich eine Kachel. Die erste passende Regel gilt. */
 VARIANTS.dorf.push([

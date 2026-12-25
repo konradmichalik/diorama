@@ -39,6 +39,7 @@
     "js/scene/buildings.js",
     "js/tiles/base.js",
     "js/scene/ambient.js",
+    "js/scene/mood.js",
     "js/scene/daylight.js",
     "js/scene/sway.js",
     "js/scene/seasons-shader.js",

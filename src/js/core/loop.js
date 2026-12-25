@@ -90,6 +90,7 @@ function frame() {
   /* Schatten nur neu berechnen, wenn sich etwas Sichtbares ändert, sonst in jedem dritten Bild */
   fc++;
   if (anims.length || dayMoving || (quality.live && fc & 1) || fc % 30 === 0) renderer.shadowMap.needsUpdate = true; // Wolken ziehen langsam: jedes zweite Bild genügt
+  stepMood(dt);
   applyDay(uDay);
   sun.position.x += isle.c.x;
   sun.position.z += isle.c.z;
@@ -114,9 +115,9 @@ function frame() {
   controls.update();
   /* der Dunst beginnt immer erst hinter der Insel, sonst färbt er sie beim Herauszoomen himmelblau */
   const fogAt = Math.max(26, camera.position.distanceTo(controls.target) + isle.ext + 4);
-  if (Math.abs(fogAt - scene.fog.near) > 0.05) {
+  if (Math.abs(fogAt - scene.fog.near) > 0.05 || Math.abs(scene.fog.far - fogAt - 44 * moodNow.haze) > 0.2) {
     scene.fog.near = fogAt;
-    scene.fog.far = fogAt + 44;
+    scene.fog.far = fogAt + 44 * moodNow.haze;
   }
 
   /* Markierungen */
@@ -181,16 +182,26 @@ function frame() {
   soft.r += (isle.ext * 0.55 - soft.r) * drift; // wächst die Insel, ziehen Wolken und Vögel gemächlich nach
   const cr = soft.r;
   for (const c of clouds) {
-    const a = c.a + T * c.v;
-    c.g.position.set(soft.x + Math.cos(a) * (c.r - 2 + cr), c.y, soft.z + Math.sin(a) * (c.r - 2 + cr));
+    c.t += dt * c.v * moodNow.drift; // je Insel ziehen die Wolken anders schnell, hoch und zahlreich
+    const a = c.a + c.t;
+    c.g.position.set(soft.x + Math.cos(a) * (c.r - 2 + cr), c.y + moodNow.cloudY, soft.z + Math.sin(a) * (c.r - 2 + cr));
     c.g.rotation.y = -a;
+    c.g.scale.setScalar(Math.max(0.0001, Math.min(1, moodNow.cloudN - c.i)));
   }
   for (const b of birds) {
-    const a = T * 0.35 + b.off,
-      rr = 1.6 + cr;
-    b.g.position.set(soft.x + Math.cos(a) * rr, 2.3 + Math.sin(T * 0.5 + b.ph) * 0.25, soft.z + Math.sin(a) * rr + Math.sin(b.ph) * 0.5);
+    // Art der Vögel je Insel: Schwalben flink und tief, Störche und Möwen gemächlich, Greifvögel gleiten hoch oben mit erhobenen Schwingen
+    b.t += dt * 0.35 * moodNow.birdV;
+    b.fl += dt * 9 * moodNow.flap;
+    const a = b.t + b.off,
+      rr = moodNow.birdR + cr;
+    b.g.position.set(
+      soft.x + Math.cos(a) * rr,
+      moodNow.birdY + Math.sin(T * 0.5 + b.ph) * 0.25,
+      soft.z + Math.sin(a) * rr + Math.sin(b.ph) * 0.5
+    );
     b.g.rotation.y = -a;
-    const f = Math.sin(T * 9 + b.ph) * 0.6;
+    b.g.scale.setScalar(moodNow.birdSize * Math.max(0.0001, Math.min(1, moodNow.birdN - b.i)));
+    const f = Math.sin(b.fl + b.ph) * moodNow.flapA + (0.6 - moodNow.flapA) * 0.35;
     b.l.rotation.z = f;
     b.r.rotation.z = -f;
   }

@@ -126,18 +126,30 @@ function updateAtmosphere() {
   waterMat.envMapIntensity = 0.2 + 0.8 * day;
   winMat.envMapIntensity = 0.5 * day;
   glow.p.material.opacity = nightK * 0.9;
-  motes.material.opacity = Math.max(0.5 * day, 0.95 * lookNow.snow, 0.9 * lookNow.leaves, 0.9 * lookNow.petals);
-  motes.material.size = 0.03 + 0.045 * lookNow.snow + 0.04 * lookNow.leaves + 0.03 * lookNow.petals;
+  // Grundton und Dichte kommen von der Insel, Jahreszeiten legen Schnee, Laub oder Blüten darüber
+  const season = Math.max(lookNow.snow, lookNow.leaves, lookNow.petals),
+    [ar, ag, ab] = moodNow.air;
+  motes.material.opacity = Math.max(moodNow.airOp * day, 0.95 * lookNow.snow, 0.9 * lookNow.leaves, 0.9 * lookNow.petals);
+  motes.material.size = moodNow.airSize + 0.045 * lookNow.snow + 0.04 * lookNow.leaves + 0.03 * lookNow.petals;
   motes.material.color.setRGB(
-    1 - 0.1 * lookNow.leaves,
-    0.965 - 0.42 * lookNow.leaves - 0.2 * lookNow.petals,
-    0.86 - 0.68 * lookNow.leaves - 0.06 * lookNow.petals
+    ar + (1 - 0.1 * lookNow.leaves - ar) * season,
+    ag + (0.965 - 0.42 * lookNow.leaves - 0.2 * lookNow.petals - ag) * season,
+    ab + (0.86 - 0.68 * lookNow.leaves - 0.06 * lookNow.petals - ab) * season
   ); // im Herbst treibt Laub, im Winter Schnee
-  motes.position.set(isle.c.x, Math.sin(T * 0.3) * 0.12, isle.c.z);
+  motes.position.set(
+    isle.c.x + Math.sin(T * 0.17) * moodNow.wind * 3,
+    Math.sin(T * 0.3) * 0.12,
+    isle.c.z + Math.cos(T * 0.13) * moodNow.wind * 2
+  ); // je windiger die Insel, desto weiter treibt es
   motes.rotation.y = T * 0.02;
   const k = isle.ext / 4;
   motes.scale.set(k, 1, k);
-  skyU.cloudCol.value.setRGB(0.2 + 0.78 * day, 0.24 + 0.74 * day, 0.36 + 0.62 * day);
+  // das Wolkenmeer füllt das halbe Bild: es nimmt den Ton der Insel doppelt so deutlich an wie der Himmel
+  skyU.cloudCol.value.setRGB(
+    (0.2 + 0.78 * day) * moodNow.sky[0] ** 2,
+    (0.24 + 0.74 * day) * moodNow.sky[1] ** 2,
+    (0.36 + 0.62 * day) * moodNow.sky[2] ** 2
+  ); // auch das Wolkenmeer nimmt den Ton der Insel an
   skyU.uT.value = T;
   skyU.uClouds.value = !sea.visible ? 0 : quality.level >= 2 ? 2 : 1;
 }

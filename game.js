@@ -736,7 +736,10 @@ function baseTile(type, cx, cz, rand) {
     L.soil.push({ m: m4(cx, -0.39, cz, 1, 1, 1) });
   }
   const depth = 0.7 + rand() * 1.2;
-  L.under.push({ m: m4(cx, -0.64 - depth / 2, cz, 1, depth, 1, (Math.floor(rand() * 6) * Math.PI) / 3), c: shade('#77706B', rand, 0.18) });
+  L.under.push({
+    m: m4(cx, -0.64 - depth / 2, cz, 1, depth, 1, (Math.floor(rand() * 6) * Math.PI) / 3),
+    c: shade((W.main && UNDER[moodKey()]) || '#77706B', rand, 0.18)
+  });
   for (let i = 0; i < 3; i++) {
     const a = rand() * TAU,
       d = 0.5 + rand() * 0.35;
@@ -1175,7 +1178,7 @@ const clouds = [];
     g.castShadow = true;
     g.frustumCulled = false;
     scene.add(g);
-    clouds.push({ g, r: 4.8 + rand() * 3, a: i * 1.3 + rand(), y: 3.1 + rand() * 1.3, v: 0.018 + rand() * 0.02 });
+    clouds.push({ g, r: 4.8 + rand() * 3, a: i * 1.3 + rand(), y: 3.1 + rand() * 1.3, v: 0.018 + rand() * 0.02, i, t: 0 });
   }
 }
 const birds = [];
@@ -1194,8 +1197,9 @@ const birds = [];
     r.scale.x = -1;
     g.add(l, r);
     scene.add(g);
-    birds.push({ g, l, r, off: i * 0.3, ph: i * 1.7 });
+    birds.push({ g, l, r, i, off: i * 0.3, ph: i * 1.7, t: 0, fl: 0 });
   }
+  birds.mat = bm;
 }
 const stars = (() => {
   const pts = [],
@@ -1266,6 +1270,211 @@ function claimLight(cx, cz) {
 }
 
 let nightK = 0;
+/* ---------- Stimmung je Insel der Reise: Licht, Himmel, Dunst und was in der Luft schwebt. Alles dezent; das Spiel bleibt dasselbe. ---------- */
+const MOOD0 = {
+  sky: [1, 1, 1],
+  sun: [1, 1, 1],
+  hemi: 1,
+  haze: 1,
+  air: [1, 0.965, 0.86],
+  airOp: 0.5,
+  airSize: 0.03,
+  wind: 0,
+  drift: 1,
+  cloudY: 0,
+  cloudN: 5,
+  birdN: 5,
+  birdSize: 1,
+  birdY: 2.3,
+  birdR: 1.6,
+  birdV: 1,
+  flap: 1,
+  flapA: 0.6,
+  bird: [0.17, 0.2, 0.25],
+  soil: [0.553, 0.4, 0.263]
+};
+/* sky/sun: Farbfaktoren · hemi: Helligkeit des Himmelslichts · haze: Sichtweite · air…: Schwebeteilchen · wind: wie weit sie treiben
+   drift/cloudY/cloudN: Tempo, Höhe und Zahl der Wolken · bird…/flap…: Zahl, Größe, Höhe, Bahn, Tempo, Flügelschlag und Farbe der Vögel · soil: Erdschicht des Sockels */
+const MOODS = {
+  // kühles, grünliches Licht, etwas Dunst, Blütenstaub · kleine dunkle Singvögel · dunkler Waldboden
+  wald: {
+    sky: [0.82, 1, 0.9],
+    sun: [0.88, 1, 0.84],
+    hemi: 0.92,
+    haze: 0.8,
+    air: [0.87, 0.95, 0.72],
+    airOp: 0.55,
+    airSize: 0.028,
+    wind: 0.05,
+    drift: 0.8,
+    cloudY: -0.1,
+    cloudN: 4,
+    birdN: 4,
+    birdSize: 0.8,
+    birdY: 2,
+    birdR: 1.2,
+    birdV: 1.2,
+    flap: 1.3,
+    flapA: 0.6,
+    bird: [0.17, 0.2, 0.25],
+    soil: [0.42, 0.31, 0.21]
+  },
+  // hell und freundlich, viele Pollen im Licht · der gewohnte Vogelschwarm
+  wiese: {
+    sky: [0.98, 1.04, 0.96],
+    sun: [1.04, 1.02, 0.92],
+    hemi: 1.06,
+    haze: 1,
+    air: [1, 0.96, 0.66],
+    airOp: 0.75,
+    airSize: 0.036,
+    wind: 0.1,
+    drift: 1,
+    cloudY: 0,
+    cloudN: 5,
+    birdN: 5,
+    birdSize: 1,
+    birdY: 2.3,
+    birdR: 1.6,
+    birdV: 1,
+    flap: 1,
+    flapA: 0.6,
+    bird: [0.17, 0.2, 0.25],
+    soil: [0.55, 0.4, 0.26]
+  },
+  // goldenes Nachmittagslicht, Spreu über den Feldern · zwei Störche ziehen ihre Kreise · lehmiger Boden
+  feld: {
+    sky: [1.1, 0.98, 0.8],
+    sun: [1.12, 1, 0.8],
+    hemi: 1,
+    haze: 0.95,
+    air: [0.96, 0.85, 0.52],
+    airOp: 0.6,
+    airSize: 0.03,
+    wind: 0.14,
+    drift: 0.9,
+    cloudY: 0.1,
+    cloudN: 4,
+    birdN: 2,
+    birdSize: 1.7,
+    birdY: 2.7,
+    birdR: 2.2,
+    birdV: 0.6,
+    flap: 0.45,
+    flapA: 0.5,
+    bird: [0.93, 0.93, 0.9],
+    soil: [0.6, 0.45, 0.27]
+  },
+  // warm und heimelig · flinke Schwalben dicht über den Dächern
+  dorf: {
+    sky: [1.06, 0.98, 0.9],
+    sun: [1.07, 0.99, 0.88],
+    hemi: 1,
+    haze: 0.95,
+    air: [1, 0.96, 0.86],
+    airOp: 0.4,
+    airSize: 0.028,
+    wind: 0.04,
+    drift: 1,
+    cloudY: 0,
+    cloudN: 5,
+    birdN: 5,
+    birdSize: 0.7,
+    birdY: 1.9,
+    birdR: 1,
+    birdV: 1.7,
+    flap: 1.6,
+    flapA: 0.6,
+    bird: [0.12, 0.15, 0.26],
+    soil: [0.56, 0.38, 0.28]
+  },
+  // klare, kalte Höhenluft, weite Sicht, Eiskristalle · ein Greifvogel hoch oben, die Wolken ziehen tief und schnell · grauer Fels
+  berg: {
+    sky: [0.82, 0.95, 1.14],
+    sun: [0.9, 0.98, 1.12],
+    hemi: 1.08,
+    haze: 1.4,
+    air: [0.95, 0.98, 1],
+    airOp: 0.6,
+    airSize: 0.022,
+    wind: 0.2,
+    drift: 1.9,
+    cloudY: -0.7,
+    cloudN: 5,
+    birdN: 1,
+    birdSize: 2.2,
+    birdY: 3.4,
+    birdR: 2.6,
+    birdV: 0.45,
+    flap: 0.25,
+    flapA: 0.18,
+    bird: [0.3, 0.22, 0.16],
+    soil: [0.49, 0.46, 0.44]
+  },
+  // helles, bläuliches Licht, Gischt · Möwen · feuchter Ton
+  wasser: {
+    sky: [0.86, 1.01, 1.1],
+    sun: [0.94, 1, 1.07],
+    hemi: 1.08,
+    haze: 1.1,
+    air: [0.9, 0.97, 1],
+    airOp: 0.45,
+    airSize: 0.026,
+    wind: 0.12,
+    drift: 1.2,
+    cloudY: 0,
+    cloudN: 5,
+    birdN: 4,
+    birdSize: 1.25,
+    birdY: 2.4,
+    birdR: 1.9,
+    birdV: 0.8,
+    flap: 0.6,
+    flapA: 0.45,
+    bird: [0.95, 0.96, 0.97],
+    soil: [0.5, 0.43, 0.37]
+  },
+  // hartes, heißes Licht, blasser Himmel, Staub · ein einzelner Geier, kaum eine Wolke · heller Sandstein
+  wueste: {
+    sky: [1.18, 0.97, 0.74],
+    sun: [1.16, 1, 0.76],
+    hemi: 1.1,
+    haze: 0.7,
+    air: [0.93, 0.8, 0.55],
+    airOp: 0.7,
+    airSize: 0.034,
+    wind: 0.3,
+    drift: 0.6,
+    cloudY: 0.5,
+    cloudN: 1,
+    birdN: 1,
+    birdSize: 2,
+    birdY: 3.6,
+    birdR: 3,
+    birdV: 0.35,
+    flap: 0.2,
+    flapA: 0.15,
+    bird: [0.2, 0.17, 0.15],
+    soil: [0.79, 0.64, 0.42]
+  }
+};
+/* Der Fels unter den Kacheln, je Insel; wird beim Bau der Kachel gelesen */
+const UNDER = { wald: '#625C54', feld: '#7E7262', berg: '#8B8F93', wasser: '#6C7378', wueste: '#B79468' };
+/* Welche Insel der Reise gerade gespielt wird; freie Inseln und das Startbild haben keine eigene Stimmung */
+const moodKey = () => (mode === 'camp' && camp && !demo ? camp.type : null);
+const moodNow = JSON.parse(JSON.stringify(MOOD0));
+function stepMood(dt) {
+  const to = MOODS[moodKey()] || MOOD0,
+    k = Math.min(1, dt * 0.9); // gleitet in gut zwei Sekunden hinüber
+  for (const key in MOOD0) {
+    const a = moodNow[key],
+      b = to[key];
+    if (Array.isArray(a)) for (let i = 0; i < 3; i++) a[i] += (b[i] - a[i]) * k;
+    else moodNow[key] = a + (b - a) * k;
+  }
+  M.soil.color.fromArray(moodNow.soil);
+  birds.mat.color.fromArray(moodNow.bird);
+}
 /* ---------- Licht und Tagesverlauf ---------- */
 const sun = new THREE.DirectionalLight('#ffffff', 1.2);
 sun.castShadow = true;
@@ -1303,14 +1512,20 @@ function applyDay(u) {
   }
   const mix = (x, y) => x + (y - x) * k;
   sun.color.copy(cA.set(a.sun)).lerp(cB.set(b.sun), k);
+  sun.color.r *= moodNow.sun[0];
+  sun.color.g *= moodNow.sun[1];
+  sun.color.b *= moodNow.sun[2];
   sun.intensity = mix(a.i, b.i);
   const el = (mix(a.el, b.el) * Math.PI) / 180,
     az = (mix(a.az, b.az) * Math.PI) / 180;
   sun.position.set(Math.cos(el) * Math.sin(az) * 24, Math.sin(el) * 24, Math.cos(el) * Math.cos(az) * 24);
   scene.background.copy(cA.set(a.sky)).lerp(cB.set(b.sky), k);
+  scene.background.r *= moodNow.sky[0];
+  scene.background.g *= moodNow.sky[1];
+  scene.background.b *= moodNow.sky[2];
   scene.fog.color.copy(scene.background);
   hemi.color.copy(scene.background);
-  hemi.intensity = mix(a.hemi, b.hemi);
+  hemi.intensity = mix(a.hemi, b.hemi) * moodNow.hemi;
   renderer.toneMappingExposure = mix(a.exp, b.exp);
   const n = u >= 1 ? 1 - smooth(0.3, 1, k) : smooth(0.7, 0.9, u);
   nightK = n;
@@ -2257,7 +2472,7 @@ function shore(cx, cz, rand, reeds, rocks, lilies) {
 /* Der Ankerplatz: mit dem Ballon kommt man an, hier beginnt jede Insel */
 M.balloon = mat('#ffffff', { vertexColors: true, flatShading: false, roughness: 0.75 });
 animated.homes = [];
-function buildHome(g, P, cx, cz, rand) {
+function buildHome(g, P, cx, cz, rand, kind) {
   add(new THREE.CylinderGeometry(0.27, 0.28, 0.012, 24), M.path, 0, 0.006, 0.12, g, false);
   const tent = add(new THREE.ConeGeometry(0.17, 0.2, 4), M.sail, -0.38, 0.1, 0.2, g);
   tent.rotation.y = 0.6;
@@ -2306,17 +2521,109 @@ function buildHome(g, P, cx, cz, rand) {
   rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
   part('timber', P, 0.06 + 0.24, 0.025, -0.22 + 0.2, 0.022, 0.05, 0.022);
   W.main && animated.homes.push({ b, rope, ph: rand() * 6 });
-  for (const [tx, tz] of [
-    [0.52, -0.38],
-    [-0.55, -0.25]
-  ])
-    leafTree(cx + tx, cz + tz, 0.9 + rand() * 0.4, rand);
-  tufts(cx, cz, rand, 70, '#64A349', [
+  /* Der Lagerplatz bleibt derselbe, seine Umgebung richtet sich nach der Insel der Reise */
+  const clear = [
     [0, 0.12, 0.3],
     [-0.38, 0.2, 0.2],
     [0.06, -0.22, 0.14]
-  ]);
-  flowers(cx, cz, rand, 16, ['#FFFFFF', '#FFD84D', '#F59AC0']);
+  ];
+  if (kind === 'wald') {
+    for (const [tx, tz] of [
+      [0.52, -0.38],
+      [-0.55, -0.25],
+      [-0.2, -0.6],
+      [0.62, 0.02]
+    ])
+      pine(cx + tx, 0, cz + tz, 0.8 + rand() * 0.5, rand);
+    // Holzstapel und ein paar Pilze
+    for (let k = 0; k < 5; k++) {
+      const log = add(
+        new THREE.CylinderGeometry(0.022, 0.024, 0.17, 8),
+        M.wood,
+        -0.6 + (k % 3) * 0.047 + (k > 2 ? 0.024 : 0),
+        0.024 + (k > 2 ? 0.04 : 0),
+        0.38,
+        g
+      );
+      log.rotation.x = Math.PI / 2;
+    }
+    for (let i = 0; i < 6; i++) {
+      const [x, z] = randHex(rand, 0.85),
+        sc = 0.8 + rand() * 0.6;
+      L.mstem.push({ m: m4(cx + x, 0.012 * sc, cz + z, sc, sc, sc) });
+      L.mcap.push({ m: m4(cx + x, 0.024 * sc, cz + z, sc, sc, sc), c: col('#C8402F') });
+    }
+    tufts(cx, cz, rand, 60, '#4F8F40', clear);
+  } else if (kind === 'berg') {
+    for (let i = 0; i < 9; i++) {
+      const a = 2.6 + i * 0.42,
+        d = 0.62 + rand() * 0.2;
+      rockAt(cx + Math.cos(a) * d, 0, cz + Math.sin(a) * d, 0.7 + rand() * 1.3, rand);
+    }
+    // Steinmännchen als Wegzeichen
+    for (let k = 0; k < 4; k++) rockAt(cx + 0.5, k * 0.034, cz - 0.05, 0.62 - k * 0.13, rand, 0.7);
+    pine(cx - 0.56, 0, cz - 0.28, 0.6, rand);
+    pine(cx + 0.5, 0, cz - 0.42, 0.5, rand);
+    tufts(cx, cz, rand, 34, '#7A9A5E', clear);
+  } else if (kind === 'wasser') {
+    // ein Kahn an Land gezogen, daneben Schilf
+    const boat = add(new THREE.SphereGeometry(0.1, 14, 8, 0, TAU, 0, Math.PI / 2), M.wood, 0.5, 0.012, -0.34, g);
+    boat.scale.set(1.5, 0.5, 0.62);
+    boat.rotation.y = 0.5;
+    part('woodLight', P, 0.5, 0.062, -0.34, 0.26, 0.008, 0.012, 0.5);
+    for (let i = 0; i < 14; i++) {
+      const a = 3.4 + rand() * 1.6,
+        d = (0.72 + rand() * 0.14) * A,
+        h = 0.7 + rand() * 0.8,
+        x = Math.cos(a) * d,
+        z = Math.sin(a) * d;
+      L.reed.push({
+        m: m4(cx + x, 0.09 * h, cz + z, 1, h, 1, 0, (rand() - 0.5) * 0.2, (rand() - 0.5) * 0.2),
+        c: shade('#6C9A4A', rand, 0.3)
+      });
+      if (rand() < 0.5) L.cat.push({ m: m4(cx + x, 0.18 * h, cz + z, 1, 1, 1), c: col('#5A3B28') });
+    }
+    leafTree(cx - 0.55, cz - 0.25, 1 + rand() * 0.3, rand);
+    tufts(cx, cz, rand, 70, '#64A349', clear);
+    flowers(cx, cz, rand, 10, ['#FFFFFF', '#9CC8F0']);
+  } else if (kind === 'wueste') {
+    // Rast in einer kleinen Oase: Sand unter dem Lager, Palmen und ein Kaktus
+    add(new THREE.CylinderGeometry(0.72, 0.74, 0.008, 28), M.sand, 0, 0.004, 0.05, g, false);
+    DCX = cx;
+    DCZ = cz;
+    palm(g, 0.52, -0.38, 1.1, rand);
+    palm(g, -0.55, -0.22, 0.9, rand);
+    cactus(g, 0.6, 0.12, 0.7, rand, true);
+    tufts(cx, cz, rand, 26, '#A9A25A', [[0, 0.05, 0.74]]);
+  } else if (kind === 'feld') {
+    for (const [hx, hz, r] of [
+      [0.5, -0.36, 0.3],
+      [0.62, -0.2, 1.4],
+      [-0.56, -0.28, 0.8]
+    ])
+      add(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 16), M.hay, hx, 0.07, hz, g).rotation.set(0, r, Math.PI / 2);
+    leafTree(cx - 0.3, cz - 0.6, 0.9 + rand() * 0.3, rand);
+    tufts(cx, cz, rand, 60, '#8FA548', clear);
+    flowers(cx, cz, rand, 12, ['#D8362C', '#FFD84D']);
+  } else {
+    for (const [tx, tz] of [
+      [0.52, -0.38],
+      [-0.55, -0.25]
+    ])
+      leafTree(cx + tx, cz + tz, 0.9 + rand() * 0.4, rand);
+    if (kind === 'dorf') {
+      fence(P, 0.3, -0.62, 0.7, -0.38);
+      lamp(P, -0.16, -0.08);
+    }
+    tufts(cx, cz, rand, 70, '#64A349', clear);
+    flowers(
+      cx,
+      cz,
+      rand,
+      kind === 'wiese' ? 46 : 16,
+      ['#FFFFFF', '#FFD84D', '#F59AC0'].concat(kind === 'wiese' ? ['#B79BF0', '#F25C5C'] : [])
+    );
+  }
 }
 /* Die Landschaft reagiert auf ihre Nachbarn: liegt die richtige Landschaft daneben, verwandelt sich eine Kachel. Die erste passende Regel gilt. */
 VARIANTS.dorf.push([
@@ -4040,7 +4347,7 @@ for (const R of REACTIONS) {
 for (const type in VARIANTS)
   BUILD[type] = (g, P, cx, cz, rand, opt) => {
     if (opt && opt[0] === '#') return (VARIANTS[type][+opt.slice(1)] || VARIANTS[type][0])[1](g, P, cx, cz, rand);
-    if (opt === 'home') return buildHome(g, P, cx, cz, rand);
+    if (opt === 'home') return buildHome(g, P, cx, cz, rand, W.main ? moodKey() : null);
     if (opt) return BASE[type](g, P, cx, cz, rand, opt);
     return VARIANTS[type][0][1](g, P, cx, cz, rand, opt);
   };
@@ -4302,18 +4609,30 @@ function updateAtmosphere() {
   waterMat.envMapIntensity = 0.2 + 0.8 * day;
   winMat.envMapIntensity = 0.5 * day;
   glow.p.material.opacity = nightK * 0.9;
-  motes.material.opacity = Math.max(0.5 * day, 0.95 * lookNow.snow, 0.9 * lookNow.leaves, 0.9 * lookNow.petals);
-  motes.material.size = 0.03 + 0.045 * lookNow.snow + 0.04 * lookNow.leaves + 0.03 * lookNow.petals;
+  // Grundton und Dichte kommen von der Insel, Jahreszeiten legen Schnee, Laub oder Blüten darüber
+  const season = Math.max(lookNow.snow, lookNow.leaves, lookNow.petals),
+    [ar, ag, ab] = moodNow.air;
+  motes.material.opacity = Math.max(moodNow.airOp * day, 0.95 * lookNow.snow, 0.9 * lookNow.leaves, 0.9 * lookNow.petals);
+  motes.material.size = moodNow.airSize + 0.045 * lookNow.snow + 0.04 * lookNow.leaves + 0.03 * lookNow.petals;
   motes.material.color.setRGB(
-    1 - 0.1 * lookNow.leaves,
-    0.965 - 0.42 * lookNow.leaves - 0.2 * lookNow.petals,
-    0.86 - 0.68 * lookNow.leaves - 0.06 * lookNow.petals
+    ar + (1 - 0.1 * lookNow.leaves - ar) * season,
+    ag + (0.965 - 0.42 * lookNow.leaves - 0.2 * lookNow.petals - ag) * season,
+    ab + (0.86 - 0.68 * lookNow.leaves - 0.06 * lookNow.petals - ab) * season
   ); // im Herbst treibt Laub, im Winter Schnee
-  motes.position.set(isle.c.x, Math.sin(T * 0.3) * 0.12, isle.c.z);
+  motes.position.set(
+    isle.c.x + Math.sin(T * 0.17) * moodNow.wind * 3,
+    Math.sin(T * 0.3) * 0.12,
+    isle.c.z + Math.cos(T * 0.13) * moodNow.wind * 2
+  ); // je windiger die Insel, desto weiter treibt es
   motes.rotation.y = T * 0.02;
   const k = isle.ext / 4;
   motes.scale.set(k, 1, k);
-  skyU.cloudCol.value.setRGB(0.2 + 0.78 * day, 0.24 + 0.74 * day, 0.36 + 0.62 * day);
+  // das Wolkenmeer füllt das halbe Bild: es nimmt den Ton der Insel doppelt so deutlich an wie der Himmel
+  skyU.cloudCol.value.setRGB(
+    (0.2 + 0.78 * day) * moodNow.sky[0] ** 2,
+    (0.24 + 0.74 * day) * moodNow.sky[1] ** 2,
+    (0.36 + 0.62 * day) * moodNow.sky[2] ** 2
+  ); // auch das Wolkenmeer nimmt den Ton der Insel an
   skyU.uT.value = T;
   skyU.uClouds.value = !sea.visible ? 0 : quality.level >= 2 ? 2 : 1;
 }
@@ -5522,6 +5841,7 @@ function celebrate(title, reward, delay, kicker, glyph) {
 function behindCloud(x, y, z) {
   const cp = camera.position;
   for (const c of clouds) {
+    if (c.g.scale.x < 0.5) continue; // auf dieser Insel nicht am Himmel
     const g = c.g,
       th = g.rotation.y,
       ca = Math.cos(th),
@@ -7619,6 +7939,7 @@ function voyage(type, i) {
   $('journal').hidden = true;
   menu.hidden = true;
   box.hidden = false;
+  sfxVoyage(type);
   let ready = false;
   const leave = () => {
     if (!ready || box.hidden) return;
@@ -8524,8 +8845,7 @@ let ac = null,
   nextBar = 0,
   barNo = 0;
 const SCALE = [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880];
-const MUSVOL = 0.42,
-  BAR = 6;
+const MUSVOL = 0.42;
 /* iPhone: der Stummschalter schaltet Web-Audio ab, solange die Seite nicht als Wiedergabe gilt. Neuere Systeme kennen dafür eine Einstellung, ältere brauchen ein stilles Audio-Element, das mitläuft. */
 let hush = null,
   unlocked = false;
@@ -8681,6 +9001,12 @@ function sfxPlace(type, g, bonus) {
   osc('sine', 125, land, 0.24, 0.5, sfxBus, 46, 0.004);
   noise(land, 0.09, 0.18, sfxBus, 'lowpass', 950, 220);
   TEXTURE[type](land + 0.05);
+  if (type === moodKey()) {
+    // die Landschaft, nach der die Insel heißt, landet etwas voller: ein warmer Grundton in der Tonart der Insel
+    const f = CHORDS[0][0] * Math.pow(2, theme().semi / 12);
+    osc('sine', f, land + 0.02, 1.1, 0.07, sfxBus);
+    osc('sine', f * 1.5, land + 0.06, 0.8, 0.028, sfxBus);
+  }
   if (g > 0) {
     const k = Math.min(SCALE.length - 1, Math.round(g / 10) + 1);
     osc('triangle', SCALE[k], land + 0.13, 0.7, 0.15, sfxBus);
@@ -8728,18 +9054,93 @@ const CHORDS = [
   [98, 146.83, 196, 246.94]
 ];
 const PLUCK = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
+/* Jede Insel der Reise färbt dasselbe Thema anders: Reihenfolge und Lage der Akkorde, Tonvorrat, Tempo, Dichte und Klang der Zupftöne.
+   order: Folge der vier Akkorde · semi: Transposition in Halbtönen · open: nur Grundton und Quinte · drone: ein liegender Klang
+   pluck: Tonvorrat in Hz · count: Zupfstellen je Takt · skip: Anteil ausgelassener · steady: gleichmäßiger Takt statt freiem · run: aufsteigende Läufe
+   oct: Lage der Zupftöne · lp: Helligkeit der Fläche · bell: gelegentlicher Glockenton */
+const THEME0 = { order: [0, 1, 2, 3], semi: 0, pluck: PLUCK, count: 4, skip: 0.22, bar: 6, oct: 1, lp: 950 };
+const THEMES = {
+  // tiefer und dunkler: die Mollseite des Themas, wenige warme Töne
+  wald: {
+    order: [1, 2, 0, 3],
+    semi: 0,
+    pluck: [440, 523.25, 587.33, 659.25, 783.99, 880],
+    count: 3,
+    skip: 0.3,
+    bar: 6.6,
+    oct: 0.5,
+    lp: 760
+  },
+  // hell und etwas schneller, mehr Zupftöne
+  wiese: { order: [0, 3, 1, 2], semi: 2, pluck: PLUCK, count: 5, skip: 0.2, bar: 5.4, oct: 1, lp: 1150 },
+  // wiegender Dreiertakt
+  feld: {
+    order: [2, 0, 3, 0],
+    semi: 0,
+    pluck: [523.25, 587.33, 659.25, 783.99, 880],
+    count: 3,
+    skip: 0.08,
+    bar: 5.7,
+    oct: 1,
+    lp: 980,
+    steady: true
+  },
+  // die wärmste Fassung, ab und zu eine Glocke
+  dorf: { order: [0, 2, 1, 3], semi: -2, pluck: PLUCK, count: 4, skip: 0.25, bar: 6, oct: 1, lp: 900, bell: true },
+  // weit und langsam: offene Quinten, viel Raum
+  berg: {
+    order: [3, 0, 2, 0],
+    semi: -5,
+    pluck: [523.25, 783.99, 1046.5, 1174.66, 1567.98],
+    count: 2,
+    skip: 0.15,
+    bar: 7.5,
+    oct: 1,
+    lp: 1250,
+    open: true
+  },
+  // fließend: perlende Läufe aufwärts
+  wasser: {
+    order: [2, 1, 0, 3],
+    semi: 3,
+    pluck: [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5],
+    count: 6,
+    skip: 0.1,
+    bar: 6,
+    oct: 1,
+    lp: 1050,
+    run: true
+  },
+  // ein liegender Klang, darüber eine Tonleiter mit fremdem Einschlag, sparsam
+  wueste: {
+    order: [0, 0, 0, 0],
+    semi: 2,
+    pluck: [523.25, 554.37, 659.25, 698.46, 783.99, 830.61, 932.33, 1046.5],
+    count: 3,
+    skip: 0.35,
+    bar: 7,
+    oct: 0.5,
+    lp: 820,
+    drone: true
+  }
+};
+const theme = () => THEMES[moodKey()] || THEME0;
 function playBar(t, n) {
-  const chord = CHORDS[n % CHORDS.length],
+  const TH = theme(),
+    BAR = TH.bar,
+    key = Math.pow(2, TH.semi / 12),
+    base = CHORDS[TH.order[n % 4]],
+    chord = TH.drone ? [base[0], base[0] * 1.5, base[0] * 2] : TH.open ? [base[0], base[0] * 1.5, base[0] * 2, base[0] * 3] : base,
     lp = ac.createBiquadFilter();
   lp.type = 'lowpass';
-  lp.frequency.value = 950 - 400 * nightK;
+  lp.frequency.value = TH.lp - 400 * nightK;
   lp.connect(musBus);
   chord.forEach((f, k) => {
     for (const det of [-5, 6]) {
       const o = ac.createOscillator(),
         g = ac.createGain();
       o.type = k === 0 ? 'sine' : 'triangle';
-      o.frequency.value = f;
+      o.frequency.value = f * key;
       o.detune.value = det;
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(0.05, t + 2.2);
@@ -8751,21 +9152,49 @@ function playBar(t, n) {
       o.stop(t + BAR + 2);
     }
   });
-  const count = nightK > 0.5 ? 2 : 4;
+  const count = nightK > 0.5 ? Math.max(2, TH.count - 2) : TH.count,
+    start = Math.floor(Math.random() * TH.pluck.length);
   for (let k = 0; k < count; k++) {
-    if (Math.random() > 0.78) continue;
-    const when = t + ((k + Math.random() * 0.6) * BAR) / count,
-      f = PLUCK[Math.floor(Math.random() * PLUCK.length)] * (nightK > 0.5 ? 0.5 : 1);
+    if (Math.random() < TH.skip) continue;
+    const when = t + ((k + (TH.steady || TH.run ? 0.1 : Math.random() * 0.6)) * BAR) / count,
+      note = TH.run ? TH.pluck[(start + k) % TH.pluck.length] : TH.pluck[Math.floor(Math.random() * TH.pluck.length)],
+      f = note * key * TH.oct * (nightK > 0.5 ? 0.5 : 1);
     osc('sine', f, when, 1.7, 0.085, pluckBus);
     osc('triangle', f * 2, when, 0.45, 0.018, pluckBus);
   }
+  if (TH.bell && n % 4 === 3 && nightK < 0.5) {
+    // Dorfglocke: Grundton mit zwei leisen Obertönen, lang ausklingend
+    const f = base[0] * key * 4,
+      when = t + BAR * 0.5;
+    osc('sine', f, when, 3.2, 0.05, pluckBus);
+    osc('sine', f * 2.4, when, 1.6, 0.014, pluckBus);
+    osc('sine', f * 3.01, when, 1, 0.008, pluckBus);
+  }
 }
+/* Überfahrt: ein paar Töne aus dem Thema der nächsten Insel kündigen ihre Stimmung an */
+function sfxVoyage(type) {
+  const TH = THEMES[type];
+  if (!TH || !musicOn || !ac || ac.state !== 'running') return;
+  const key = Math.pow(2, TH.semi / 12),
+    base = CHORDS[TH.order[0]],
+    notes = TH.drone || TH.open ? [base[0] * 2, base[0] * 3, base[0] * 4, base[0] * 6] : base.map(f => f * 2),
+    t0 = ac.currentTime + 0.5;
+  notes.forEach((f, k) => {
+    osc('sine', f * key, t0 + k * 0.3, 1.9, 0.07, pluckBus);
+    osc('triangle', f * key * 2, t0 + k * 0.3, 0.5, 0.014, pluckBus);
+  });
+}
+let themeWas = null;
 function scheduleMusic() {
   if (!musicOn || !ac || ac.state !== 'running') return;
   if (nextBar < ac.currentTime) nextBar = ac.currentTime + 0.1;
+  if (theme() !== themeWas) {
+    themeWas = theme();
+    barNo = 0; // jede Insel beginnt ihr Thema mit dem ersten Akkord
+  }
   while (nextBar < ac.currentTime + 1.5) {
     playBar(nextBar, barNo++);
-    nextBar += BAR;
+    nextBar += theme().bar;
   }
 }
 function startMusic() {
@@ -10084,6 +10513,7 @@ function frame() {
   /* Schatten nur neu berechnen, wenn sich etwas Sichtbares ändert, sonst in jedem dritten Bild */
   fc++;
   if (anims.length || dayMoving || (quality.live && fc & 1) || fc % 30 === 0) renderer.shadowMap.needsUpdate = true; // Wolken ziehen langsam: jedes zweite Bild genügt
+  stepMood(dt);
   applyDay(uDay);
   sun.position.x += isle.c.x;
   sun.position.z += isle.c.z;
@@ -10108,9 +10538,9 @@ function frame() {
   controls.update();
   /* der Dunst beginnt immer erst hinter der Insel, sonst färbt er sie beim Herauszoomen himmelblau */
   const fogAt = Math.max(26, camera.position.distanceTo(controls.target) + isle.ext + 4);
-  if (Math.abs(fogAt - scene.fog.near) > 0.05) {
+  if (Math.abs(fogAt - scene.fog.near) > 0.05 || Math.abs(scene.fog.far - fogAt - 44 * moodNow.haze) > 0.2) {
     scene.fog.near = fogAt;
-    scene.fog.far = fogAt + 44;
+    scene.fog.far = fogAt + 44 * moodNow.haze;
   }
 
   /* Markierungen */
@@ -10175,16 +10605,26 @@ function frame() {
   soft.r += (isle.ext * 0.55 - soft.r) * drift; // wächst die Insel, ziehen Wolken und Vögel gemächlich nach
   const cr = soft.r;
   for (const c of clouds) {
-    const a = c.a + T * c.v;
-    c.g.position.set(soft.x + Math.cos(a) * (c.r - 2 + cr), c.y, soft.z + Math.sin(a) * (c.r - 2 + cr));
+    c.t += dt * c.v * moodNow.drift; // je Insel ziehen die Wolken anders schnell, hoch und zahlreich
+    const a = c.a + c.t;
+    c.g.position.set(soft.x + Math.cos(a) * (c.r - 2 + cr), c.y + moodNow.cloudY, soft.z + Math.sin(a) * (c.r - 2 + cr));
     c.g.rotation.y = -a;
+    c.g.scale.setScalar(Math.max(0.0001, Math.min(1, moodNow.cloudN - c.i)));
   }
   for (const b of birds) {
-    const a = T * 0.35 + b.off,
-      rr = 1.6 + cr;
-    b.g.position.set(soft.x + Math.cos(a) * rr, 2.3 + Math.sin(T * 0.5 + b.ph) * 0.25, soft.z + Math.sin(a) * rr + Math.sin(b.ph) * 0.5);
+    // Art der Vögel je Insel: Schwalben flink und tief, Störche und Möwen gemächlich, Greifvögel gleiten hoch oben mit erhobenen Schwingen
+    b.t += dt * 0.35 * moodNow.birdV;
+    b.fl += dt * 9 * moodNow.flap;
+    const a = b.t + b.off,
+      rr = moodNow.birdR + cr;
+    b.g.position.set(
+      soft.x + Math.cos(a) * rr,
+      moodNow.birdY + Math.sin(T * 0.5 + b.ph) * 0.25,
+      soft.z + Math.sin(a) * rr + Math.sin(b.ph) * 0.5
+    );
     b.g.rotation.y = -a;
-    const f = Math.sin(T * 9 + b.ph) * 0.6;
+    b.g.scale.setScalar(moodNow.birdSize * Math.max(0.0001, Math.min(1, moodNow.birdN - b.i)));
+    const f = Math.sin(b.fl + b.ph) * moodNow.flapA + (0.6 - moodNow.flapA) * 0.35;
     b.l.rotation.z = f;
     b.r.rotation.z = -f;
   }
@@ -10572,7 +11012,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '3c9e64c5';
+const VERSION = 'e6a46168';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },
