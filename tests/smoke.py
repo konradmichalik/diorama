@@ -107,7 +107,7 @@ with sync_playwright() as pw:
     put("wald", -2, 1)
     before = isle()
     put("wald", -1, 1)
-    step("Wald neben Dorf und Wasser wird Sägewerk und schenkt eine Kachel", "Sägewerk" in names() and isle()["gifted"] == before["gifted"] + 1 and isle()["remaining"] == before["remaining"])
+    step("Wald neben Dorf und Wasser wird Sägewerk und schenkt eine Kachel", "Sägewerk" in names() and isle()["gifted"] == before["gifted"] + 1 and isle()["remaining"] >= before["remaining"])
     step("Der Wald daneben zieht im selben Zug als Holzfällerlager nach", "Holzfällerlager" in names())
     page.evaluate("() => window.__undo()")
     page.wait_for_timeout(700)

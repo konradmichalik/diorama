@@ -222,3 +222,7 @@ saves stay readable. Backup files written under either name are accepted.
 - **Chain discoveries.** Four rare reactions carry `chain: true` and look at `info.find` (the discoveries next door) instead of neighbour types: Holzfällerlager (next to Sägewerk), Mühlenacker (next to Wassermühle), Bienenwiese (next to Obstwiese), Hafen (next to Leuchtturm). They sit last in `RARES`, so every older rare wins when both fit. Builders are in `tiles/chains.js`.
 - **Cascade.** `placeTile` checks the neighbours of the new tile and then the neighbours of every tile that changed (at most 18 checks), so a chain runs through in one move; the new tile itself may follow. Three or more changes show "Kette ×n". Undo restores all of them through `lastMove.transforms`.
 - **Reacting life.** `seams()` lets a sheep wander onto a meadow next to a Schafweide; `grand()` puts circling birds (`MOVES.circle`) over some large forests.
+
+- **Ultra keeps its frame rate.** `watchUltra` lowers only the pixel ratio (2.5 → 2 → 1.5) when the median frame time misses the target; the blur uses 14 samples where the image is out of focus and 5 where it is sharp.
+- **Ambience follows the view.** Tiles on the camera side of the orbit point weigh more than those behind it, so turning the island changes the mix. Water is single waves and drops, not a noise bed; wind layers swell in gusts.
+- **End of an island.** A few warm lights rise over the island (`.glim`) instead of confetti.

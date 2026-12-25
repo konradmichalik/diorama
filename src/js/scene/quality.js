@@ -49,20 +49,20 @@ const TIERS = [
     key: 'ultra',
     name: 'Ultra',
     lod: 2,
-    ratio: 3,
+    ratio: 2.5,
     shadow: 4096,
     soft: true,
     live: true,
     extras: true,
     dof: true,
     lush: true,
-    info: 'Für starke Geräte: echte Tiefenunschärfe, rundere Formen, dichteres Gras und Blumen, höchste Auflösung.'
+    info: 'Für starke Geräte: echte Tiefenunschärfe, rundere Formen, dichteres Gras und Blumen. Die Auflösung regelt sich nach, wenn es ruckelt.'
   }
 ];
 /* Detailstufen der häufigsten Formen: Baumkronen und Büsche, Nadelbäume, Steine. Die Geometrie wird getauscht, die Kacheln bleiben, wie sie sind. */
 const LOD_GEO = {
-  blob: [jitter(new THREE.SphereGeometry(1, 6, 4), 0.12, 4), G_.blob, jitter(new THREE.SphereGeometry(1, 16, 11), 0.12, 4)],
-  cone: [new THREE.ConeGeometry(1, 1, 5, 1), G_.cone, new THREE.ConeGeometry(1, 1, 16, 1)],
+  blob: [jitter(new THREE.SphereGeometry(1, 6, 4), 0.12, 4), G_.blob, jitter(new THREE.SphereGeometry(1, 12, 8), 0.12, 4)],
+  cone: [new THREE.ConeGeometry(1, 1, 5, 1), G_.cone, new THREE.ConeGeometry(1, 1, 12, 1)],
   rock: [jitter(new THREE.IcosahedronGeometry(0.1, 0), 0.035, 5), G_.rock, G_.rock]
 };
 function setLod(k) {
@@ -128,7 +128,25 @@ function showTier() {
   $('tierInfo').textContent = (settings.quality === 'auto' ? `Auto, aktuell ${t.name}. ` : '') + t.info;
 }
 /* Auto stuft nur herunter, wenn es wirklich hilft: bringt eine Stufe keinen Gewinn, bremst etwas anderes und sie wird zurückgenommen. Die gefundene Stufe wird gemerkt. */
+/* Ultra regelt nur die Auflösung nach: hält das Gerät die Bildrate nicht, wird das Bild in zwei Schritten gröber gerechnet, alles andere bleibt */
+function watchUltra(dt) {
+  if (!document.hasFocus() || document.hidden || quality.skip-- > 0) {
+    quality.buf.length = 0;
+    return;
+  }
+  quality.buf.push(dt);
+  if (quality.buf.length < 120) return;
+  const avg = quality.buf.sort((a, b) => a - b)[60];
+  quality.buf.length = 0;
+  if (avg > (settings.cap30 ? 0.04 : 0.021) && quality.ratio > 1.5) {
+    quality.ratio -= 0.5;
+    quality.skip = 60;
+    resize();
+    dbgEvent('Ultra: Auflösung auf ' + quality.ratio);
+  }
+}
 function watchQuality(dt) {
+  if (settings.quality === 'ultra' && !demo) return watchUltra(dt);
   if (settings.quality !== 'auto' || quality.locked || demo) return;
   if (!document.hasFocus() || document.hidden) {
     quality.buf.length = 0;

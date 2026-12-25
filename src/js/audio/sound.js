@@ -354,10 +354,20 @@ function stepAmbience(now) {
     close = Math.max(0, Math.min(1, (far - dist) / (far - controls.minDistance - 1.5))),
     mix = { wald: 0, wiese: 0, feld: 0, wasser: 0, berg: 0, wueste: 0, dorf: 0 };
   let sum = 0;
+  // Was vorn liegt, klingt lauter als das, was hinter der Inselmitte liegt: beim Drehen ändert sich die Mischung
+  let cdx = camera.position.x - controls.target.x,
+    cdz = camera.position.z - controls.target.z;
+  const cl = Math.hypot(cdx, cdz) || 1,
+    reach = 2.2 + dist * 0.28;
+  cdx /= cl;
+  cdz /= cl;
   for (const t of tiles) {
     const [x, z] = pos(t.q, t.r),
-      d = Math.hypot(x - controls.target.x, z - controls.target.z),
-      w = Math.max(0, 1 - d / (2.2 + dist * 0.28)),
+      ox = x - controls.target.x,
+      oz = z - controls.target.z,
+      near = Math.max(0, 1 - Math.hypot(ox, oz) / (reach * 1.6)),
+      front = Math.max(0, Math.min(1, 0.5 + (ox * cdx + oz * cdz) / reach)),
+      w = near * (0.12 + front * front),
       key = t.type === 'fluss' ? 'wasser' : t.type;
     mix[key] += w;
     sum += w;

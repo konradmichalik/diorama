@@ -27,7 +27,11 @@ function dofTarget() {
   if (dof.rt && dof.size === id) return;
   if (dof.rt) dof.rt.dispose();
   dof.size = id;
-  dof.rt = new THREE.WebGLRenderTarget(s.x, s.y, { samples: 4, depthTexture: new THREE.DepthTexture(s.x, s.y) });
+  // bei sehr dichter Auflösung glättet die Pixelzahl schon selbst: dann genügt die halbe Kantenglättung
+  dof.rt = new THREE.WebGLRenderTarget(s.x, s.y, {
+    samples: renderer.getPixelRatio() > 2 ? 2 : 4,
+    depthTexture: new THREE.DepthTexture(s.x, s.y)
+  });
   // Die Textur soll genau die Werte tragen, die sonst auf dem Bildschirm landen (sRGB, gemischt wie dort):
   // so sieht Durchscheinendes in Ultra aus wie in allen anderen Stufen. three schreibt nur für so gekennzeichnete Ziele sRGB.
   dof.rt.isXRRenderTarget = true;
@@ -60,9 +64,12 @@ function dofTarget() {
         void main(){
           float c0 = coc(vUv);
           vec4 sum = texture2D(tColor, vUv); float w = 1.0;
-          // 24 Proben auf einer Spirale; scharfe Nachbarn bluten nicht in unscharfe Flächen und umgekehrt nur so weit, wie sie selbst unscharf sind
-          for (int i = 1; i <= 24; i++) {
-            float f = float(i), r = sqrt(f / 24.0), a = f * 2.39996;
+          // Proben auf einer Spirale: 14, wo das Bild unscharf ist, 5 in scharfen Flächen (dort zählt nur, ob Unscharfes hereinragt).
+          // Scharfe Nachbarn bluten nicht in unscharfe Flächen und umgekehrt nur so weit, wie sie selbst unscharf sind.
+          int taps = c0 > 0.03 ? 14 : 5;
+          for (int i = 1; i <= 14; i++) {
+            if (i > taps) break;
+            float f = float(i), r = sqrt(f / float(taps)), a = f * 2.39996;
             vec2 uv = vUv + vec2(cos(a), sin(a)) * r * uPx * uMax * max(c0, 0.1);
             float ci = coc(uv), wi = mix(ci, 1.0, c0) * step(0.001, max(c0, ci));
             sum += texture2D(tColor, uv) * wi; w += wi;

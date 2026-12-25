@@ -7922,23 +7922,21 @@ function renderEnd(record, animate, tripFrom) {
       out.classList.add('bump');
     }
   }, 33);
+  /* Statt Konfetti: über der fertigen Insel steigen ein paar warme Lichter in den Abendhimmel */
   const layer = $('cheers'),
-    tones = ['#F6CF57', '#7DBE5A', '#4FB0DC', '#E9806A', '#FBF8EE', '#EDCF70'],
-    n = medal || record ? 36 : 16;
+    n = RM ? 0 : medal || record ? 14 : 8;
   for (let k = 0; k < n; k++) {
-    const p = document.createElement('i');
-    p.className = 'rain';
-    p.style.left = Math.random() * 100 + '%';
-    p.style.background = tones[k % tones.length];
-    p.style.setProperty('--t', BEAT + 0.3 + Math.random() * 1.3 + 's');
-    p.style.setProperty('--s', 2.4 + Math.random() * 1.8 + 's');
-    p.style.setProperty('--x', Math.random() * 120 - 60 + 'px');
-    p.style.setProperty('--r', Math.random() * 720 - 360 + 'deg');
-    const sz = 9 + Math.random() * 9;
-    p.style.width = sz + 'px';
-    p.style.height = sz * 1.14 + 'px';
+    const p = document.createElement('i'),
+      sz = 4 + Math.random() * 4;
+    p.className = 'glim';
+    p.style.left = 18 + Math.random() * 64 + '%';
+    p.style.top = 22 + Math.random() * 18 + '%';
+    p.style.width = p.style.height = sz + 'px';
+    p.style.setProperty('--t', BEAT + 0.4 + Math.random() * 2.6 + 's');
+    p.style.setProperty('--s', 4 + Math.random() * 2.5 + 's');
+    p.style.setProperty('--x', Math.random() * 60 - 30 + 'px');
     layer.append(p);
-    setTimeout(() => p.remove(), 5600 + BEAT * 1000);
+    setTimeout(() => p.remove(), 9500 + BEAT * 1000);
   }
 }
 // ein Tipp auf die Abschlusskarte zeigt sofort alles
@@ -8643,10 +8641,20 @@ function stepAmbience(now) {
     close = Math.max(0, Math.min(1, (far - dist) / (far - controls.minDistance - 1.5))),
     mix = { wald: 0, wiese: 0, feld: 0, wasser: 0, berg: 0, wueste: 0, dorf: 0 };
   let sum = 0;
+  // Was vorn liegt, klingt lauter als das, was hinter der Inselmitte liegt: beim Drehen ändert sich die Mischung
+  let cdx = camera.position.x - controls.target.x,
+    cdz = camera.position.z - controls.target.z;
+  const cl = Math.hypot(cdx, cdz) || 1,
+    reach = 2.2 + dist * 0.28;
+  cdx /= cl;
+  cdz /= cl;
   for (const t of tiles) {
     const [x, z] = pos(t.q, t.r),
-      d = Math.hypot(x - controls.target.x, z - controls.target.z),
-      w = Math.max(0, 1 - d / (2.2 + dist * 0.28)),
+      ox = x - controls.target.x,
+      oz = z - controls.target.z,
+      near = Math.max(0, 1 - Math.hypot(ox, oz) / (reach * 1.6)),
+      front = Math.max(0, Math.min(1, 0.5 + (ox * cdx + oz * cdz) / reach)),
+      w = near * (0.12 + front * front),
       key = t.type === 'fluss' ? 'wasser' : t.type;
     mix[key] += w;
     sum += w;
@@ -9373,7 +9381,11 @@ function dofTarget() {
   if (dof.rt && dof.size === id) return;
   if (dof.rt) dof.rt.dispose();
   dof.size = id;
-  dof.rt = new THREE.WebGLRenderTarget(s.x, s.y, { samples: 4, depthTexture: new THREE.DepthTexture(s.x, s.y) });
+  // bei sehr dichter Auflösung glättet die Pixelzahl schon selbst: dann genügt die halbe Kantenglättung
+  dof.rt = new THREE.WebGLRenderTarget(s.x, s.y, {
+    samples: renderer.getPixelRatio() > 2 ? 2 : 4,
+    depthTexture: new THREE.DepthTexture(s.x, s.y)
+  });
   // Die Textur soll genau die Werte tragen, die sonst auf dem Bildschirm landen (sRGB, gemischt wie dort):
   // so sieht Durchscheinendes in Ultra aus wie in allen anderen Stufen. three schreibt nur für so gekennzeichnete Ziele sRGB.
   dof.rt.isXRRenderTarget = true;
@@ -9406,9 +9418,12 @@ function dofTarget() {
         void main(){
           float c0 = coc(vUv);
           vec4 sum = texture2D(tColor, vUv); float w = 1.0;
-          // 24 Proben auf einer Spirale; scharfe Nachbarn bluten nicht in unscharfe Flächen und umgekehrt nur so weit, wie sie selbst unscharf sind
-          for (int i = 1; i <= 24; i++) {
-            float f = float(i), r = sqrt(f / 24.0), a = f * 2.39996;
+          // Proben auf einer Spirale: 14, wo das Bild unscharf ist, 5 in scharfen Flächen (dort zählt nur, ob Unscharfes hereinragt).
+          // Scharfe Nachbarn bluten nicht in unscharfe Flächen und umgekehrt nur so weit, wie sie selbst unscharf sind.
+          int taps = c0 > 0.03 ? 14 : 5;
+          for (int i = 1; i <= 14; i++) {
+            if (i > taps) break;
+            float f = float(i), r = sqrt(f / float(taps)), a = f * 2.39996;
             vec2 uv = vUv + vec2(cos(a), sin(a)) * r * uPx * uMax * max(c0, 0.1);
             float ci = coc(uv), wi = mix(ci, 1.0, c0) * step(0.001, max(c0, ci));
             sum += texture2D(tColor, uv) * wi; w += wi;
@@ -9496,20 +9511,20 @@ const TIERS = [
     key: 'ultra',
     name: 'Ultra',
     lod: 2,
-    ratio: 3,
+    ratio: 2.5,
     shadow: 4096,
     soft: true,
     live: true,
     extras: true,
     dof: true,
     lush: true,
-    info: 'Für starke Geräte: echte Tiefenunschärfe, rundere Formen, dichteres Gras und Blumen, höchste Auflösung.'
+    info: 'Für starke Geräte: echte Tiefenunschärfe, rundere Formen, dichteres Gras und Blumen. Die Auflösung regelt sich nach, wenn es ruckelt.'
   }
 ];
 /* Detailstufen der häufigsten Formen: Baumkronen und Büsche, Nadelbäume, Steine. Die Geometrie wird getauscht, die Kacheln bleiben, wie sie sind. */
 const LOD_GEO = {
-  blob: [jitter(new THREE.SphereGeometry(1, 6, 4), 0.12, 4), G_.blob, jitter(new THREE.SphereGeometry(1, 16, 11), 0.12, 4)],
-  cone: [new THREE.ConeGeometry(1, 1, 5, 1), G_.cone, new THREE.ConeGeometry(1, 1, 16, 1)],
+  blob: [jitter(new THREE.SphereGeometry(1, 6, 4), 0.12, 4), G_.blob, jitter(new THREE.SphereGeometry(1, 12, 8), 0.12, 4)],
+  cone: [new THREE.ConeGeometry(1, 1, 5, 1), G_.cone, new THREE.ConeGeometry(1, 1, 12, 1)],
   rock: [jitter(new THREE.IcosahedronGeometry(0.1, 0), 0.035, 5), G_.rock, G_.rock]
 };
 function setLod(k) {
@@ -9575,7 +9590,25 @@ function showTier() {
   $('tierInfo').textContent = (settings.quality === 'auto' ? `Auto, aktuell ${t.name}. ` : '') + t.info;
 }
 /* Auto stuft nur herunter, wenn es wirklich hilft: bringt eine Stufe keinen Gewinn, bremst etwas anderes und sie wird zurückgenommen. Die gefundene Stufe wird gemerkt. */
+/* Ultra regelt nur die Auflösung nach: hält das Gerät die Bildrate nicht, wird das Bild in zwei Schritten gröber gerechnet, alles andere bleibt */
+function watchUltra(dt) {
+  if (!document.hasFocus() || document.hidden || quality.skip-- > 0) {
+    quality.buf.length = 0;
+    return;
+  }
+  quality.buf.push(dt);
+  if (quality.buf.length < 120) return;
+  const avg = quality.buf.sort((a, b) => a - b)[60];
+  quality.buf.length = 0;
+  if (avg > (settings.cap30 ? 0.04 : 0.021) && quality.ratio > 1.5) {
+    quality.ratio -= 0.5;
+    quality.skip = 60;
+    resize();
+    dbgEvent('Ultra: Auflösung auf ' + quality.ratio);
+  }
+}
 function watchQuality(dt) {
+  if (settings.quality === 'ultra' && !demo) return watchUltra(dt);
   if (settings.quality !== 'auto' || quality.locked || demo) return;
   if (!document.hasFocus() || document.hidden) {
     quality.buf.length = 0;
@@ -10303,7 +10336,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '23a4d9e1';
+const VERSION = '86373798';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },

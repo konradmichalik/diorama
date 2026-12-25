@@ -77,23 +77,21 @@ function renderEnd(record, animate, tripFrom) {
       out.classList.add('bump');
     }
   }, 33);
+  /* Statt Konfetti: über der fertigen Insel steigen ein paar warme Lichter in den Abendhimmel */
   const layer = $('cheers'),
-    tones = ['#F6CF57', '#7DBE5A', '#4FB0DC', '#E9806A', '#FBF8EE', '#EDCF70'],
-    n = medal || record ? 36 : 16;
+    n = RM ? 0 : medal || record ? 14 : 8;
   for (let k = 0; k < n; k++) {
-    const p = document.createElement('i');
-    p.className = 'rain';
-    p.style.left = Math.random() * 100 + '%';
-    p.style.background = tones[k % tones.length];
-    p.style.setProperty('--t', BEAT + 0.3 + Math.random() * 1.3 + 's');
-    p.style.setProperty('--s', 2.4 + Math.random() * 1.8 + 's');
-    p.style.setProperty('--x', Math.random() * 120 - 60 + 'px');
-    p.style.setProperty('--r', Math.random() * 720 - 360 + 'deg');
-    const sz = 9 + Math.random() * 9;
-    p.style.width = sz + 'px';
-    p.style.height = sz * 1.14 + 'px';
+    const p = document.createElement('i'),
+      sz = 4 + Math.random() * 4;
+    p.className = 'glim';
+    p.style.left = 18 + Math.random() * 64 + '%';
+    p.style.top = 22 + Math.random() * 18 + '%';
+    p.style.width = p.style.height = sz + 'px';
+    p.style.setProperty('--t', BEAT + 0.4 + Math.random() * 2.6 + 's');
+    p.style.setProperty('--s', 4 + Math.random() * 2.5 + 's');
+    p.style.setProperty('--x', Math.random() * 60 - 30 + 'px');
     layer.append(p);
-    setTimeout(() => p.remove(), 5600 + BEAT * 1000);
+    setTimeout(() => p.remove(), 9500 + BEAT * 1000);
   }
 }
 // ein Tipp auf die Abschlusskarte zeigt sofort alles
