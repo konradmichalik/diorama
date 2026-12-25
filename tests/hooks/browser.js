@@ -198,3 +198,21 @@ window.__isle = () => ({
   level: quality.level,
   ambience: amb.on
 });
+window.__groupKinds = () => {
+  const h = {};
+  const names = new Map(Object.entries(M).map(([k, v]) => [v, k]));
+  for (const g of MAIN.groups)
+    g.traverse(o => {
+      if (!o.isMesh) return;
+      const k = o.geometry.type + ':' + (names.get(o.material) || o.material.type) + (o.castShadow ? ':s' : '');
+      h[k] = (h[k] || 0) + 1;
+    });
+  return Object.entries(h).sort((a, b) => b[1] - a[1]);
+};
+// feste Insel für Vergleichsmessungen: gleicher Startwert, gleiche Züge; mit fuse=false ohne das Bündeln der Einzelteile
+window.__bench = (base, moves, fuse) => {
+  fuseOn = fuse !== false;
+  newGame('free', base);
+  for (let i = 0; i < moves && !over; i++) window.__auto(1);
+  return tiles.length;
+};

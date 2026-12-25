@@ -4047,6 +4047,62 @@ for (const type in VARIANTS)
 const pos = (q, r) => [1.732 * R * (q + r / 2), 1.5 * R * r];
 const TURN = new THREE.Matrix4(),
   TMP = new THREE.Matrix4();
+/* Bündeln: die vielen Einzelteile einer Kachel (Balken, Heuballen, Wege, Mauern) werden je Material zu einem Mesh verschmolzen.
+   Das spart Zeichenaufrufe, im Bild und noch einmal im Schattenlauf. Bewegte Teile (Windräder, Boote, Lichter) bleiben einzeln. */
+let fuseOn = true; // für Vergleichsmessungen abschaltbar
+const FUSE_M = new THREE.Matrix4(),
+  FUSE_I = new THREE.Matrix4();
+function fuse(g, live) {
+  const sets = new Map(),
+    moving = o => {
+      for (let p = o; p && p !== g; p = p.parent) if (live.has(p)) return true;
+      return false;
+    };
+  g.updateMatrixWorld(true);
+  FUSE_I.copy(g.matrixWorld).invert();
+  g.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || o.children.length || !o.visible || moving(o)) return;
+    if (o.matrixWorld.determinant() < 0) return; // gespiegelte Teile bleiben, wie sie sind
+    const key =
+      o.material.uuid + (o.castShadow ? 's' : '') + (o.receiveShadow ? 'r' : '') + (o.geometry.attributes.color ? 'c' : '') + o.renderOrder;
+    if (!sets.has(key)) sets.set(key, []);
+    sets.get(key).push(o);
+  });
+  for (const list of sets.values()) {
+    if (list.length < 2) continue;
+    const parts = list.map(o => {
+        const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        geo.applyMatrix4(FUSE_M.multiplyMatrices(FUSE_I, o.matrixWorld));
+        if (!geo.attributes.normal) geo.computeVertexNormals();
+        return geo;
+      }),
+      total = parts.reduce((n, p) => n + p.attributes.position.count, 0),
+      out = new THREE.BufferGeometry(),
+      names = ['position', 'normal', 'uv'].concat(parts[0].attributes.color ? ['color'] : []);
+    for (const name of names) {
+      const size = name === 'uv' ? 2 : 3,
+        arr = new Float32Array(total * size);
+      let at = 0;
+      for (const p of parts) {
+        const src = p.attributes[name];
+        if (src && src.itemSize === size) arr.set(src.array.subarray(0, src.count * size), at);
+        at += p.attributes.position.count * size;
+      }
+      out.setAttribute(name, new THREE.BufferAttribute(arr, size));
+    }
+    const first = list[0],
+      mesh = new THREE.Mesh(out, first.material);
+    mesh.castShadow = first.castShadow;
+    mesh.receiveShadow = first.receiveShadow;
+    mesh.renderOrder = first.renderOrder;
+    g.add(mesh);
+    for (let i = 0; i < list.length; i++) {
+      list[i].parent.remove(list[i]);
+      list[i].geometry.dispose();
+      parts[i].dispose();
+    }
+  }
+}
 function buildTile(w, t, cx, cz) {
   useWorld(w);
   const starts = w.pools.map(p => p.im.count),
@@ -4056,6 +4112,7 @@ function buildTile(w, t, cx, cz) {
   const g0 = w.main ? glow.n : 0,
     g = baseTile(t.type, cx, cz, rand);
   CUR.movers = w.main ? [] : null;
+  const live0 = [animated.blades.length, animated.boats.length, animated.lights.length];
   BUILD[t.type](g, m4(cx, 0, cz, 1, 1, 1), cx, cz, rand, t.opt);
   if (t.type === 'dorf' && w.main) {
     // ein Spaziergänger am Dorfrand
@@ -4065,6 +4122,8 @@ function buildTile(w, t, cx, cz) {
       figure(cx, cz, x, 0, z, ['#C8402F', '#2F6B9A', '#4E8F45', '#E9C46A'][Math.floor(rand() * 4)], rand)
     );
   }
+  if (w.main && fuseOn)
+    fuse(g, new Set([...animated.blades.slice(live0[0]), ...animated.boats.slice(live0[1]), ...animated.lights.slice(live0[2])]));
   const cur = CUR,
     turns = t.type === 'fluss' ? 0 : (t.seed >>> 4) % 6; // der Fluss zeigt auf seine Nachbarn und darf sich nicht drehen
   if (turns) {
@@ -7267,7 +7326,7 @@ const DEST = [
 const STAGES = {
   wald: [
     { season: 'spring', goal: ['area', 'wald', 7] },
-    { season: 'autumn', goal: ['score', '', 800] },
+    { season: 'autumn', goal: ['score', '', 860] },
     { night: true, goal: ['find', 'Glühwürmchenhain', 10] }
   ],
   wiese: [
@@ -7282,18 +7341,18 @@ const STAGES = {
   ],
   dorf: [
     { season: 'spring', goal: ['area', 'dorf', 8] },
-    { season: 'summer', goal: ['score', '', 450] },
+    { season: 'summer', goal: ['score', '', 500] },
     { night: true, goal: ['find', 'Laternenfest', 7] }
   ],
   berg: [
     { season: 'winter', goal: ['area', 'berg', 5] },
-    { season: 'summer', goal: ['score', '', 700] },
+    { season: 'summer', goal: ['score', '', 760] },
     { night: true, goal: ['quests', '', 4] }
   ],
   wasser: [
     { season: 'summer', goal: ['area', 'wasser', 7] },
     { season: 'autumn', goal: ['find', 'Regatta', 5] },
-    { season: 'winter', goal: ['score', '', 520] }
+    { season: 'winter', goal: ['score', '', 570] }
   ],
   wueste: [
     { season: 'summer', goal: ['area', 'wueste', 5] },
@@ -10418,7 +10477,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '5a92f4bf';
+const VERSION = '3441634e';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },
