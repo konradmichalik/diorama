@@ -114,11 +114,26 @@ function behindLand(x, y, z) {
   }
   return false;
 }
-function popup(x, y, z, text, big, delay) {
+/* Eine Verwandlung leuchtet auf: ein Ring, der sich über die Kachel legt, und ein paar aufsteigende Funken */
+function turnFx(x, z, delay, grade) {
+  if (RM || demo) return;
+  setTimeout(() => {
+    const [sx, sy] = toScreen(x, 0.3, z),
+      el = document.createElement('div');
+    el.className = 'turnFx' + (grade === 2 ? ' special' : grade === 1 ? ' rare' : '');
+    el.style.left = sx + 'px';
+    el.style.top = sy + 'px';
+    el.style.setProperty('--z', Math.max(0.6, Math.min(2, 26 / camera.position.distanceTo(controls.target))));
+    el.innerHTML = '<i></i><b></b><b></b><b></b><b></b><b></b>';
+    $('labels').appendChild(el);
+    setTimeout(() => el.remove(), 1300);
+  }, delay);
+}
+function popup(x, y, z, text, big, delay, cls) {
   setTimeout(() => {
     const [sx, sy] = toScreen(x, y, z),
       el = document.createElement('div');
-    el.className = 'pop' + (big ? ' big' : '');
+    el.className = 'pop' + (big ? ' big' : '') + (cls ? ' ' + cls : '');
     el.textContent = text;
     el.style.left = sx + 'px';
     el.style.top = sy + 'px';

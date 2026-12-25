@@ -173,6 +173,18 @@ function sfxPlace(type, g, bonus) {
   }
   if (bonus) [4, 6, 8, 9].forEach((n, k) => osc('triangle', SCALE[n], land + 0.42 + k * 0.1, 0.8, 0.12, sfxBus));
 }
+// eine Verwandlung: ein kurzes Aufglitzern, das nach oben läuft; Seltenes und Besonderes klingen voller
+function sfxTurn(wait, grade, k) {
+  if (demo || !settings.sound || !audio()) return;
+  const t = ac.currentTime + wait,
+    base = Math.min(PLUCK.length - 3, 1 + (k || 0));
+  noise(t, 0.35, 0.035, sfxBus, 'bandpass', 5200, 2600, 0.8);
+  [0, 1, 2].slice(0, 2 + (grade ? 1 : 0)).forEach((n, i) => {
+    osc('sine', PLUCK[base + n] * 2, t + i * 0.07, 0.5, 0.05, sfxBus);
+    osc('triangle', PLUCK[base + n], t + i * 0.07, 0.45, 0.04, sfxBus);
+  });
+  if (grade === 2) osc('sine', PLUCK[base] / 2, t, 1.1, 0.07, sfxBus);
+}
 function sfxUi(kind) {
   if (demo || !settings.sound || !audio()) return;
   const t = ac.currentTime + 0.01;

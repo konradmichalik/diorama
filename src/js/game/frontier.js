@@ -78,9 +78,12 @@ function refreshFrontier() {
       let size = 1;
       for (const id of ids) size += gsize[id];
       const distinct = new Set(ns.map(n => n.type)).size;
-      c.bonus = ns.length === 6 || quests.some(qu => questHit(qu, ty, c.g, ns.length, distinct, size, ids.size));
+      c.turn = demo ? 0 : turnsAt(c.q, c.r, queue[0]);
+      c.bonus = ns.length === 6 || quests.some(qu => questHit(qu, ty, c.g, ns.length, distinct, size, ids.size, c.turn > 0));
     }
   }
+  if ([...frontier.values()].some(c => c.turn === 2))
+    tipOnce('turnHint', 'Ein golden leuchtendes Feld mit ✦ heißt: Hier entstünde mit dieser Kachel eine neue Entdeckung.');
   let bestG = 0;
   for (const c of frontier.values()) bestG = Math.max(bestG, c.g);
   const cells = [...frontier.values()],
@@ -107,7 +110,7 @@ function refreshFrontier() {
     const c = cells[i],
       gh = c ? null : ghosts[i - cells.length];
     m.visible = !!(c || gh) && !demo && !photo;
-    if (labels[i]) labels[i].el.hidden = !c || mode === 'zen' || (c.g <= 0 && !c.bonus);
+    if (labels[i]) labels[i].el.hidden = !c || mode === 'zen' || (c.g <= 0 && !c.bonus && c.turn < 2);
     if (gh) {
       const [gx, gz] = pos(gh[0], gh[1]);
       m.position.set(gx, -0.02, gz);
@@ -123,7 +126,8 @@ function refreshFrontier() {
     labels[i].op = undefined; // ein neues Feld: Verdeckung sofort neu prüfen
     labels[i].x = x;
     labels[i].z = z;
-    labels[i].el.textContent = '+' + c.g + (c.bonus ? ' ★' : '');
+    labels[i].el.textContent = (c.g > 0 || c.turn < 2 ? '+' + c.g : '') + (c.bonus ? ' ★' : '') + (c.turn === 2 ? ' ✦' : '');
+    labels[i].el.classList.toggle('fresh', c.turn === 2);
     labels[i].el.classList.toggle('best', c.best);
     labels[i].el.classList.toggle('bonus', !!c.bonus);
   });

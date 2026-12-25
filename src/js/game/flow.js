@@ -113,7 +113,15 @@ function placeTile(q, r) {
   };
   const laid = addTile(q, r, item, true);
   lastMove.transforms = [];
-  if (!laid.opt) discover(laid.type + laid.v, 1500);
+  if (!laid.opt && RBY[laid.type + laid.v]) {
+    // die neue Kachel kommt schon verwandelt an: auch das leuchtet auf und nennt seinen Namen
+    const [lx, lz] = pos(q, r),
+      L = RBY[laid.type + laid.v];
+    turnFx(lx, lz, 520, L.special ? 2 : L.rare ? 1 : 0);
+    sfxTurn(0.5, L.special ? 2 : L.rare ? 1 : 0, 0);
+    popup(lx, 1.25, lz, '✦ ' + L.name, false, 900, 'turn');
+    discover(L.id, 1500);
+  }
   let turned = 0;
   for (const [da, db] of DIRS) {
     const n = map.get(key(q + da, r + db));
@@ -133,8 +141,10 @@ function placeTile(q, r) {
       score += bonus;
       pts.find += bonus;
     }
+    turnFx(nx, nz, 450 + turned * 160, R && R.special ? 2 : R && R.rare ? 1 : 0);
+    sfxTurn(0.45 + turned * 0.16, R && R.special ? 2 : R && R.rare ? 1 : 0, turned);
     if (R) {
-      popup(nx, 0.75, nz, mode === 'zen' ? R.name : R.name + ' +' + bonus, true, 600 + turned * 160);
+      popup(nx, 0.75, nz, '✦ ' + (mode === 'zen' ? R.name : R.name + ' +' + bonus), true, 600 + turned * 160, 'turn');
       discover(R.id, 1700 + turned * 900);
     }
     turned++;

@@ -1058,3 +1058,103 @@
   z-index: 3;
   background: #14323b;
 }
+
+/* ---------- Verwandlungen: Hinweis am Feld und Aufleuchten ---------- */
+.gain.fresh {
+  background: #14323b;
+  color: #f8e08e;
+  box-shadow: 0 0 0 2px #e9c46a;
+}
+.gain.best.fresh,
+.gain.bonus.fresh {
+  background: #14323b;
+  color: #f8e08e;
+}
+.pop.turn {
+  color: #f8e08e;
+  font-size: calc(21px * var(--ts));
+}
+.turnFx {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  --c: #f8e08e;
+}
+.turnFx.rare {
+  --c: #ffd15c;
+}
+.turnFx.special {
+  --c: #c9d3ff;
+}
+.turnFx i {
+  position: absolute;
+  left: calc(-58px * var(--z, 1));
+  top: calc(-30px * var(--z, 1));
+  width: calc(116px * var(--z, 1));
+  height: calc(60px * var(--z, 1));
+  border: 3px solid var(--c);
+  border-radius: 50%;
+  box-shadow:
+    0 0 18px var(--c),
+    inset 0 0 14px var(--c);
+  animation: turnRing 0.9s ease-out both;
+}
+.turnFx b {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 8px 2px var(--c);
+  animation: turnSpark 1.1s ease-out both;
+}
+.turnFx b:nth-child(2) {
+  --dx: -34px;
+  --dy: -62px;
+}
+.turnFx b:nth-child(3) {
+  --dx: -12px;
+  --dy: -84px;
+  animation-delay: 0.08s;
+}
+.turnFx b:nth-child(4) {
+  --dx: 10px;
+  --dy: -70px;
+  animation-delay: 0.04s;
+}
+.turnFx b:nth-child(5) {
+  --dx: 30px;
+  --dy: -88px;
+  animation-delay: 0.12s;
+}
+.turnFx b:nth-child(6) {
+  --dx: 44px;
+  --dy: -52px;
+  animation-delay: 0.16s;
+}
+@keyframes turnRing {
+  from {
+    transform: scale(0.2);
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+@keyframes turnSpark {
+  from {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translate(calc(var(--dx) * var(--z, 1)), calc(var(--dy) * var(--z, 1))) scale(0.2);
+    opacity: 0;
+  }
+}

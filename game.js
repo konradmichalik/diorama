@@ -4690,6 +4690,30 @@ function variantFor(q, r, type, opt, seed, all) {
   for (const R of REACT[type]) if (ok(R) && !R.rare && near.has(R.near)) return R.v;
   return type === 'feld' && seed & 1 ? 1 : 0;
 }
+/* Was sich verwandeln würde, läge die nächste Kachel auf diesem Feld: 0 nichts, 1 eine bekannte Verwandlung, 2 eine neue Entdeckung.
+   Die Kachel wird dafür kurz in die Karte gelegt und wieder herausgenommen. */
+function turnsAt(q, r, item) {
+  const k = key(q, r),
+    ghost = { q, r, type: item.type, opt: item.opt, seed: item.seed, v: 0 };
+  let out = 0;
+  const see = id => {
+    if (!RBY[id]) return;
+    out = Math.max(out, stats.found && stats.found[id] ? 1 : 2);
+  };
+  map.set(k, ghost);
+  if (!item.opt) see(item.type + variantFor(q, r, item.type, item.opt, item.seed));
+  for (const [da, db] of DIRS) {
+    const n = map.get(key(q + da, r + db));
+    if (!n || n.opt || (RBY[n.type + n.v] && RBY[n.type + n.v].special)) continue;
+    const nv = variantFor(n.q, n.r, n.type, n.opt, n.seed);
+    if (nv !== n.v) {
+      out = Math.max(out, 1);
+      see(n.type + nv);
+    }
+  }
+  map.delete(k);
+  return out;
+}
 let gameFinds = [];
 /* Eine Kachel verwandelt sich: die alte Gestalt verschwindet, die neue setzt sich mit einem kleinen Hüpfer an ihre Stelle */
 function transformTile(t, nv, wait) {
@@ -5021,9 +5045,12 @@ function refreshFrontier() {
       let size = 1;
       for (const id of ids) size += gsize[id];
       const distinct = new Set(ns.map(n => n.type)).size;
-      c.bonus = ns.length === 6 || quests.some(qu => questHit(qu, ty, c.g, ns.length, distinct, size, ids.size));
+      c.turn = demo ? 0 : turnsAt(c.q, c.r, queue[0]);
+      c.bonus = ns.length === 6 || quests.some(qu => questHit(qu, ty, c.g, ns.length, distinct, size, ids.size, c.turn > 0));
     }
   }
+  if ([...frontier.values()].some(c => c.turn === 2))
+    tipOnce('turnHint', 'Ein golden leuchtendes Feld mit ✦ heißt: Hier entstünde mit dieser Kachel eine neue Entdeckung.');
   let bestG = 0;
   for (const c of frontier.values()) bestG = Math.max(bestG, c.g);
   const cells = [...frontier.values()],
@@ -5050,7 +5077,7 @@ function refreshFrontier() {
     const c = cells[i],
       gh = c ? null : ghosts[i - cells.length];
     m.visible = !!(c || gh) && !demo && !photo;
-    if (labels[i]) labels[i].el.hidden = !c || mode === 'zen' || (c.g <= 0 && !c.bonus);
+    if (labels[i]) labels[i].el.hidden = !c || mode === 'zen' || (c.g <= 0 && !c.bonus && c.turn < 2);
     if (gh) {
       const [gx, gz] = pos(gh[0], gh[1]);
       m.position.set(gx, -0.02, gz);
@@ -5066,7 +5093,8 @@ function refreshFrontier() {
     labels[i].op = undefined; // ein neues Feld: Verdeckung sofort neu prüfen
     labels[i].x = x;
     labels[i].z = z;
-    labels[i].el.textContent = '+' + c.g + (c.bonus ? ' ★' : '');
+    labels[i].el.textContent = (c.g > 0 || c.turn < 2 ? '+' + c.g : '') + (c.bonus ? ' ★' : '') + (c.turn === 2 ? ' ✦' : '');
+    labels[i].el.classList.toggle('fresh', c.turn === 2);
     labels[i].el.classList.toggle('best', c.best);
     labels[i].el.classList.toggle('bonus', !!c.bonus);
   });
@@ -5195,11 +5223,26 @@ function behindLand(x, y, z) {
   }
   return false;
 }
-function popup(x, y, z, text, big, delay) {
+/* Eine Verwandlung leuchtet auf: ein Ring, der sich über die Kachel legt, und ein paar aufsteigende Funken */
+function turnFx(x, z, delay, grade) {
+  if (RM || demo) return;
+  setTimeout(() => {
+    const [sx, sy] = toScreen(x, 0.3, z),
+      el = document.createElement('div');
+    el.className = 'turnFx' + (grade === 2 ? ' special' : grade === 1 ? ' rare' : '');
+    el.style.left = sx + 'px';
+    el.style.top = sy + 'px';
+    el.style.setProperty('--z', Math.max(0.6, Math.min(2, 26 / camera.position.distanceTo(controls.target))));
+    el.innerHTML = '<i></i><b></b><b></b><b></b><b></b><b></b>';
+    $('labels').appendChild(el);
+    setTimeout(() => el.remove(), 1300);
+  }, delay);
+}
+function popup(x, y, z, text, big, delay, cls) {
   setTimeout(() => {
     const [sx, sy] = toScreen(x, y, z),
       el = document.createElement('div');
-    el.className = 'pop' + (big ? ' big' : '');
+    el.className = 'pop' + (big ? ' big' : '') + (cls ? ' ' + cls : '');
     el.textContent = text;
     el.style.left = sx + 'px';
     el.style.top = sy + 'px';
@@ -5322,7 +5365,15 @@ function placeTile(q, r) {
   };
   const laid = addTile(q, r, item, true);
   lastMove.transforms = [];
-  if (!laid.opt) discover(laid.type + laid.v, 1500);
+  if (!laid.opt && RBY[laid.type + laid.v]) {
+    // die neue Kachel kommt schon verwandelt an: auch das leuchtet auf und nennt seinen Namen
+    const [lx, lz] = pos(q, r),
+      L = RBY[laid.type + laid.v];
+    turnFx(lx, lz, 520, L.special ? 2 : L.rare ? 1 : 0);
+    sfxTurn(0.5, L.special ? 2 : L.rare ? 1 : 0, 0);
+    popup(lx, 1.25, lz, '✦ ' + L.name, false, 900, 'turn');
+    discover(L.id, 1500);
+  }
   let turned = 0;
   for (const [da, db] of DIRS) {
     const n = map.get(key(q + da, r + db));
@@ -5342,8 +5393,10 @@ function placeTile(q, r) {
       score += bonus;
       pts.find += bonus;
     }
+    turnFx(nx, nz, 450 + turned * 160, R && R.special ? 2 : R && R.rare ? 1 : 0);
+    sfxTurn(0.45 + turned * 0.16, R && R.special ? 2 : R && R.rare ? 1 : 0, turned);
     if (R) {
-      popup(nx, 0.75, nz, mode === 'zen' ? R.name : R.name + ' +' + bonus, true, 600 + turned * 160);
+      popup(nx, 0.75, nz, '✦ ' + (mode === 'zen' ? R.name : R.name + ' +' + bonus), true, 600 + turned * 160, 'turn');
       discover(R.id, 1700 + turned * 900);
     }
     turned++;
@@ -8068,6 +8121,18 @@ function sfxPlace(type, g, bonus) {
   }
   if (bonus) [4, 6, 8, 9].forEach((n, k) => osc('triangle', SCALE[n], land + 0.42 + k * 0.1, 0.8, 0.12, sfxBus));
 }
+// eine Verwandlung: ein kurzes Aufglitzern, das nach oben läuft; Seltenes und Besonderes klingen voller
+function sfxTurn(wait, grade, k) {
+  if (demo || !settings.sound || !audio()) return;
+  const t = ac.currentTime + wait,
+    base = Math.min(PLUCK.length - 3, 1 + (k || 0));
+  noise(t, 0.35, 0.035, sfxBus, 'bandpass', 5200, 2600, 0.8);
+  [0, 1, 2].slice(0, 2 + (grade ? 1 : 0)).forEach((n, i) => {
+    osc('sine', PLUCK[base + n] * 2, t + i * 0.07, 0.5, 0.05, sfxBus);
+    osc('triangle', PLUCK[base + n], t + i * 0.07, 0.45, 0.04, sfxBus);
+  });
+  if (grade === 2) osc('sine', PLUCK[base] / 2, t, 1.1, 0.07, sfxBus);
+}
 function sfxUi(kind) {
   if (demo || !settings.sound || !audio()) return;
   const t = ac.currentTime + 0.01;
@@ -9608,7 +9673,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '636f15e3';
+const VERSION = 'fcaa45c4';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v }) => ({ q, r, type, opt, seed, v })),
   queue,

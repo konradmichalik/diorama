@@ -24,6 +24,30 @@ function variantFor(q, r, type, opt, seed, all) {
   for (const R of REACT[type]) if (ok(R) && !R.rare && near.has(R.near)) return R.v;
   return type === 'feld' && seed & 1 ? 1 : 0;
 }
+/* Was sich verwandeln würde, läge die nächste Kachel auf diesem Feld: 0 nichts, 1 eine bekannte Verwandlung, 2 eine neue Entdeckung.
+   Die Kachel wird dafür kurz in die Karte gelegt und wieder herausgenommen. */
+function turnsAt(q, r, item) {
+  const k = key(q, r),
+    ghost = { q, r, type: item.type, opt: item.opt, seed: item.seed, v: 0 };
+  let out = 0;
+  const see = id => {
+    if (!RBY[id]) return;
+    out = Math.max(out, stats.found && stats.found[id] ? 1 : 2);
+  };
+  map.set(k, ghost);
+  if (!item.opt) see(item.type + variantFor(q, r, item.type, item.opt, item.seed));
+  for (const [da, db] of DIRS) {
+    const n = map.get(key(q + da, r + db));
+    if (!n || n.opt || (RBY[n.type + n.v] && RBY[n.type + n.v].special)) continue;
+    const nv = variantFor(n.q, n.r, n.type, n.opt, n.seed);
+    if (nv !== n.v) {
+      out = Math.max(out, 1);
+      see(n.type + nv);
+    }
+  }
+  map.delete(k);
+  return out;
+}
 let gameFinds = [];
 /* Eine Kachel verwandelt sich: die alte Gestalt verschwindet, die neue setzt sich mit einem kleinen Hüpfer an ihre Stelle */
 function transformTile(t, nv, wait) {

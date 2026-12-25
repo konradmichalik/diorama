@@ -186,3 +186,10 @@ window.__quests = kinds => {
 };
 window.__qk = () => stats.qk || {};
 window.__voyage = (t, i) => voyage(t, i);
+window.__turnPut = () => {
+  const c = [...frontier.values()].find(x => x.turn);
+  if (!c) return null;
+  place(c.q, c.r);
+  return [c.q, c.r, c.turn];
+};
+window.__fx = () => { const t = tiles[tiles.length - 1], [x, z] = pos(t.q, t.r); turnFx(x, z, 0, 1); return [RM, demo]; };
