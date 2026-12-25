@@ -94,6 +94,7 @@ addEventListener('keydown', ev => {
     $('shareBox').hidden = true;
     if (!$('card').hidden) $('card').hidden = true;
     else if (photo) exitPhoto();
+    else if (calm) exitCalm();
   }
   if (ev.shiftKey && (ev.key === 'D' || ev.key === 'd') && !(ev.target && ev.target.tagName === 'TEXTAREA')) {
     settings.fps = !settings.fps;

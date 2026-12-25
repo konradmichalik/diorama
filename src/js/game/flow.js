@@ -142,6 +142,7 @@ function placeTile(q, r) {
       transformTile(m, m.v, 0.5 + k++ * 0.06);
     }
     if (lastMove.grown.length) popup(px0, 1.6, pz0, '❖ ' + BIG_NAME[laid.type], false, 1100, 'turn');
+    if (lastMove.grown.length && laid.type === 'dorf') feast(q, r, 1.3); // das Dorf ist groß geworden: Dorffest
   }
   gift(RBY[laid.type + laid.v], px0, pz0, 1300);
   if (!laid.opt && RBY[laid.type + laid.v]) {
@@ -308,6 +309,7 @@ function undo() {
   const m = lastMove;
   if (!m) return;
   settle();
+  clearFeasts();
   for (const g of m.grown || []) g.big = false;
   if (m.gifted) gifted = m.gifted;
   if ((m.transforms && m.transforms.length) || (m.grown && m.grown.length)) {

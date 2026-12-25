@@ -364,6 +364,18 @@ function sfxFinale(step) {
     osc('triangle', f * 4, end + k * 0.22, 0.6, 0.012, pluckBus);
   });
 }
+/* Dorffest: drei helle Töne, kurz und leise */
+function sfxFeast() {
+  if (!ac || ac.state !== 'running') return;
+  const t0 = ac.currentTime + 0.05;
+  [659.25, 783.99, 1046.5].forEach((f, k) => osc('triangle', f, t0 + k * 0.11, 0.5, 0.04, sfxBus));
+}
+/* Zeitraffer: jede Kachel ein leiser Ton, die Folge steigt über die Insel hinweg an */
+function sfxLapse(i, n) {
+  if (!ac || ac.state !== 'running') return;
+  const f = PLUCK[Math.floor((i / Math.max(1, n)) * PLUCK.length * 2) % PLUCK.length] * (i / Math.max(1, n) > 0.5 ? 1 : 0.5);
+  osc('sine', f, ac.currentTime + 0.02, 0.5, 0.03, sfxBus);
+}
 let themeWas = null;
 function scheduleMusic() {
   if (!musicOn || !ac || ac.state !== 'running') return;

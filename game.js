@@ -370,11 +370,15 @@ function part(key, P, x, y, z, sx, sy, sz, ry, rx, rz, color) {
 let movers = [];
 const MOVES = {
   // Schafe: gemächlich hin und her, ab und zu ein kleiner Hüpfer
-  graze: (m, t) => [
-    Math.sin(t * 0.22 + m.ph) * 0.07,
-    Math.max(0, Math.sin(t * 1.7 + m.ph * 3)) ** 8 * 0.012,
-    Math.cos(t * 0.17 + m.ph * 1.7) * 0.06
-  ],
+  // bei Regen und Schnee rücken sie zusammen und bleiben stehen
+  graze: (m, t) => {
+    const k = 1 - 0.85 * Math.max(wx.rain, wx.snow);
+    return [
+      Math.sin(t * 0.22 + m.ph) * 0.07 * k,
+      Math.max(0, Math.sin(t * 1.7 + m.ph * 3)) ** 8 * 0.012 * k,
+      Math.cos(t * 0.17 + m.ph * 1.7) * 0.06 * k
+    ];
+  },
   // Enten: ziehen Schleifen und wippen auf dem Wasser
   swim: (m, t) => [Math.sin(t * 0.3 + m.ph) * 0.12, Math.sin(t * 2.1 + m.ph) * 0.003, Math.sin(t * 0.23 + m.ph * 2) * 0.1],
   // Schmetterlinge: flattern in Bögen über der Wiese
@@ -408,7 +412,21 @@ function stepMovers(t, list) {
   for (const m of list) {
     if (m.owner && anims.includes(m.owner)) continue; // solange die Kachel noch fällt
     if (m.kind === 'swim' && isWinter()) continue; // Enten und Schwäne bleiben auf dem Eis stehen
-    const [ox, oy, oz] = MOVES[m.kind](m, t);
+    if (m.rainOnly) {
+      // der Schirm wartet unter der Insel, bis es regnet; solange er dort liegt, wird nichts neu geschrieben
+      const show = wx.rain > 0.3;
+      if (!show && !m.up) continue;
+      m.up = show;
+    }
+    let [ox, oy, oz] = MOVES[m.kind](m, t);
+    if (m.rainOnly && m.up) oy += 30;
+    if (m.glowI !== undefined && nightK > 0.2 && m.glowI < glow.n) {
+      // nachts trägt der Spaziergänger eine Laterne: ihr Schein wandert mit
+      const at = glow.p.geometry.attributes.position;
+      if (!m.glow0) m.glow0 = [at.getX(m.glowI), at.getY(m.glowI), at.getZ(m.glowI)];
+      at.setXYZ(m.glowI, m.glow0[0] + ox, m.glow0[1] + oy, m.glow0[2] + oz);
+      at.needsUpdate = true;
+    }
     for (const rg of m.ranges) {
       if (rg.s + rg.n > rg.p.im.count) continue; // der Zug wurde zurückgenommen
       const arr = rg.p.im.instanceMatrix.array;
@@ -4469,6 +4487,7 @@ function fuse(g, live) {
     }
   }
 }
+const cur0 = () => (CUR.movers ? CUR.movers.length : 0);
 function buildTile(w, t, cx, cz) {
   useWorld(w);
   const starts = w.pools.map(p => p.im.count),
@@ -4484,9 +4503,24 @@ function buildTile(w, t, cx, cz) {
     // ein Spaziergänger am Dorfrand
     const a = rand() * TAU,
       [x, z] = [Math.cos(a) * 0.66, Math.sin(a) * 0.66];
-    moving({ kind: 'walk', dx: -Math.sin(a), dz: Math.cos(a), amp: 0.2 }, () =>
-      figure(cx, cz, x, 0, z, ['#C8402F', '#2F6B9A', '#4E8F45', '#E9C46A'][Math.floor(rand() * 4)], rand)
-    );
+    const walk = { kind: 'walk', dx: -Math.sin(a), dz: Math.cos(a), amp: 0.2 },
+      n0 = cur0();
+    moving(walk, () => figure(cx, cz, x, 0, z, ['#C8402F', '#2F6B9A', '#4E8F45', '#E9C46A'][Math.floor(rand() * 4)], rand));
+    if (cur0() > n0) {
+      // dazu gehören ein Schirm, der nur bei Regen zu sehen ist, und der Schein einer Laterne für die Nacht
+      const me = CUR.movers[CUR.movers.length - 1],
+        gi = glow.n;
+      addGlow(new THREE.Vector3(cx + x, 0.1, cz + z));
+      if (glow.n > gi) me.glowI = gi;
+      moving(Object.assign({ rainOnly: true }, walk), () => {
+        L.mstem.push({ m: m4(cx + x + 0.012, 0.118 - 30, cz + z, 0.5, 4.2, 0.5) });
+        L.mcap.push({
+          m: m4(cx + x + 0.012, 0.15 - 30, cz + z, 2.7, 1.5, 2.7),
+          c: col(['#D9573F', '#EBC24F', '#4FA6D8'][Math.floor(rand() * 3)])
+        });
+      });
+      CUR.movers[CUR.movers.length - 1].ph = me.ph; // Schirm und Träger gehen im Gleichschritt
+    }
   }
   if (w.main && fuseOn)
     fuse(
@@ -4646,7 +4680,7 @@ const glow = (() => {
   );
   p.frustumCulled = false;
   scene.add(p);
-  return { p, n: 0 };
+  return { p, n: 0, cap: Infinity };
 })();
 function addGlow(v) {
   if (glow.n >= GLOWCAP) return;
@@ -4675,6 +4709,8 @@ function updateAtmosphere() {
   waterMat.envMapIntensity = 0.2 + 0.8 * day;
   winMat.envMapIntensity = 0.5 * day;
   glow.p.material.opacity = nightK * 0.9;
+  // in der Dämmerung gehen die Lichter nacheinander an; im Zeitraffer nur die der schon gebauten Kacheln
+  glow.p.geometry.setDrawRange(0, Math.min(glow.cap, Math.ceil(glow.n * Math.max(0, Math.min(1, (nightK - 0.15) / 0.6)))));
   // Grundton und Dichte kommen von der Insel, Jahreszeiten legen Schnee, Laub oder Blüten darüber
   const season = Math.max(lookNow.snow, lookNow.leaves, lookNow.petals),
     [ar, ag, ab] = moodNow.air;
@@ -4861,7 +4897,7 @@ void main() {
   // am Boden am hellsten, nach oben verliert sich die Bahn im Himmel
   float along = smoothstep(0.0, 0.1, vUv.y) * pow(1.0 - vUv.y, 1.2);
   float breathe = 0.65 + 0.35 * sin(uT * 0.35 + vPh);
-  gl_FragColor = vec4(vec3(1.0, 0.92, 0.72) * across * along * breathe * uK * 0.3, 1.0);
+  gl_FragColor = vec4(vec3(1.0, 0.92, 0.72) * across * along * breathe * uK * 0.12, 1.0);
 }`
     })
   );
@@ -4932,7 +4968,7 @@ function stepWeather(dt) {
       wx.forced = false;
       wx.wait = 100 + Math.random() * 140;
     }
-  } else if (!over && !photo) {
+  } else if ((!over || calm === 'watch') && !photo && calm !== 'lapse') {
     wx.wait -= dt;
     if (wx.wait <= 0) {
       const kind = pickWeather();
@@ -4996,6 +5032,233 @@ function stepWeather(dt) {
     wxBow.lookAt(cp.x, wxBow.position.y, cp.z);
     wxBow.material.uniforms.uK.value = wx.bow;
   }
+}
+/* ---------- Besucher: ab und zu zieht etwas vorbei, das mit dem Spiel nichts zu tun hat. Ein zweiter Ballon in der Ferne, ein Vogelzug, nachts Himmelslaternen. ---------- */
+const visit = { kind: null, t: 0, dur: 0, wait: 50 + Math.random() * 60, a: new THREE.Vector3(), b: new THREE.Vector3(), g: null };
+/* Die Figuren entstehen erst, wenn der erste Besucher kommt: das spart Arbeit beim Start */
+let visitors = null;
+function makeVisitors() {
+  // ein fremder Ballon: blau-weiß, damit er nicht mit dem eigenen verwechselt wird
+  const balloon = new THREE.Group(),
+    eg = new THREE.SphereGeometry(0.42, 16, 12),
+    ep = eg.attributes.position,
+    ec = [],
+    c1 = col('#3F7FB5'),
+    c2 = col('#F6EBD2');
+  for (let i = 0; i < ep.count; i++) {
+    const c = Math.floor((Math.atan2(ep.getZ(i), ep.getX(i)) / TAU + 0.5) * 8 + 0.001) % 2 ? c1 : c2,
+      y = ep.getY(i);
+    if (y < 0) {
+      const k = 1 + (y / 0.42) * 0.45; // nach unten läuft die Hülle zu
+      ep.setX(i, ep.getX(i) * k);
+      ep.setZ(i, ep.getZ(i) * k);
+      ep.setY(i, y * 1.25);
+    }
+    ec.push(c.r, c.g, c.b);
+  }
+  eg.setAttribute('color', new THREE.Float32BufferAttribute(ec, 3));
+  eg.computeVertexNormals();
+  const env = new THREE.Mesh(eg, M.balloon),
+    basket = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.16), M.wood);
+  env.position.y = 0.55;
+  basket.position.y = -0.2;
+  balloon.add(env, basket);
+  // ein Vogelzug in Keilform
+  const flock = new THREE.Group(),
+    wing = birds[0].l.geometry,
+    fm = new THREE.MeshStandardMaterial({ color: '#2B3440', side: THREE.DoubleSide, roughness: 1 }),
+    wings = [];
+  for (let i = 0; i < 7; i++) {
+    const b = new THREE.Group(),
+      l = new THREE.Mesh(wing, fm),
+      r = new THREE.Mesh(wing, fm),
+      row = Math.ceil(i / 2),
+      sideOf = i % 2 ? 1 : -1;
+    r.scale.x = -1;
+    b.add(l, r);
+    b.position.set(sideOf * row * 0.34, 0, row * 0.4);
+
+    flock.add(b);
+    wings.push({ l, r, ph: i * 0.9 });
+  }
+  // Himmelslaternen: kleine warme Papierlichter, die nachts aufsteigen
+  const lanterns = new THREE.Group(),
+    lm = new THREE.MeshBasicMaterial({ color: '#FFC56B', fog: false }),
+    halo = new THREE.SpriteMaterial({
+      map: glow.p.material.map,
+      color: '#FFB45A',
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: false
+    }),
+    lights = [];
+  for (let i = 0; i < 3; i++) {
+    const one = new THREE.Group(),
+      body = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.026, 0.07, 8), lm),
+      sp = new THREE.Sprite(halo);
+    sp.scale.setScalar(0.42);
+    one.add(body, sp);
+    lanterns.add(one);
+    lights.push({ one, ph: i * 2.1, dx: (i - 1) * 0.28, lag: i * 0.12 });
+  }
+  for (const g of [balloon, flock, lanterns]) {
+    g.visible = false;
+    scene.add(g);
+  }
+  visitors = { balloon, flock, lanterns, wings, lights };
+}
+const viewTmp = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+/* Punkt in der Welt, der bei Abstand D an der Bildstelle (xn, yn) liegt; beide von -1 bis 1 */
+function viewPoint(xn, yn, D, out) {
+  const [fwd, right, up] = viewTmp,
+    h = D * Math.tan((camera.fov * Math.PI) / 360);
+  camera.getWorldDirection(fwd);
+  right.crossVectors(fwd, camera.up).normalize();
+  up.crossVectors(right, fwd);
+  return out
+    .copy(camera.position)
+    .addScaledVector(fwd, D)
+    .addScaledVector(right, xn * h * camera.aspect)
+    .addScaledVector(up, yn * h);
+}
+function startVisitor(kind) {
+  const hx = isle.c.x - camera.position.x,
+    hz = isle.c.z - camera.position.z,
+    dir = Math.random() < 0.5 ? 1 : -1;
+  if (!visitors) makeVisitors();
+  visit.kind = kind;
+  visit.t = 0;
+  if (kind === 'lanterns') {
+    const homes = tiles.filter(t => t.type === 'dorf'),
+      from = homes.length ? homes[Math.floor(Math.random() * homes.length)] : tiles[0],
+      [x, z] = pos(from.q, from.r);
+    visit.a.set(x, 0.35, z);
+    visit.b.set(x + 0.8, 6.5, z + 0.5);
+    visit.dur = 34;
+    visit.g = visitors.lanterns;
+  } else {
+    // Die Bahn wird im Bild gelegt, nicht in der Welt: quer durch das obere Drittel, hinter der Mitte der Insel.
+    // Weiter draußen läge sie bei der üblichen Sicht von schräg oben über dem Bildrand.
+    const D = Math.hypot(hx, hz, isle.c.y - camera.position.y) + isle.ext * (kind === 'balloon' ? 0.75 : 0.2),
+      yn = kind === 'balloon' ? 0.6 : 0.5;
+    viewPoint(-1.25 * dir, yn, D, visit.a);
+    viewPoint(1.25 * dir, yn + (kind === 'balloon' ? 0.08 : 0), D, visit.b);
+    visit.a.y = Math.max(visit.a.y, 1.1);
+    visit.b.y = Math.max(visit.b.y, 1.3);
+    visit.dur = kind === 'balloon' ? 70 : 17;
+    visit.g = visitors[kind];
+    visit.g.rotation.y = Math.atan2(visit.b.x - visit.a.x, visit.b.z - visit.a.z) + (kind === 'flock' ? Math.PI : 0);
+  }
+  visit.g.visible = true;
+}
+function stepVisitors(dt) {
+  if (!visit.kind) {
+    if (RM || demo || !tiles.length || quality.level < 1 || calm === 'lapse' || photo) return;
+    visit.wait -= dt;
+    if (visit.wait > 0) return;
+    visit.wait = 90 + Math.random() * 120;
+    const autumn = shownSeason && shownSeason.key === 'autumn';
+    startVisitor(nightK > 0.6 ? 'lanterns' : Math.random() < (autumn ? 0.75 : 0.4) ? 'flock' : 'balloon');
+    return;
+  }
+  visit.t += dt;
+  const k = visit.t / visit.dur,
+    g = visit.g,
+    fade = Math.min(1, k * 8, (1 - k) * 8); // erscheint und verschwindet weich
+  if (k >= 1 || demo || (visit.kind === 'lanterns' && nightK < 0.4)) {
+    g.visible = false;
+    visit.kind = null;
+    return;
+  }
+  if (visit.kind === 'lanterns') {
+    g.position.set(0, 0, 0);
+    for (const l of visitors.lights) {
+      const kk = Math.max(0, Math.min(1, k * 1.15 - l.lag)),
+        up = 1 - Math.pow(1 - kk, 1.6);
+      l.one.position.set(
+        visit.a.x + (visit.b.x - visit.a.x) * kk + l.dx + Math.sin(T * 0.6 + l.ph) * 0.12,
+        visit.a.y + (visit.b.y - visit.a.y) * up,
+        visit.a.z + (visit.b.z - visit.a.z) * kk + Math.cos(T * 0.5 + l.ph) * 0.12
+      );
+      l.one.scale.setScalar(Math.max(0.001, Math.min(1, kk * 10, (1 - kk) * 3)));
+    }
+    return;
+  }
+  g.position.lerpVectors(visit.a, visit.b, k);
+  g.scale.setScalar(Math.max(0.001, fade) * (visit.kind === 'balloon' ? 0.8 : 1)); // kleiner als der eigene Ballon: er wirkt weiter weg
+  if (visit.kind === 'balloon') g.position.y += Math.sin(T * 0.5) * 0.08;
+  else
+    for (const w of visitors.wings) {
+      const f = Math.sin(T * 7 + w.ph) * 0.55;
+      w.l.rotation.z = f;
+      w.r.rotation.z = -f;
+    }
+}
+on('newGame', () => {
+  if (visit.g) visit.g.visible = false;
+  visit.kind = null;
+});
+/* ---------- Nachts glitzert Mondlicht auf dem Wasser: einzelne Funken, die aufblinken und vergehen ---------- */
+const glitter = (() => {
+  const CAP = 360,
+    g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(CAP * 3), 3));
+  g.setAttribute('aPh', new THREE.BufferAttribute(new Float32Array(CAP), 1));
+  g.setDrawRange(0, 0);
+  const p = new THREE.Points(
+    g,
+    new THREE.ShaderMaterial({
+      uniforms: { uT: { value: 0 }, uK: { value: 0 }, uPx: wxU.uPx },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `uniform float uT; uniform float uPx; attribute float aPh; varying float vA;
+void main() {
+  vA = pow(max(0.0, sin(uT * (0.7 + aPh * 0.9) + aPh * 40.0)), 8.0);
+  vec4 mv = viewMatrix * vec4(position, 1.0);
+  gl_PointSize = max(2.0, 0.085 * uPx / -mv.z);
+  gl_Position = projectionMatrix * mv;
+}`,
+      fragmentShader: `uniform float uK; varying float vA;
+void main() {
+  float d = length(gl_PointCoord - 0.5);
+  gl_FragColor = vec4(vec3(0.9, 0.95, 1.0) * smoothstep(0.5, 0.0, d) * vA * uK * 1.3, 1.0);
+}`
+    })
+  );
+  p.frustumCulled = false;
+  p.visible = false;
+  scene.add(p);
+  return { p, CAP, sig: '', fc: 0 };
+})();
+function stepGlitter() {
+  const on = nightK > 0.3 && !isWinter() && !RM && quality.level >= 1 && !demo;
+  glitter.p.visible = on;
+  if (!on) return;
+  glitter.p.material.uniforms.uT.value = T;
+  glitter.p.material.uniforms.uK.value = (nightK - 0.3) / 0.7;
+  if (glitter.fc++ % 30) return;
+  // nur neu verteilen, wenn sich die Wasserflächen geändert haben
+  const water = tiles.filter(t => t.type === 'wasser' && !(t.built && anims.includes(t.built))),
+    sig = water.length + ':' + tiles.length;
+  if (sig === glitter.sig) return;
+  glitter.sig = sig;
+  const at = glitter.p.geometry.attributes.position,
+    ph = glitter.p.geometry.attributes.aPh,
+    per = Math.max(2, Math.min(7, Math.floor(glitter.CAP / Math.max(1, water.length))));
+  let n = 0;
+  for (const t of water) {
+    const rand = rng(t.seed + 77),
+      [cx, cz] = pos(t.q, t.r);
+    for (let i = 0; i < per && n < glitter.CAP; i++) {
+      const [x, z] = randHex(rand, 0.8);
+      at.setXYZ(n, cx + x, -0.095, cz + z);
+      ph.setX(n++, rand());
+    }
+  }
+  at.needsUpdate = ph.needsUpdate = true;
+  glitter.p.geometry.setDrawRange(0, n);
 }
 /* ---------- Kleine gerenderte Bilder: Ablage, Aufträge und Entdeckungen ---------- */
 /* Vorschau der nächsten Kachel in der Ablage */
@@ -6110,7 +6373,7 @@ function refreshFrontier() {
   marks.forEach((m, i) => {
     const c = cells[i],
       gh = c ? null : ghosts[i - cells.length];
-    m.visible = !!(c || gh) && !demo && !photo;
+    m.visible = !!(c || gh) && !demo && !photo && !calm;
     if (labels[i]) labels[i].el.hidden = !c || mode === 'zen' || (c.g <= 0 && !c.bonus && c.turn < 2);
     if (gh) {
       const [gx, gz] = pos(gh[0], gh[1]);
@@ -6430,6 +6693,7 @@ function placeTile(q, r) {
       transformTile(m, m.v, 0.5 + k++ * 0.06);
     }
     if (lastMove.grown.length) popup(px0, 1.6, pz0, '❖ ' + BIG_NAME[laid.type], false, 1100, 'turn');
+    if (lastMove.grown.length && laid.type === 'dorf') feast(q, r, 1.3); // das Dorf ist groß geworden: Dorffest
   }
   gift(RBY[laid.type + laid.v], px0, pz0, 1300);
   if (!laid.opt && RBY[laid.type + laid.v]) {
@@ -6596,6 +6860,7 @@ function undo() {
   const m = lastMove;
   if (!m) return;
   settle();
+  clearFeasts();
   for (const g of m.grown || []) g.big = false;
   if (m.gifted) gifted = m.gifted;
   if ((m.transforms && m.transforms.length) || (m.grown && m.grown.length)) {
@@ -7791,6 +8056,157 @@ function closeFinale(then) {
 }
 $('finaleFree').addEventListener('click', () => closeFinale(() => newGame('free')));
 $('finaleMap').addEventListener('click', () => closeFinale(openJournal));
+/* ---------- Feste: wird ein Dorf groß oder ist das Etappenziel geschafft, hängt für eine halbe Minute eine Wimpelkette über dem Platz ---------- */
+const feasts = [];
+const FEAST_COL = ['#D9573F', '#EBC24F', '#4FA6D8', '#9BD25C', '#F6EBD2'];
+function feast(q, r, wait) {
+  if (RM || demo || feasts.length >= 2) return;
+  const [cx, cz] = pos(q, r),
+    g = new THREE.Group(),
+    N = 6,
+    R = 0.62,
+    H = 0.4,
+    posA = [],
+    cols = [],
+    pole = new THREE.CylinderGeometry(0.008, 0.01, H, 5);
+  for (let i = 0; i < N; i++) {
+    const a0 = (i / N) * TAU + 0.26,
+      a1 = ((i + 1) / N) * TAU + 0.26,
+      x0 = Math.cos(a0) * R,
+      z0 = Math.sin(a0) * R,
+      x1 = Math.cos(a1) * R,
+      z1 = Math.sin(a1) * R,
+      pm = new THREE.Mesh(pole, M.timber);
+    pm.position.set(x0, H / 2, z0);
+    pm.castShadow = true;
+    g.add(pm);
+    for (let k = 1; k <= 5; k++) {
+      const f = k / 6,
+        x = x0 + (x1 - x0) * f,
+        z = z0 + (z1 - z0) * f,
+        y = H - 0.01 - Math.sin(f * Math.PI) * 0.07, // die Leine hängt durch
+        ax = ((x1 - x0) / 6) * 0.42,
+        az = ((z1 - z0) / 6) * 0.42,
+        c = col(FEAST_COL[(i * 5 + k) % FEAST_COL.length]);
+      posA.push(x - ax, y, z - az, x + ax, y, z + az, x, y - 0.06, z);
+      for (let v = 0; v < 3; v++) cols.push(c.r, c.g, c.b);
+    }
+  }
+  const fg = new THREE.BufferGeometry();
+  fg.setAttribute('position', new THREE.Float32BufferAttribute(posA, 3));
+  fg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  fg.computeVertexNormals();
+  g.add(new THREE.Mesh(fg, M.pennant));
+  g.position.set(cx, 0, cz);
+  g.scale.set(1, 0.001, 1);
+  scene.add(g);
+  feasts.push({ g, t0: performance.now() / 1000 + (wait || 0), rung: false });
+}
+function clearFeasts() {
+  for (const f of feasts.splice(0)) {
+    scene.remove(f.g);
+    f.g.traverse(o => o.geometry && o.geometry.dispose());
+  }
+}
+function stepFeasts(now) {
+  if (!feasts.length) return;
+  for (const f of feasts) {
+    const t = now - f.t0,
+      k = t < 0 ? 0 : t < 0.9 ? 1 - Math.pow(1 - t / 0.9, 3) : t > 29 ? Math.max(0, 1 - (t - 29) / 0.8) : 1;
+    if (k !== f.k) renderer.shadowMap.needsUpdate = true; // Schatten nur, solange die Kette wächst oder schrumpft
+    f.k = k;
+    f.g.scale.set(1, Math.max(0.001, k), 1);
+    f.g.visible = t >= 0;
+    if (t >= 0 && !f.rung) {
+      f.rung = true;
+      sfxFeast();
+    }
+    f.done = t > 29.8;
+    if (f.done) {
+      scene.remove(f.g);
+      f.g.traverse(o => o.geometry && o.geometry.dispose());
+    }
+  }
+  for (let i = feasts.length - 1; i >= 0; i--) if (feasts[i].done) feasts.splice(i, 1);
+}
+on('newGame', clearFeasts);
+on('finished', () => {
+  // ist das Ziel der Etappe geschafft, feiert das Lager am Ballon
+  setTimeout(() => {
+    if (over && mode === 'camp' && camp && campDone(camp.type, camp.i)) feast(0, 0, 0);
+  }, 900);
+});
+/* ---------- Ruhe: die fertige Insel ohne Bedienelemente. „Zuschauen“ lässt Tageslauf, Wetter und Musik laufen, der „Zeitraffer“ baut die Insel noch einmal Kachel für Kachel auf. ---------- */
+let calm = null, // 'watch' | 'lapse'
+  calmT0 = 0;
+const lapse = { t0: 0, dur: 0, n: 0 };
+function enterCalm(kind) {
+  calm = kind;
+  calmT0 = T;
+  menu.hidden = true;
+  document.body.classList.add('calm');
+  document.body.classList.toggle('lapsing', kind === 'lapse');
+  for (const m of marks) m.visible = false;
+  outlines.visible = false;
+  controls.autoRotate = !RM;
+  $('calmExit').hidden = false;
+  $('calmExit').textContent = kind === 'lapse' ? 'Überspringen' : 'Zurück';
+  if (kind === 'watch') wx.wait = Math.min(wx.wait, 25); // das Wetter soll sich bald zeigen
+}
+function exitCalm() {
+  if (!calm) return;
+  if (calm === 'lapse' && (anims.length || tiles.some(t => !t.built || !t.built.shown))) {
+    rebuildAll(); // mittendrin abgebrochen: alles steht sofort wieder an seinem Platz. Lief der Zeitraffer durch, ist nichts zu tun
+  }
+  for (const g of snowmen.values()) g.visible = true;
+  glow.cap = Infinity;
+  calm = null;
+  document.body.classList.remove('calm', 'lapsing');
+  $('calmExit').hidden = true;
+  controls.autoRotate = over ? !RM : settings.spin && !RM;
+  refreshFrontier();
+}
+/* Tageslicht in der Ruhe: beim Zuschauen ein langsamer Tageslauf hin und zurück, im Zeitraffer vom Morgen in den Abend */
+function calmDay() {
+  if (calm === 'lapse') return 0.08 + 0.62 * Math.min(1, (performance.now() / 1000 - lapse.t0) / lapse.dur);
+  return 0.08 + 0.92 * (0.5 - 0.5 * Math.cos(((T - calmT0) / 300) * TAU));
+}
+function playLapse() {
+  if (RM || calm || !over || !tiles.length) return;
+  enterCalm('lapse');
+  clearFeasts();
+  const n = tiles.length,
+    step = Math.min(0.34, 9 / n),
+    now = performance.now() / 1000;
+  resetWorld();
+  holes = 0;
+  tiles.forEach((t, i) => {
+    construct(t, true, 1.7, 1 + i * step);
+    t.built.lapse = i;
+    for (const s of t.built.smoke) s.m.visible = false;
+  });
+  glow.cap = 0;
+  Object.assign(lapse, { t0: now, dur: 1 + n * step + 1.8, n });
+}
+/* eine Kachel ist an der Reihe: ihr Rauch und ihre Lichter gehören ab jetzt dazu */
+function lapseShow(a) {
+  a.shown = true;
+  for (const s of a.smoke || []) s.m.visible = true;
+  glow.cap = a.g1;
+  sfxLapse(a.lapse, lapse.n);
+}
+function stepCalm(now) {
+  if (calm !== 'lapse') return;
+  for (const [k, g] of snowmen) {
+    const t = map.get(k);
+    g.visible = !(t && t.built && t.built.lapse !== undefined && !t.built.shown);
+  }
+  if (now - lapse.t0 > lapse.dur) exitCalm();
+}
+$('lapse').addEventListener('click', playLapse);
+$('watch').addEventListener('click', () => !calm && over && enterCalm('watch'));
+$('calmExit').addEventListener('click', exitCalm);
+on('newGame', () => calm && exitCalm());
 /* ---------- Karte der neuen Entdeckungen am Ende einer Insel ---------- */
 function showFinds(list) {
   // eine einzige Karte, auch wenn eine Insel viele Entdeckungen gebracht hat
@@ -9558,6 +9974,18 @@ function sfxFinale(step) {
     osc('triangle', f * 4, end + k * 0.22, 0.6, 0.012, pluckBus);
   });
 }
+/* Dorffest: drei helle Töne, kurz und leise */
+function sfxFeast() {
+  if (!ac || ac.state !== 'running') return;
+  const t0 = ac.currentTime + 0.05;
+  [659.25, 783.99, 1046.5].forEach((f, k) => osc('triangle', f, t0 + k * 0.11, 0.5, 0.04, sfxBus));
+}
+/* Zeitraffer: jede Kachel ein leiser Ton, die Folge steigt über die Insel hinweg an */
+function sfxLapse(i, n) {
+  if (!ac || ac.state !== 'running') return;
+  const f = PLUCK[Math.floor((i / Math.max(1, n)) * PLUCK.length * 2) % PLUCK.length] * (i / Math.max(1, n) > 0.5 ? 1 : 0.5);
+  osc('sine', f, ac.currentTime + 0.02, 0.5, 0.03, sfxBus);
+}
 let themeWas = null;
 function scheduleMusic() {
   if (!musicOn || !ac || ac.state !== 'running') return;
@@ -9874,6 +10302,7 @@ addEventListener('keydown', ev => {
     $('shareBox').hidden = true;
     if (!$('card').hidden) $('card').hidden = true;
     else if (photo) exitPhoto();
+    else if (calm) exitCalm();
   }
   if (ev.shiftKey && (ev.key === 'D' || ev.key === 'd') && !(ev.target && ev.target.tagName === 'TEXTAREA')) {
     settings.fps = !settings.fps;
@@ -10823,8 +11252,10 @@ function frame() {
 
   /* fallende Kacheln */
   for (const a of anims) {
-    const k = Math.max(0, Math.min(1, (now - a.t0) / 0.62)),
-      dy = (a.h || 1.7) * (1 - bounce(k));
+    const pending = a.lapse !== undefined && now < a.t0, // Zeitraffer: die Kachel ist noch nicht an der Reihe
+      k = Math.max(0, Math.min(1, (now - a.t0) / 0.62)),
+      dy = pending ? 500 : (a.h || 1.7) * (1 - bounce(k));
+    if (a.lapse !== undefined && !pending && !a.shown) lapseShow(a);
     a.g.position.y = dy;
     a.wg.position.y = dy;
     for (const rg of a.ranges) {
@@ -10840,6 +11271,7 @@ function frame() {
   stepMeet(T);
   if (demo && nightK > 0.45 !== introDark) $('intro').classList.toggle('dark', (introDark = nightK > 0.45)); // Schrift auf dem Himmel: nachts hell
   stepFish();
+  stepCalm(now);
   stepWinter(T);
   flush(MAIN);
 
@@ -10854,13 +11286,18 @@ function frame() {
           : Math.max(dayMax, 0.06 + 0.84 * (placed / Math.max(1, placed + remaining)));
   }
   stepLook(dt);
-  const target = photo && photoDay !== null ? ZEN_U[photoDay] : over ? 1 : mode === 'zen' ? ZEN_U[zenDay] : dayMax,
+  const target = calm ? calmDay() : photo && photoDay !== null ? ZEN_U[photoDay] : over ? 1 : mode === 'zen' ? ZEN_U[zenDay] : dayMax,
     dayMoving = Math.abs(target - uDay) > 0.002;
   uDay += (target - uDay) * (RM ? 1 : Math.min(1, dt * 0.7));
   /* Schatten nur neu berechnen, wenn sich etwas Sichtbares ändert, sonst in jedem dritten Bild */
   fc++;
-  if (anims.length || dayMoving || (quality.live && fc & 1) || fc % 30 === 0) renderer.shadowMap.needsUpdate = true; // Wolken ziehen langsam: jedes zweite Bild genügt
+  // beim Zuschauen wandert die Sonne ständig, aber langsam: dort genügt jedes dritte Bild
+  if (anims.length || (dayMoving && (calm !== 'watch' || fc % 3 === 0)) || (quality.live && fc & 1) || fc % 30 === 0)
+    renderer.shadowMap.needsUpdate = true; // Wolken ziehen langsam: jedes zweite Bild genügt
   stepWeather(dt);
+  stepVisitors(dt);
+  stepFeasts(now);
+  stepGlitter();
   stepMood(dt);
   applyDay(uDay);
   sun.position.x += isle.c.x;
@@ -10944,8 +11381,8 @@ function frame() {
       s.base.y + p * 0.65,
       s.base.z + Math.cos(p * 4 + s.ph) * 0.04
     );
-    s.m.scale.setScalar(0.02 + p * 0.07);
-    s.m.material.opacity = (1 - p) * 0.5 * Math.min(1, p * 8);
+    s.m.scale.setScalar((0.02 + p * 0.07) * (1 + 0.7 * wx.snow)); // wenn es schneit, wird kräftiger geheizt
+    s.m.material.opacity = (1 - p) * (0.5 + 0.3 * wx.snow) * Math.min(1, p * 8);
   }
   const drift = ease(0.03);
   soft.x += (isle.c.x - soft.x) * drift;
@@ -11361,7 +11798,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = 'b25a9025';
+const VERSION = '53ce63a0';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },

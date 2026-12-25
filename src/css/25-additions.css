@@ -1394,3 +1394,53 @@
     animation: none !important;
   }
 }
+
+/* ---------- Ruhe: Zuschauen und Zeitraffer blenden alles außer der Insel aus ---------- */
+.calm .hud,
+.calm .tray,
+.calm .quests,
+.calm #labels,
+.calm #cheers,
+.calm #dbg,
+.calm #update {
+  display: none !important;
+}
+.calmRow {
+  margin-top: 6px;
+}
+.calmExit {
+  position: absolute;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 30;
+  translate: -50% 0;
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(20, 50, 59, 0.72);
+  color: #fbf8ec;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  animation: calmFade 1s ease 5s forwards;
+}
+.calmExit[hidden] {
+  display: none;
+}
+.calmExit:hover,
+.calmExit:focus-visible,
+.lapsing .calmExit {
+  opacity: 1 !important;
+  animation: none;
+}
+@keyframes calmFade {
+  to {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #lapse {
+    display: none;
+  }
+}

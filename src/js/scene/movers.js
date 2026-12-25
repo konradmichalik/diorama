@@ -3,11 +3,15 @@
 let movers = [];
 const MOVES = {
   // Schafe: gemächlich hin und her, ab und zu ein kleiner Hüpfer
-  graze: (m, t) => [
-    Math.sin(t * 0.22 + m.ph) * 0.07,
-    Math.max(0, Math.sin(t * 1.7 + m.ph * 3)) ** 8 * 0.012,
-    Math.cos(t * 0.17 + m.ph * 1.7) * 0.06
-  ],
+  // bei Regen und Schnee rücken sie zusammen und bleiben stehen
+  graze: (m, t) => {
+    const k = 1 - 0.85 * Math.max(wx.rain, wx.snow);
+    return [
+      Math.sin(t * 0.22 + m.ph) * 0.07 * k,
+      Math.max(0, Math.sin(t * 1.7 + m.ph * 3)) ** 8 * 0.012 * k,
+      Math.cos(t * 0.17 + m.ph * 1.7) * 0.06 * k
+    ];
+  },
   // Enten: ziehen Schleifen und wippen auf dem Wasser
   swim: (m, t) => [Math.sin(t * 0.3 + m.ph) * 0.12, Math.sin(t * 2.1 + m.ph) * 0.003, Math.sin(t * 0.23 + m.ph * 2) * 0.1],
   // Schmetterlinge: flattern in Bögen über der Wiese
@@ -41,7 +45,21 @@ function stepMovers(t, list) {
   for (const m of list) {
     if (m.owner && anims.includes(m.owner)) continue; // solange die Kachel noch fällt
     if (m.kind === 'swim' && isWinter()) continue; // Enten und Schwäne bleiben auf dem Eis stehen
-    const [ox, oy, oz] = MOVES[m.kind](m, t);
+    if (m.rainOnly) {
+      // der Schirm wartet unter der Insel, bis es regnet; solange er dort liegt, wird nichts neu geschrieben
+      const show = wx.rain > 0.3;
+      if (!show && !m.up) continue;
+      m.up = show;
+    }
+    let [ox, oy, oz] = MOVES[m.kind](m, t);
+    if (m.rainOnly && m.up) oy += 30;
+    if (m.glowI !== undefined && nightK > 0.2 && m.glowI < glow.n) {
+      // nachts trägt der Spaziergänger eine Laterne: ihr Schein wandert mit
+      const at = glow.p.geometry.attributes.position;
+      if (!m.glow0) m.glow0 = [at.getX(m.glowI), at.getY(m.glowI), at.getZ(m.glowI)];
+      at.setXYZ(m.glowI, m.glow0[0] + ox, m.glow0[1] + oy, m.glow0[2] + oz);
+      at.needsUpdate = true;
+    }
     for (const rg of m.ranges) {
       if (rg.s + rg.n > rg.p.im.count) continue; // der Zug wurde zurückgenommen
       const arr = rg.p.im.instanceMatrix.array;

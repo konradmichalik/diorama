@@ -256,3 +256,54 @@ window.__peak = async ms => {
   }
   return [calls, tris];
 };
+window.__visit = (k, frac) => {
+  if (visit.g) visit.g.visible = false;
+  startVisitor(k);
+  visit.t = visit.dur * (frac || 0);
+};
+window.__feast = (q, r) => feast(q || 0, r || 0, 0);
+window.__lapse = () => playLapse();
+window.__watch = () => enterCalm('watch');
+window.__calm = () => [calm, anims.length, feasts.length, visit.kind, glitter.p.visible, glow.cap];
+window.__finishNow = () => {
+  while (!over) window.__auto(1);
+  return tiles.length;
+};
+window.__visitAt = () => {
+  if (!visit.g) return null;
+  const p = visit.g.position.clone().project(camera);
+  return [
+    visit.kind,
+    visit.g.visible,
+    +visit.g.scale.x.toFixed(2),
+    visit.g.position.toArray().map(v => +v.toFixed(1)),
+    +p.x.toFixed(2),
+    +p.y.toFixed(2),
+    +p.z.toFixed(3),
+    isle.c.toArray().map(v => +v.toFixed(1)),
+    +isle.ext.toFixed(1),
+    visit.g.parent === scene
+  ];
+};
+window.__brolly = () => {
+  const ms = movers.filter(m => m.rainOnly);
+  return [
+    ms.length,
+    movers.filter(m => m.glowI !== undefined).length,
+    ms.length ? +ms[0].ranges[0].p.im.instanceMatrix.array[ms[0].ranges[0].s * 16 + 13].toFixed(2) : null
+  ];
+};
+window.__lifeCost = () => {
+  const t0 = performance.now();
+  for (let i = 0; i < 5000; i++) {
+    stepVisitors(0);
+    stepFeasts(0);
+    stepGlitter();
+    stepCalm(0);
+    stepMovers(T);
+  }
+  const all = (performance.now() - t0) / 5;
+  const t1 = performance.now();
+  for (let i = 0; i < 5000; i++) stepMovers(T);
+  return [+all.toFixed(2), +((performance.now() - t1) / 5).toFixed(2), movers.length]; // Mikrosekunden je Bild: alles, davon bewegte Figuren
+};

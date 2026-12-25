@@ -157,7 +157,7 @@ void main() {
   // am Boden am hellsten, nach oben verliert sich die Bahn im Himmel
   float along = smoothstep(0.0, 0.1, vUv.y) * pow(1.0 - vUv.y, 1.2);
   float breathe = 0.65 + 0.35 * sin(uT * 0.35 + vPh);
-  gl_FragColor = vec4(vec3(1.0, 0.92, 0.72) * across * along * breathe * uK * 0.3, 1.0);
+  gl_FragColor = vec4(vec3(1.0, 0.92, 0.72) * across * along * breathe * uK * 0.12, 1.0);
 }`
     })
   );
@@ -228,7 +228,7 @@ function stepWeather(dt) {
       wx.forced = false;
       wx.wait = 100 + Math.random() * 140;
     }
-  } else if (!over && !photo) {
+  } else if ((!over || calm === 'watch') && !photo && calm !== 'lapse') {
     wx.wait -= dt;
     if (wx.wait <= 0) {
       const kind = pickWeather();

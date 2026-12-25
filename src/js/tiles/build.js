@@ -88,6 +88,7 @@ function fuse(g, live) {
     }
   }
 }
+const cur0 = () => (CUR.movers ? CUR.movers.length : 0);
 function buildTile(w, t, cx, cz) {
   useWorld(w);
   const starts = w.pools.map(p => p.im.count),
@@ -103,9 +104,24 @@ function buildTile(w, t, cx, cz) {
     // ein Spaziergänger am Dorfrand
     const a = rand() * TAU,
       [x, z] = [Math.cos(a) * 0.66, Math.sin(a) * 0.66];
-    moving({ kind: 'walk', dx: -Math.sin(a), dz: Math.cos(a), amp: 0.2 }, () =>
-      figure(cx, cz, x, 0, z, ['#C8402F', '#2F6B9A', '#4E8F45', '#E9C46A'][Math.floor(rand() * 4)], rand)
-    );
+    const walk = { kind: 'walk', dx: -Math.sin(a), dz: Math.cos(a), amp: 0.2 },
+      n0 = cur0();
+    moving(walk, () => figure(cx, cz, x, 0, z, ['#C8402F', '#2F6B9A', '#4E8F45', '#E9C46A'][Math.floor(rand() * 4)], rand));
+    if (cur0() > n0) {
+      // dazu gehören ein Schirm, der nur bei Regen zu sehen ist, und der Schein einer Laterne für die Nacht
+      const me = CUR.movers[CUR.movers.length - 1],
+        gi = glow.n;
+      addGlow(new THREE.Vector3(cx + x, 0.1, cz + z));
+      if (glow.n > gi) me.glowI = gi;
+      moving(Object.assign({ rainOnly: true }, walk), () => {
+        L.mstem.push({ m: m4(cx + x + 0.012, 0.118 - 30, cz + z, 0.5, 4.2, 0.5) });
+        L.mcap.push({
+          m: m4(cx + x + 0.012, 0.15 - 30, cz + z, 2.7, 1.5, 2.7),
+          c: col(['#D9573F', '#EBC24F', '#4FA6D8'][Math.floor(rand() * 3)])
+        });
+      });
+      CUR.movers[CUR.movers.length - 1].ph = me.ph; // Schirm und Träger gehen im Gleichschritt
+    }
   }
   if (w.main && fuseOn)
     fuse(

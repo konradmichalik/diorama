@@ -4965,6 +4965,56 @@ body.tut-early .quests {
     animation: none !important;
   }
 }
+
+/* ---------- Ruhe: Zuschauen und Zeitraffer blenden alles außer der Insel aus ---------- */
+.calm .hud,
+.calm .tray,
+.calm .quests,
+.calm #labels,
+.calm #cheers,
+.calm #dbg,
+.calm #update {
+  display: none !important;
+}
+.calmRow {
+  margin-top: 6px;
+}
+.calmExit {
+  position: absolute;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 30;
+  translate: -50% 0;
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(20, 50, 59, 0.72);
+  color: #fbf8ec;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  animation: calmFade 1s ease 5s forwards;
+}
+.calmExit[hidden] {
+  display: none;
+}
+.calmExit:hover,
+.calmExit:focus-visible,
+.lapsing .calmExit {
+  opacity: 1 !important;
+  animation: none;
+}
+@keyframes calmFade {
+  to {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #lapse {
+    display: none;
+  }
+}
 </style>
 </head>
 <body>
@@ -5074,6 +5124,7 @@ body.tut-early .quests {
     <p class="voyageHint">Tippen zum Anlegen</p>
   </div>
 </div>
+<button class="calmExit" id="calmExit" hidden>Zurück</button>
 <div class="finale" id="finale" role="dialog" aria-labelledby="finaleKicker" hidden>
   <div class="finaleSky" id="finaleSky" aria-hidden="true"></div>
   <div class="finaleIn">
@@ -5213,6 +5264,10 @@ body.tut-early .quests {
       <button id="otherMode" class="quiet">Andere Spielart</button>
       <button id="share" class="quiet" title="Ergebnis kopieren">Kopieren</button>
     </div>
+    <div class="row calmRow">
+      <button id="lapse" class="quiet">Zeitraffer</button>
+      <button id="watch" class="quiet">Zuschauen</button>
+    </div>
   </div>
 </section>
 
@@ -5240,6 +5295,6 @@ body.tut-early .quests {
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="game.js?v=b25a9025"></script>
+<script src="game.js?v=53ce63a0"></script>
 </body>
 </html>

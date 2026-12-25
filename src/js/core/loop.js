@@ -53,8 +53,10 @@ function frame() {
 
   /* fallende Kacheln */
   for (const a of anims) {
-    const k = Math.max(0, Math.min(1, (now - a.t0) / 0.62)),
-      dy = (a.h || 1.7) * (1 - bounce(k));
+    const pending = a.lapse !== undefined && now < a.t0, // Zeitraffer: die Kachel ist noch nicht an der Reihe
+      k = Math.max(0, Math.min(1, (now - a.t0) / 0.62)),
+      dy = pending ? 500 : (a.h || 1.7) * (1 - bounce(k));
+    if (a.lapse !== undefined && !pending && !a.shown) lapseShow(a);
     a.g.position.y = dy;
     a.wg.position.y = dy;
     for (const rg of a.ranges) {
@@ -70,6 +72,7 @@ function frame() {
   stepMeet(T);
   if (demo && nightK > 0.45 !== introDark) $('intro').classList.toggle('dark', (introDark = nightK > 0.45)); // Schrift auf dem Himmel: nachts hell
   stepFish();
+  stepCalm(now);
   stepWinter(T);
   flush(MAIN);
 
@@ -84,13 +87,18 @@ function frame() {
           : Math.max(dayMax, 0.06 + 0.84 * (placed / Math.max(1, placed + remaining)));
   }
   stepLook(dt);
-  const target = photo && photoDay !== null ? ZEN_U[photoDay] : over ? 1 : mode === 'zen' ? ZEN_U[zenDay] : dayMax,
+  const target = calm ? calmDay() : photo && photoDay !== null ? ZEN_U[photoDay] : over ? 1 : mode === 'zen' ? ZEN_U[zenDay] : dayMax,
     dayMoving = Math.abs(target - uDay) > 0.002;
   uDay += (target - uDay) * (RM ? 1 : Math.min(1, dt * 0.7));
   /* Schatten nur neu berechnen, wenn sich etwas Sichtbares ändert, sonst in jedem dritten Bild */
   fc++;
-  if (anims.length || dayMoving || (quality.live && fc & 1) || fc % 30 === 0) renderer.shadowMap.needsUpdate = true; // Wolken ziehen langsam: jedes zweite Bild genügt
+  // beim Zuschauen wandert die Sonne ständig, aber langsam: dort genügt jedes dritte Bild
+  if (anims.length || (dayMoving && (calm !== 'watch' || fc % 3 === 0)) || (quality.live && fc & 1) || fc % 30 === 0)
+    renderer.shadowMap.needsUpdate = true; // Wolken ziehen langsam: jedes zweite Bild genügt
   stepWeather(dt);
+  stepVisitors(dt);
+  stepFeasts(now);
+  stepGlitter();
   stepMood(dt);
   applyDay(uDay);
   sun.position.x += isle.c.x;
@@ -174,8 +182,8 @@ function frame() {
       s.base.y + p * 0.65,
       s.base.z + Math.cos(p * 4 + s.ph) * 0.04
     );
-    s.m.scale.setScalar(0.02 + p * 0.07);
-    s.m.material.opacity = (1 - p) * 0.5 * Math.min(1, p * 8);
+    s.m.scale.setScalar((0.02 + p * 0.07) * (1 + 0.7 * wx.snow)); // wenn es schneit, wird kräftiger geheizt
+    s.m.material.opacity = (1 - p) * (0.5 + 0.3 * wx.snow) * Math.min(1, p * 8);
   }
   const drift = ease(0.03);
   soft.x += (isle.c.x - soft.x) * drift;

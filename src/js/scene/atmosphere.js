@@ -97,7 +97,7 @@ const glow = (() => {
   );
   p.frustumCulled = false;
   scene.add(p);
-  return { p, n: 0 };
+  return { p, n: 0, cap: Infinity };
 })();
 function addGlow(v) {
   if (glow.n >= GLOWCAP) return;
@@ -126,6 +126,8 @@ function updateAtmosphere() {
   waterMat.envMapIntensity = 0.2 + 0.8 * day;
   winMat.envMapIntensity = 0.5 * day;
   glow.p.material.opacity = nightK * 0.9;
+  // in der Dämmerung gehen die Lichter nacheinander an; im Zeitraffer nur die der schon gebauten Kacheln
+  glow.p.geometry.setDrawRange(0, Math.min(glow.cap, Math.ceil(glow.n * Math.max(0, Math.min(1, (nightK - 0.15) / 0.6)))));
   // Grundton und Dichte kommen von der Insel, Jahreszeiten legen Schnee, Laub oder Blüten darüber
   const season = Math.max(lookNow.snow, lookNow.leaves, lookNow.petals),
     [ar, ag, ab] = moodNow.air;

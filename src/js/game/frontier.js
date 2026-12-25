@@ -116,7 +116,7 @@ function refreshFrontier() {
   marks.forEach((m, i) => {
     const c = cells[i],
       gh = c ? null : ghosts[i - cells.length];
-    m.visible = !!(c || gh) && !demo && !photo;
+    m.visible = !!(c || gh) && !demo && !photo && !calm;
     if (labels[i]) labels[i].el.hidden = !c || mode === 'zen' || (c.g <= 0 && !c.bonus && c.turn < 2);
     if (gh) {
       const [gx, gz] = pos(gh[0], gh[1]);
