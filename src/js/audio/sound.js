@@ -280,15 +280,16 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ---------- Geräuschkulisse: wer nah an die Insel heranfährt, hört leise, was dort liegt. Wind in den Bäumen, Wasser, Wiese, Berg, nachts Grillen. ---------- */
-const amb = { on: false, bus: null, layers: {}, next: 0, mix: {}, close: 0, birdAt: 0, cricketAt: 0 };
+const amb = { on: false, bus: null, layers: {}, next: 0, mix: {}, close: 0, birdAt: 0, cricketAt: 0, lapAt: 0, dropAt: 0 };
 const AMB_LAYERS = {
   // Filter, Mittenfrequenz, Güte, Grundpegel, Tempo und Tiefe des langsamen An- und Abschwellens
-  wald: ['bandpass', 1100, 0.6, 0.5, 0.13, 0.45],
+  wald: ['bandpass', 1100, 0.6, 0.34, 0.13, 0.8],
   wiese: ['highpass', 3800, 0.5, 0.16, 0.21, 0.5],
-  feld: ['bandpass', 2600, 0.9, 0.22, 0.17, 0.55],
-  wasser: ['lowpass', 620, 0.7, 0.55, 0.31, 0.6],
-  berg: ['bandpass', 330, 0.8, 0.6, 0.07, 0.5],
-  wueste: ['bandpass', 520, 0.5, 0.4, 0.05, 0.6]
+  feld: ['bandpass', 2600, 0.9, 0.16, 0.17, 0.8],
+  // Wasser hat fast kein Dauerrauschen (das klänge wie ein Lüfter): es lebt von einzelnen Wellen und Glucksern, siehe stepAmbience
+  wasser: ['lowpass', 420, 0.5, 0.07, 0.19, 0.9],
+  berg: ['bandpass', 330, 0.8, 0.36, 0.07, 0.85],
+  wueste: ['bandpass', 520, 0.5, 0.28, 0.05, 0.85]
 };
 function ambStart() {
   if (amb.on || !audio() || !sfxBus) return;
@@ -315,10 +316,21 @@ function ambStart() {
     lg.gain.value = depth / 2;
     lfo.connect(lg);
     lg.connect(swell.gain);
+    // ein zweites, langsameres Schwellen mit krummem Tempo: so kommen Böen und Pausen statt eines gleichmäßigen Rauschens
+    const gust = ac.createGain(),
+      lfo2 = ac.createOscillator(),
+      lg2 = ac.createGain();
+    gust.gain.value = 0.55;
+    lfo2.frequency.value = rate * 0.37 + 0.011;
+    lg2.gain.value = 0.45;
+    lfo2.connect(lg2);
+    lg2.connect(gust.gain);
+    lfo2.start();
     g.gain.value = 0;
     src.connect(fl);
     fl.connect(swell);
-    swell.connect(g);
+    swell.connect(gust);
+    gust.connect(g);
     g.connect(amb.bus);
     src.start();
     lfo.start();
@@ -354,7 +366,7 @@ function stepAmbience(now) {
   amb.mix = mix;
   const at = ac.currentTime,
     night = nightK > 0.55;
-  amb.bus.gain.setTargetAtTime(close * close * 0.5, at, 0.5);
+  amb.bus.gain.setTargetAtTime(close * close * 0.42, at, 0.5);
   for (const key in amb.layers) {
     const share = sum ? mix[key] / sum : 0;
     amb.layers[key].gain.setTargetAtTime(share * AMB_LAYERS[key][3] * (night && key !== 'wasser' ? 0.6 : 1), at, 0.6);
@@ -378,6 +390,40 @@ function stepAmbience(now) {
         f * 1.25,
         0.012
       );
+  }
+  // Wasser: eine Welle läuft an und verebbt, dazwischen ein leises Glucksen
+  const wet = mix.wasser / sum;
+  if (wet > 0.12 && now > amb.lapAt) {
+    amb.lapAt = now + 1.6 + Math.random() * 2.6;
+    const src = ac.createBufferSource(),
+      fl = ac.createBiquadFilter(),
+      g = ac.createGain(),
+      dur = 0.9 + Math.random() * 0.7,
+      peak = 0.5 * wet * (0.6 + Math.random() * 0.4);
+    src.buffer = noiseBuf;
+    src.loop = true;
+    src.playbackRate.value = 0.6 + Math.random() * 0.3;
+    fl.type = 'bandpass';
+    fl.Q.value = 0.9;
+    fl.frequency.setValueAtTime(500, at);
+    fl.frequency.exponentialRampToValueAtTime(1500, at + dur * 0.35); // die Welle läuft auf: heller
+    fl.frequency.exponentialRampToValueAtTime(600, at + dur); // und zieht sich zurück
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.linearRampToValueAtTime(peak, at + dur * 0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    src.connect(fl);
+    fl.connect(g);
+    g.connect(amb.bus);
+    src.start(at);
+    src.stop(at + dur + 0.1);
+  }
+  if (wet > 0.12 && now > amb.dropAt) {
+    amb.dropAt = now + 0.7 + Math.random() * 2.4;
+    const n = 1 + Math.floor(Math.random() * 3);
+    for (let k = 0; k < n; k++) {
+      const f = 380 + Math.random() * 420;
+      osc('sine', f, at + 0.04 + k * (0.07 + Math.random() * 0.08), 0.07, 0.16 * wet, amb.bus, f * 1.9, 0.004);
+    }
   }
   if (night && open > 0.15 && now > amb.cricketAt) {
     amb.cricketAt = now + 0.9 + Math.random() * 1.6;
