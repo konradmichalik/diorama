@@ -236,6 +236,14 @@ function stepWeather(dt) {
       else wx.wait = 60;
     }
   }
+  if (!wx.kind && wx.bowHold <= 0 && wx.rain + wx.snow + wx.rays + wx.bow < 0.004) {
+    // nichts am Himmel: die meiste Zeit endet der Schritt hier
+    if (wxRain.visible || wxSnow.visible || wxRays.visible || wxBow.visible)
+      wxRain.visible = wxSnow.visible = wxRays.visible = wxBow.visible = false;
+    wx.rain = wx.snow = wx.rays = wx.bow = 0;
+    wxSky[0] = wxSky[1] = wxSky[2] = wxSun = 1;
+    return;
+  }
   wx.bowHold = Math.max(0, wx.bowHold - dt);
   const k = Math.min(1, dt * 0.3);
   wx.rain += ((wx.kind === 'rain' ? 1 : 0) - wx.rain) * k;
@@ -254,7 +262,7 @@ function stepWeather(dt) {
   wxU.uPx.value = (canvas.height || 600) / (2 * Math.tan((camera.fov * Math.PI) / 360));
   wxRain.visible = wx.rain > 0.01;
   wxSnow.visible = wx.snow > 0.01;
-  wxRays.visible = wx.rays > 0.01 && nightK < 0.6;
+  wxRays.visible = wx.rays > 0.01 && nightK < 0.6 && quality.level >= 2; // große, durchscheinende Flächen: auf der Stufe Niedrig bleibt nur das wärmere Licht
   wxBow.visible = wx.bow > 0.01;
   if (wxRain.visible) {
     wxU.uK.value = wx.rain;

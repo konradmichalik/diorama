@@ -187,7 +187,9 @@ function frame() {
     const a = c.a + c.t;
     c.g.position.set(soft.x + Math.cos(a) * (c.r - 2 + cr), c.y + moodNow.cloudY, soft.z + Math.sin(a) * (c.r - 2 + cr));
     c.g.rotation.y = -a;
-    c.g.scale.setScalar(Math.max(0.0001, Math.min(1, moodNow.cloudN - c.i)));
+    const cs = Math.min(1, moodNow.cloudN - c.i);
+    c.g.visible = cs > 0.01; // eine Wolke, die es auf dieser Insel nicht gibt, kostet auch keinen Zeichenaufruf und keinen Schatten
+    if (c.g.visible) c.g.scale.setScalar(cs);
   }
   for (const b of birds) {
     // Art der Vögel je Insel: Schwalben flink und tief, Störche und Möwen gemächlich, Greifvögel gleiten hoch oben mit erhobenen Schwingen
@@ -201,7 +203,10 @@ function frame() {
       soft.z + Math.sin(a) * rr + Math.sin(b.ph) * 0.5
     );
     b.g.rotation.y = -a;
-    b.g.scale.setScalar(moodNow.birdSize * Math.max(0.0001, Math.min(1, moodNow.birdN - b.i)));
+    const bs = Math.min(1, moodNow.birdN - b.i);
+    b.g.visible = bs > 0.01;
+    if (!b.g.visible) continue;
+    b.g.scale.setScalar(moodNow.birdSize * bs);
     const f = Math.sin(b.fl + b.ph) * moodNow.flapA + (0.6 - moodNow.flapA) * 0.35;
     b.l.rotation.z = f;
     b.r.rotation.z = -f;

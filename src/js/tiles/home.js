@@ -99,6 +99,7 @@ function buildHome(g, P, cx, cz, rand, kind) {
     fg.computeVertexNormals();
     add(fg, M.pennant, 0, 0, 0, g, false);
   }
+  if (W.main && fuseOn) fuse(b, new Set()); // Korb, Seile und Laterne des Ballons zu wenigen Teilen bündeln; die Gruppe selbst bleibt beweglich
   W.main && animated.homes.push({ b, rope, ph: rand() * 6 });
   /* Der Lagerplatz bleibt derselbe, seine Umgebung richtet sich nach der Insel der Reise */
   const clear = [

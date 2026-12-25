@@ -219,11 +219,7 @@ window.__bench = (base, moves, fuse) => {
 window.__snow = () => [isWinter(), snowmen.size, fish.g ? fish.g.visible : false];
 window.__music = () => [musicOn, ac ? ac.state : '-', barNo, theme().bar, moodKey()];
 window.__voySound = t => sfxVoyage(t);
-window.__sky = () => [
-  birds.filter(b => b.g.scale.x > 0.01).length,
-  clouds.filter(c => c.g.scale.x > 0.5).length,
-  +M.soil.color.r.toFixed(2)
-];
+window.__sky = () => [birds.filter(b => b.g.visible).length, clouds.filter(c => c.g.visible).length, +M.soil.color.r.toFixed(2)];
 window.__finale = () => openFinale();
 window.__wx = kind => {
   // setzt eine Wetterart sofort auf volle Stärke, damit Aufnahmen nicht auf das Einblenden warten müssen
@@ -232,4 +228,31 @@ window.__wx = kind => {
   startWeather(kind === 'bow' ? null : kind, true);
   wx.hold = 600;
   wx[kind] = 1;
+};
+window.__wxCost = () => {
+  const t0 = performance.now();
+  for (let i = 0; i < 20000; i++) stepWeather(0);
+  return +((performance.now() - t0) / 20).toFixed(4); // Mikrosekunden je Aufruf
+};
+window.__frames = ms =>
+  new Promise(done => {
+    let n = 0;
+    const t0 = performance.now(),
+      tick = () => {
+        n++;
+        performance.now() - t0 < ms ? requestAnimationFrame(tick) : done(+((performance.now() - t0) / n).toFixed(1));
+      };
+    requestAnimationFrame(tick);
+  });
+window.__peak = async ms => {
+  // höchste Zahl an Zeichenaufrufen und Dreiecken über mehrere Bilder (mit Schattenlauf)
+  let calls = 0,
+    tris = 0;
+  const t0 = performance.now();
+  while (performance.now() - t0 < ms) {
+    await new Promise(requestAnimationFrame);
+    calls = Math.max(calls, renderer.info.render.calls);
+    tris = Math.max(tris, renderer.info.render.triangles);
+  }
+  return [calls, tris];
 };

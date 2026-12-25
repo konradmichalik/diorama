@@ -2571,6 +2571,7 @@ function buildHome(g, P, cx, cz, rand, kind) {
     fg.computeVertexNormals();
     add(fg, M.pennant, 0, 0, 0, g, false);
   }
+  if (W.main && fuseOn) fuse(b, new Set()); // Korb, Seile und Laterne des Ballons zu wenigen Teilen bündeln; die Gruppe selbst bleibt beweglich
   W.main && animated.homes.push({ b, rope, ph: rand() * 6 });
   /* Der Lagerplatz bleibt derselbe, seine Umgebung richtet sich nach der Insel der Reise */
   const clear = [
@@ -4939,6 +4940,14 @@ function stepWeather(dt) {
       else wx.wait = 60;
     }
   }
+  if (!wx.kind && wx.bowHold <= 0 && wx.rain + wx.snow + wx.rays + wx.bow < 0.004) {
+    // nichts am Himmel: die meiste Zeit endet der Schritt hier
+    if (wxRain.visible || wxSnow.visible || wxRays.visible || wxBow.visible)
+      wxRain.visible = wxSnow.visible = wxRays.visible = wxBow.visible = false;
+    wx.rain = wx.snow = wx.rays = wx.bow = 0;
+    wxSky[0] = wxSky[1] = wxSky[2] = wxSun = 1;
+    return;
+  }
   wx.bowHold = Math.max(0, wx.bowHold - dt);
   const k = Math.min(1, dt * 0.3);
   wx.rain += ((wx.kind === 'rain' ? 1 : 0) - wx.rain) * k;
@@ -4957,7 +4966,7 @@ function stepWeather(dt) {
   wxU.uPx.value = (canvas.height || 600) / (2 * Math.tan((camera.fov * Math.PI) / 360));
   wxRain.visible = wx.rain > 0.01;
   wxSnow.visible = wx.snow > 0.01;
-  wxRays.visible = wx.rays > 0.01 && nightK < 0.6;
+  wxRays.visible = wx.rays > 0.01 && nightK < 0.6 && quality.level >= 2; // große, durchscheinende Flächen: auf der Stufe Niedrig bleibt nur das wärmere Licht
   wxBow.visible = wx.bow > 0.01;
   if (wxRain.visible) {
     wxU.uK.value = wx.rain;
@@ -6184,7 +6193,7 @@ function celebrate(title, reward, delay, kicker, glyph) {
 function behindCloud(x, y, z) {
   const cp = camera.position;
   for (const c of clouds) {
-    if (c.g.scale.x < 0.5) continue; // auf dieser Insel nicht am Himmel
+    if (!c.g.visible || c.g.scale.x < 0.5) continue; // auf dieser Insel nicht am Himmel
     const g = c.g,
       th = g.rotation.y,
       ca = Math.cos(th),
@@ -9689,7 +9698,7 @@ function stepAmbience(now) {
   if (wx.rain > 0.15) {
     // Regen: viele einzelne, sehr kurze Tropfen in wechselnder Höhe; kein Dauerrauschen, das wie ein Lüfter klänge
     const t0 = ac.currentTime;
-    for (let i = 0, n = Math.round(9 * wx.rain); i < n; i++)
+    for (let i = 0, n = Math.round(6 * wx.rain); i < n; i++)
       noise(
         t0 + Math.random() * 0.35,
         0.03 + Math.random() * 0.03,
@@ -10948,7 +10957,9 @@ function frame() {
     const a = c.a + c.t;
     c.g.position.set(soft.x + Math.cos(a) * (c.r - 2 + cr), c.y + moodNow.cloudY, soft.z + Math.sin(a) * (c.r - 2 + cr));
     c.g.rotation.y = -a;
-    c.g.scale.setScalar(Math.max(0.0001, Math.min(1, moodNow.cloudN - c.i)));
+    const cs = Math.min(1, moodNow.cloudN - c.i);
+    c.g.visible = cs > 0.01; // eine Wolke, die es auf dieser Insel nicht gibt, kostet auch keinen Zeichenaufruf und keinen Schatten
+    if (c.g.visible) c.g.scale.setScalar(cs);
   }
   for (const b of birds) {
     // Art der Vögel je Insel: Schwalben flink und tief, Störche und Möwen gemächlich, Greifvögel gleiten hoch oben mit erhobenen Schwingen
@@ -10962,7 +10973,10 @@ function frame() {
       soft.z + Math.sin(a) * rr + Math.sin(b.ph) * 0.5
     );
     b.g.rotation.y = -a;
-    b.g.scale.setScalar(moodNow.birdSize * Math.max(0.0001, Math.min(1, moodNow.birdN - b.i)));
+    const bs = Math.min(1, moodNow.birdN - b.i);
+    b.g.visible = bs > 0.01;
+    if (!b.g.visible) continue;
+    b.g.scale.setScalar(moodNow.birdSize * bs);
     const f = Math.sin(b.fl + b.ph) * moodNow.flapA + (0.6 - moodNow.flapA) * 0.35;
     b.l.rotation.z = f;
     b.r.rotation.z = -f;
@@ -11347,7 +11361,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '74bc5021';
+const VERSION = 'b25a9025';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },

@@ -504,7 +504,7 @@ function stepAmbience(now) {
   if (wx.rain > 0.15) {
     // Regen: viele einzelne, sehr kurze Tropfen in wechselnder Höhe; kein Dauerrauschen, das wie ein Lüfter klänge
     const t0 = ac.currentTime;
-    for (let i = 0, n = Math.round(9 * wx.rain); i < n; i++)
+    for (let i = 0, n = Math.round(6 * wx.rain); i < n; i++)
       noise(
         t0 + Math.random() * 0.35,
         0.03 + Math.random() * 0.03,
