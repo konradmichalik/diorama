@@ -16,7 +16,7 @@ no assets to load. The in-game text is German.
 ## ✨ Features
 
 - **Journey**: seven islands with three stages each, set in different seasons or at night; every stage has its own goal.
-- **Discoveries**: landscapes react to their neighbours and turn into 46 variants, some rare, some bound to a season or the night.
+- **Discoveries**: landscapes react to their neighbours and turn into 50 variants, some rare, some bound to a season or the night.
 - **Quests**: several are active at once; a fulfilled quest scores and refills the tile stack.
 - **Free play**: a free island, a zen mode without score, a daily island with the same tiles for everyone and a different rule each day, and a stormy island where exposed tiles are blown away.
 - **Unlockable landscapes**: the desert and a river that visibly joins neighbouring rivers and water.
