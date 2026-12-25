@@ -372,6 +372,11 @@ function stepAmbience(now) {
     mix[key] += w;
     sum += w;
   }
+  if (isWinter()) {
+    // gefrorenes Wasser rauscht und gluckst nicht
+    sum = sum - mix.wasser < 1e-6 ? 0 : sum - mix.wasser;
+    mix.wasser = 0;
+  }
   amb.close = close;
   amb.mix = mix;
   const at = ac.currentTime,

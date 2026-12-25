@@ -40,6 +40,7 @@ function stepMovers(t, list) {
   if (!list.length || RM || (TIERS[quality.level] || {}).extras === false) return; // auf der kleinsten Grafikstufe bleibt alles stehen
   for (const m of list) {
     if (m.owner && anims.includes(m.owner)) continue; // solange die Kachel noch fällt
+    if (m.kind === 'swim' && isWinter()) continue; // Enten und Schwäne bleiben auf dem Eis stehen
     const [ox, oy, oz] = MOVES[m.kind](m, t);
     for (const rg of m.ranges) {
       if (rg.s + rg.n > rg.p.im.count) continue; // der Zug wurde zurückgenommen

@@ -407,6 +407,7 @@ function stepMovers(t, list) {
   if (!list.length || RM || (TIERS[quality.level] || {}).extras === false) return; // auf der kleinsten Grafikstufe bleibt alles stehen
   for (const m of list) {
     if (m.owner && anims.includes(m.owner)) continue; // solange die Kachel noch fällt
+    if (m.kind === 'swim' && isWinter()) continue; // Enten und Schwäne bleiben auf dem Eis stehen
     const [ox, oy, oz] = MOVES[m.kind](m, t);
     for (const rg of m.ranges) {
       if (rg.s + rg.n > rg.p.im.count) continue; // der Zug wurde zurückgenommen
@@ -6372,7 +6373,8 @@ function fishBuild() {
 }
 const fishWait = () => performance.now() + 6000 + Math.random() * 9000;
 function stepFish() {
-  if (RM || quality.level < 3) {
+  if (RM || quality.level < 3 || isWinter()) {
+    // im Winter liegt Eis auf dem Wasser: kein Fisch springt hindurch
     if (fish.g) fish.g.visible = false;
     fish.t0 = 0;
     return;
@@ -6428,6 +6430,91 @@ on('newGame', () => {
   fish.t0 = 0;
   fish.at = 0;
 });
+/* ---------- Winter: das Wasser ist gefroren, also ruht alles, was darauf schwimmt; dafür stehen Schneemänner auf der Insel ---------- */
+const isWinter = () => !!shownSeason && shownSeason.key === 'winter';
+const snowmen = new Map(); // Kachelschlüssel → Figur
+const SNOW = { white: null, coal: null, carrot: null, wood: null, red: null };
+function snowmanBuild(seed) {
+  if (!SNOW.white) {
+    SNOW.white = mat('#F7FAFB');
+    SNOW.coal = mat('#2B2B2E');
+    SNOW.carrot = mat('#E8843A');
+    SNOW.wood = mat('#6B4A33');
+    SNOW.red = mat('#C8402F');
+  }
+  const g = new THREE.Group(),
+    rand = rng((seed ^ 0x5a0f11) >>> 0),
+    ball = (r, y, sy) => {
+      const m = add(new THREE.SphereGeometry(r, 12, 9), SNOW.white, 0, y, 0, g);
+      m.scale.y = sy;
+      return m;
+    };
+  ball(0.075, 0.062, 0.86);
+  ball(0.055, 0.155, 0.9);
+  ball(0.04, 0.228, 1);
+  // Kohleaugen, Knöpfe, Möhre
+  for (const [x, y] of [
+    [-0.014, 0.238],
+    [0.014, 0.238]
+  ])
+    add(new THREE.SphereGeometry(0.0055, 6, 5), SNOW.coal, x, y, 0.036, g, false);
+  for (const y of [0.135, 0.165]) add(new THREE.SphereGeometry(0.006, 6, 5), SNOW.coal, 0, y, 0.054, g, false);
+  const nose = add(new THREE.ConeGeometry(0.008, 0.04, 6), SNOW.carrot, 0, 0.226, 0.054, g, false);
+  nose.rotation.x = Math.PI / 2;
+  // Arme aus Zweigen
+  for (const s of [-1, 1]) {
+    const arm = add(new THREE.CylinderGeometry(0.004, 0.004, 0.09, 5), SNOW.wood, s * 0.078, 0.172, 0, g);
+    arm.rotation.z = s * (-1.05 - rand() * 0.3);
+  }
+  // Hut oder Schal, je nach Laune
+  if (rand() < 0.6) {
+    add(new THREE.CylinderGeometry(0.044, 0.044, 0.006, 12), SNOW.coal, 0, 0.262, 0, g);
+    add(new THREE.CylinderGeometry(0.027, 0.029, 0.04, 12), SNOW.coal, 0, 0.284, 0, g);
+  }
+  const scarf = add(new THREE.TorusGeometry(0.035, 0.009, 6, 14), SNOW.red, 0, 0.196, 0, g);
+  scarf.rotation.x = Math.PI / 2;
+  g.rotation.y = rand() * TAU;
+  g.userData.born = performance.now();
+  g.scale.setScalar(0.001);
+  return g;
+}
+/* Welche Kacheln einen Schneemann tragen: etwa jede vierte Wiese und jedes vierte Dorf, mindestens einer, sobald es eine solche Kachel gibt */
+let winterNext = 0;
+function stepWinter(now) {
+  // frisch gebaute wachsen kurz aus dem Schnee
+  for (const g of snowmen.values()) {
+    const k = Math.min(1, (performance.now() - g.userData.born) / 600);
+    if (g.scale.x < 1.35) g.scale.setScalar(Math.max(0.001, 1.35 * (1 - Math.pow(1 - k, 3))));
+  }
+  if (now < winterNext) return;
+  winterNext = now + 0.5;
+  const want = new Map();
+  if (isWinter()) {
+    const pool = tiles.filter(t => (t.type === 'wiese' || t.type === 'dorf') && t.opt !== 'home');
+    let picked = pool.filter(t => t.seed % 4 === 0);
+    if (!picked.length && pool.length) picked = [pool[0]];
+    for (const t of picked) want.set(key(t.q, t.r), t);
+  }
+  for (const [k, g] of snowmen) {
+    const t = want.get(k);
+    if (t && map.get(k) === t && g.userData.seed === t.seed) continue;
+    scene.remove(g);
+    g.traverse(o => o.geometry && o.geometry.dispose());
+    snowmen.delete(k);
+  }
+  for (const [k, t] of want) {
+    if (snowmen.has(k) || (t.built && anims.includes(t.built))) continue; // erst wenn die Kachel gelandet ist
+    const g = snowmanBuild(t.seed),
+      [cx, cz] = pos(t.q, t.r),
+      a = (t.seed % 360) * (Math.PI / 180),
+      d = t.type === 'dorf' ? 0.68 : 0.45;
+    g.userData.seed = t.seed;
+    g.position.set(cx + Math.cos(a) * d, 0, cz + Math.sin(a) * d);
+    scene.add(g);
+    snowmen.set(k, g);
+  }
+  if (snowmen.size || want.size) renderer.shadowMap.needsUpdate = true;
+}
 /* ---------- Miniaturen: flache Zeichnungen im Stil der Ladeanimation, für die Reiseroute und die Medaillen ---------- */
 const MINI = {
   wald: ['#7DB862', '#4F8442'],
@@ -8800,6 +8887,11 @@ function stepAmbience(now) {
     mix[key] += w;
     sum += w;
   }
+  if (isWinter()) {
+    // gefrorenes Wasser rauscht und gluckst nicht
+    sum = sum - mix.wasser < 1e-6 ? 0 : sum - mix.wasser;
+    mix.wasser = 0;
+  }
   amb.close = close;
   amb.mix = mix;
   const at = ac.currentTime,
@@ -9972,6 +10064,7 @@ function frame() {
   stepMeet(T);
   if (demo && nightK > 0.45 !== introDark) $('intro').classList.toggle('dark', (introDark = nightK > 0.45)); // Schrift auf dem Himmel: nachts hell
   stepFish();
+  stepWinter(T);
   flush(MAIN);
 
   /* Tageszeit folgt dem Stapel */
@@ -10060,10 +10153,12 @@ function frame() {
     o.b.position.y = Math.sin(T * 0.8 + o.ph) * 0.02;
     o.b.rotation.z = Math.sin(T * 0.5 + o.ph) * 0.025;
   }
-  for (const o of animated.boats) {
-    o.b.position.y = -0.1 + Math.sin(T * 1.6 + o.ph) * 0.006;
-    o.b.rotation.z = Math.sin(T * 1.1 + o.ph) * 0.04;
-  }
+  if (!isWinter())
+    for (const o of animated.boats) {
+      // im Winter liegen die Boote fest im Eis
+      o.b.position.y = -0.1 + Math.sin(T * 1.6 + o.ph) * 0.006;
+      o.b.rotation.z = Math.sin(T * 1.1 + o.ph) * 0.04;
+    }
   for (const s of smoke) {
     const p = (T * 0.14 + s.ph) % 1;
     s.m.position.set(
@@ -10477,7 +10572,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '3441634e';
+const VERSION = '3c9e64c5';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },

@@ -71,6 +71,7 @@
     "js/game/storm.js",
     "js/game/encounter.js",
     "js/game/fish.js",
+    "js/game/winter.js",
     "js/ui/minis.js",
     "js/journey/journal.js",
     "js/ui/find-card.js",

@@ -232,3 +232,7 @@ saves stay readable. Backup files written under either name are accepted.
 `fuse()` (`tiles/build.js`) runs at the end of every tile build on the island: all static meshes of the tile that share material and shadow flags are merged into one mesh. Moving parts (windmill blades, boats, lights) and mirrored meshes stay separate. On three fixed islands of 36 to 41 tiles this took the draw calls from 285/251/269 to 228/177/184. `window.__bench(seed, moves, fuse)` in the test hooks repeats the comparison.
 
 Note: `construct()` hands the island tile to the builder as `src`. Seams, landmarks of large areas and the Ultra detail depend on it.
+
+## Winter
+
+`isWinter()` (`game/winter.js`) is true while the shown season is winter. Then the water is ice: no fish jumps, swimming movers and boats rest, the water layer of the ambience is silent. `stepWinter` keeps snowmen on about every fourth meadow and village tile (at least one) and removes them when the season changes or the tile goes.

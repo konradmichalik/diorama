@@ -216,3 +216,4 @@ window.__bench = (base, moves, fuse) => {
   for (let i = 0; i < moves && !over; i++) window.__auto(1);
   return tiles.length;
 };
+window.__snow = () => [isWinter(), snowmen.size, fish.g ? fish.g.visible : false];

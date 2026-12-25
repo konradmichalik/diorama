@@ -70,6 +70,7 @@ function frame() {
   stepMeet(T);
   if (demo && nightK > 0.45 !== introDark) $('intro').classList.toggle('dark', (introDark = nightK > 0.45)); // Schrift auf dem Himmel: nachts hell
   stepFish();
+  stepWinter(T);
   flush(MAIN);
 
   /* Tageszeit folgt dem Stapel */
@@ -158,10 +159,12 @@ function frame() {
     o.b.position.y = Math.sin(T * 0.8 + o.ph) * 0.02;
     o.b.rotation.z = Math.sin(T * 0.5 + o.ph) * 0.025;
   }
-  for (const o of animated.boats) {
-    o.b.position.y = -0.1 + Math.sin(T * 1.6 + o.ph) * 0.006;
-    o.b.rotation.z = Math.sin(T * 1.1 + o.ph) * 0.04;
-  }
+  if (!isWinter())
+    for (const o of animated.boats) {
+      // im Winter liegen die Boote fest im Eis
+      o.b.position.y = -0.1 + Math.sin(T * 1.6 + o.ph) * 0.006;
+      o.b.rotation.z = Math.sin(T * 1.1 + o.ph) * 0.04;
+    }
   for (const s of smoke) {
     const p = (T * 0.14 + s.ph) % 1;
     s.m.position.set(
