@@ -92,6 +92,7 @@
     "js/ui/settings.js",
     "js/ui/backup.js",
     "js/dev/debug-panel.js",
+    "js/scene/dof.js",
     "js/scene/quality.js",
     "js/core/viewport.js",
     "js/core/loop.js",

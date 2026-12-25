@@ -202,3 +202,10 @@ saves stay readable. Backup files written under either name are accepted.
 - **Gifts.** Reactions with `gift: true` (`data/reactions.js`) give one tile once per island (`gifted`, saved and undone with the move); in modes without bonus tiles they give 20 points instead.
 - **Seams.** `seams(t, cx, cz)` (`tiles/seams.js`) decorates the edge towards each older neighbour of another type (reeds, stones, forest edge, fences, scree). The later tile owns the edge, so a rebuild looks the same as live play.
 - **Large areas.** From `BIG_AT` tiles of one type a tile gets `big` and `grand()` adds a landmark (tall pines, old tree, scarecrow, bell tower). Older tiles of the group are rebuilt when the group crosses the threshold; `big` is saved with the island.
+
+## Detail levels, Ultra and ambience
+
+- **Shape detail.** `LOD_GEO` (`scene/quality.js`) holds three versions of the most frequent shapes (tree crowns and bushes, conifers, rocks). `setLod` swaps the geometry of the instanced pools: coarse on Minimal and Niedrig (about a third fewer triangles on a full island), rounder on Ultra. Tiles are not rebuilt for this.
+- **Ultra.** A tier that is only chosen by hand; Auto never goes above Hoch. It adds `lush()` (`tiles/seams.js`: more grass, flowers, stones, lilies per tile; switching rebuilds the island once) and depth of field.
+- **Depth of field.** `drawScene()` (`scene/dof.js`) renders into a multisampled target with a depth texture and blurs by distance to the focus plane (the point the camera orbits). The target is marked so that three writes sRGB into plain RGBA8: translucent things then blend exactly as on screen. Frontier cells write depth while it is on. Photo mode renders directly.
+- **Ambience.** `stepAmbience` (`audio/sound.js`) runs about three times a second: looping filtered noise per landscape, mixed by which tiles lie around the camera target and faded in with zoom; single bird calls by day over forest and meadow, crickets at night. It follows the "Geräusche" switch.

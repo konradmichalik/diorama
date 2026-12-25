@@ -32,7 +32,8 @@ function turnsAt(q, r, item) {
   let out = 0;
   const see = id => {
     if (!RBY[id]) return;
-    out = Math.max(out, stats.found && stats.found[id] ? 1 : 2);
+    // nur Seltenes und Besonderes gilt als Fund, auf den ein Feld hinweist: einfache Verwandlungen entstehen ohnehin fast überall
+    out = Math.max(out, (stats.found && stats.found[id]) || !RBY[id].rare ? 1 : 2);
   };
   map.set(k, ghost);
   if (!item.opt) see(item.type + variantFor(q, r, item.type, item.opt, item.seed));

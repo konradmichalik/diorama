@@ -42,7 +42,7 @@ function fishBuild() {
 }
 const fishWait = () => performance.now() + 6000 + Math.random() * 9000;
 function stepFish() {
-  if (RM || quality.level !== TIERS.length - 1) {
+  if (RM || quality.level < 3) {
     if (fish.g) fish.g.visible = false;
     fish.t0 = 0;
     return;

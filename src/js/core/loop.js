@@ -199,9 +199,10 @@ function frame() {
     );
     fp.needsUpdate = true;
   }
-  renderer.render(scene, camera);
-  dbg.calls = renderer.info.render.calls;
-  dbg.tris = renderer.info.render.triangles;
+  stepAmbience(T);
+  drawScene();
+  dbg.calls = dof.on && !photo ? dof.calls : renderer.info.render.calls;
+  dbg.tris = dof.on && !photo ? dof.tris : renderer.info.render.triangles;
   lastDraw = now;
   /* Das Ladebild geht erst, wenn acht Bilder in Folge zügig kamen: dann ist das Vorwärmen wirklich durch */
   if (bootFrames >= 0) {

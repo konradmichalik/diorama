@@ -83,7 +83,10 @@ function refreshFrontier() {
     }
   }
   if ([...frontier.values()].some(c => c.turn === 2))
-    tipOnce('turnHint', 'Ein golden leuchtendes Feld mit ✦ heißt: Hier entstünde mit dieser Kachel eine neue Entdeckung.');
+    tipOnce(
+      'turnHint',
+      'Ein dunkles Feld mit ✦ heißt: Hier entstünde mit dieser Kachel eine seltene Entdeckung, die du noch nicht kennst.'
+    );
   let bestG = 0;
   for (const c of frontier.values()) bestG = Math.max(bestG, c.g);
   const cells = [...frontier.values()],

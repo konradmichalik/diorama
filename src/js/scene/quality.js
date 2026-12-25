@@ -3,6 +3,7 @@ const TIERS = [
   {
     key: 'min',
     name: 'Minimal',
+    lod: 0,
     ratio: 1,
     shadow: 0,
     soft: false,
@@ -13,6 +14,7 @@ const TIERS = [
   {
     key: 'low',
     name: 'Niedrig',
+    lod: 0,
     ratio: 1,
     shadow: 1024,
     soft: false,
@@ -23,6 +25,7 @@ const TIERS = [
   {
     key: 'mid',
     name: 'Mittel',
+    lod: 1,
     ratio: 1.5,
     shadow: 2048,
     soft: true,
@@ -33,15 +36,39 @@ const TIERS = [
   {
     key: 'high',
     name: 'Hoch',
+    lod: 1,
     ratio: 2,
     shadow: 4096,
     soft: true,
     live: true,
     extras: true,
     info: 'Volle Auflösung, feine Schatten, Wolkenschatten wandern flüssig mit.'
+  },
+  {
+    // nur von Hand wählbar: Auto geht nie über „Hoch“ hinaus
+    key: 'ultra',
+    name: 'Ultra',
+    lod: 2,
+    ratio: 3,
+    shadow: 4096,
+    soft: true,
+    live: true,
+    extras: true,
+    dof: true,
+    lush: true,
+    info: 'Für starke Geräte: echte Tiefenunschärfe, rundere Formen, dichteres Gras und Blumen, höchste Auflösung.'
   }
 ];
-const quality = { ratio: 1, level: -1, buf: [], skip: 0, live: false, locked: false, trial: null };
+/* Detailstufen der häufigsten Formen: Baumkronen und Büsche, Nadelbäume, Steine. Die Geometrie wird getauscht, die Kacheln bleiben, wie sie sind. */
+const LOD_GEO = {
+  blob: [jitter(new THREE.SphereGeometry(1, 6, 4), 0.12, 4), G_.blob, jitter(new THREE.SphereGeometry(1, 16, 11), 0.12, 4)],
+  cone: [new THREE.ConeGeometry(1, 1, 5, 1), G_.cone, new THREE.ConeGeometry(1, 1, 16, 1)],
+  rock: [jitter(new THREE.IcosahedronGeometry(0.1, 0), 0.035, 5), G_.rock, G_.rock]
+};
+function setLod(k) {
+  for (const key in LOD_GEO) MAIN.L[key].im.geometry = LOD_GEO[key][k];
+}
+const quality = { lush: false, ratio: 1, level: -1, buf: [], skip: 0, live: false, locked: false, trial: null };
 function setShadow(size) {
   if (sun.shadow.mapSize.x === size && sun.shadow.map) return;
   sun.shadow.mapSize.set(size, size);
@@ -61,6 +88,13 @@ function setLevel(l) {
   quality.level = l;
   quality.ratio = t.ratio;
   quality.live = t.live;
+  setLod(t.lod);
+  const lushNow = !!t.lush;
+  if (lushNow !== quality.lush) {
+    quality.lush = lushNow;
+    if (tiles.length) rebuildAll(); // dichteres Gras und Blumen gehören zur Kachel: einmal neu aufbauen
+  }
+  dofSet(!!t.dof);
   quality.skip = 60;
   quality.buf.length = 0;
   if (sun.castShadow !== t.shadow > 0) {
@@ -162,7 +196,7 @@ function applySettings() {
     ['setFps', 'fps']
   ])
     $(id).setAttribute('aria-checked', String(!!settings[k]));
-  for (const q of ['auto', 'high', 'mid', 'low', 'min']) $('q-' + q).setAttribute('aria-pressed', String(settings.quality === q));
+  for (const q of ['auto', 'ultra', 'high', 'mid', 'low', 'min']) $('q-' + q).setAttribute('aria-pressed', String(settings.quality === q));
   try {
     localStorage.setItem('diorama-settings', JSON.stringify(settings));
   } catch (e) {}

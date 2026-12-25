@@ -3834,6 +3834,43 @@ function grand(t, cx, cz) {
     }
   }
 }
+
+/* Stufe Ultra: jede Kachel bekommt mehr Kleinteile, passend zu ihrer Landschaft */
+function lush(t, cx, cz) {
+  const rand = rng((t.seed ^ 0x7f4a7c15) >>> 0),
+    spot = m => {
+      const [x, z] = randHex(rand, m);
+      return [cx + x, cz + z];
+    };
+  if (t.type === 'wiese' || t.type === 'wald' || t.type === 'dorf') {
+    tufts(cx, cz, rand, t.type === 'wiese' ? 70 : 40, t.type === 'wald' ? '#4F8F45' : '#7DB95A');
+    flowers(cx, cz, rand, t.type === 'wiese' ? 16 : 6, ['#F6EBD2', '#F2A7B5', '#FFD15C', '#B9A6E8']);
+    for (let i = 0; i < 3; i++) {
+      const [x, z] = spot(0.86);
+      rockAt(x, 0, z, 0.2 + rand() * 0.25, rand);
+    }
+    if (t.type === 'wald') shrooms(cx, cz, rand, 5);
+  } else if (t.type === 'feld') {
+    flowers(cx, cz, rand, 8, ['#D9573F', '#5B8DD9', '#F6EBD2']); // Mohn und Kornblumen im Feld
+  } else if (t.type === 'berg') {
+    for (let i = 0; i < 7; i++) {
+      const [x, z] = spot(0.9);
+      rockAt(x, 0, z, 0.25 + rand() * 0.5, rand);
+    }
+    tufts(cx, cz, rand, 24, '#7C9A62');
+  } else if (t.type === 'wasser') {
+    for (let i = 0; i < 4; i++) {
+      const [x, z] = spot(0.7),
+        r = 0.035 + rand() * 0.03;
+      L.lily.push({ m: m4(x, -0.097, z, r, 1, r, rand() * 6) });
+    }
+  } else if (t.type === 'wueste') {
+    for (let i = 0; i < 6; i++) {
+      const [x, z] = spot(0.9);
+      rockAt(x, 0, z, 0.2 + rand() * 0.35, rand, 0.62);
+    }
+  }
+}
 /* ---------- buildTile: setzt eine Kachel aus Sockel, Variante und Drehung zusammen ---------- */
 for (const R of RARES) {
   R.v = RV[R.key];
@@ -3919,6 +3956,7 @@ function buildTile(w, t, cx, cz) {
   if (w.main && t.q !== undefined) {
     seams(t, cx, cz);
     if (t.big) grand(t, cx, cz);
+    if (quality.lush && !t.opt) lush(t, cx, cz);
   }
   if (w.main) cur.emitters.forEach(addSmoke);
   const ranges = [];
@@ -4808,7 +4846,8 @@ function turnsAt(q, r, item) {
   let out = 0;
   const see = id => {
     if (!RBY[id]) return;
-    out = Math.max(out, stats.found && stats.found[id] ? 1 : 2);
+    // nur Seltenes und Besonderes gilt als Fund, auf den ein Feld hinweist: einfache Verwandlungen entstehen ohnehin fast überall
+    out = Math.max(out, (stats.found && stats.found[id]) || !RBY[id].rare ? 1 : 2);
   };
   map.set(k, ghost);
   if (!item.opt) see(item.type + variantFor(q, r, item.type, item.opt, item.seed));
@@ -5161,7 +5200,10 @@ function refreshFrontier() {
     }
   }
   if ([...frontier.values()].some(c => c.turn === 2))
-    tipOnce('turnHint', 'Ein golden leuchtendes Feld mit ✦ heißt: Hier entstünde mit dieser Kachel eine neue Entdeckung.');
+    tipOnce(
+      'turnHint',
+      'Ein dunkles Feld mit ✦ heißt: Hier entstünde mit dieser Kachel eine seltene Entdeckung, die du noch nicht kennst.'
+    );
   let bestG = 0;
   for (const c of frontier.values()) bestG = Math.max(bestG, c.g);
   const cells = [...frontier.values()],
@@ -6100,7 +6142,7 @@ function fishBuild() {
 }
 const fishWait = () => performance.now() + 6000 + Math.random() * 9000;
 function stepFish() {
-  if (RM || quality.level !== TIERS.length - 1) {
+  if (RM || quality.level < 3) {
     if (fish.g) fish.g.visible = false;
     fish.t0 = 0;
     return;
@@ -8375,6 +8417,112 @@ document.addEventListener('visibilitychange', () => {
     }
   }
 });
+
+/* ---------- Geräuschkulisse: wer nah an die Insel heranfährt, hört leise, was dort liegt. Wind in den Bäumen, Wasser, Wiese, Berg, nachts Grillen. ---------- */
+const amb = { on: false, bus: null, layers: {}, next: 0, mix: {}, close: 0, birdAt: 0, cricketAt: 0 };
+const AMB_LAYERS = {
+  // Filter, Mittenfrequenz, Güte, Grundpegel, Tempo und Tiefe des langsamen An- und Abschwellens
+  wald: ['bandpass', 1100, 0.6, 0.5, 0.13, 0.45],
+  wiese: ['highpass', 3800, 0.5, 0.16, 0.21, 0.5],
+  feld: ['bandpass', 2600, 0.9, 0.22, 0.17, 0.55],
+  wasser: ['lowpass', 620, 0.7, 0.55, 0.31, 0.6],
+  berg: ['bandpass', 330, 0.8, 0.6, 0.07, 0.5],
+  wueste: ['bandpass', 520, 0.5, 0.4, 0.05, 0.6]
+};
+function ambStart() {
+  if (amb.on || !audio() || !sfxBus) return;
+  amb.on = true;
+  amb.bus = ac.createGain();
+  amb.bus.gain.value = 0;
+  amb.bus.connect(sfxBus);
+  for (const key in AMB_LAYERS) {
+    const [type, f, q, , rate, depth] = AMB_LAYERS[key],
+      src = ac.createBufferSource(),
+      fl = ac.createBiquadFilter(),
+      swell = ac.createGain(),
+      g = ac.createGain(),
+      lfo = ac.createOscillator(),
+      lg = ac.createGain();
+    src.buffer = noiseBuf;
+    src.loop = true;
+    src.playbackRate.value = 0.9 + Math.random() * 0.2; // jede Schicht läuft leicht versetzt, damit sie nicht gleich klingen
+    fl.type = type;
+    fl.frequency.value = f;
+    fl.Q.value = q;
+    swell.gain.value = 1 - depth / 2;
+    lfo.frequency.value = rate;
+    lg.gain.value = depth / 2;
+    lfo.connect(lg);
+    lg.connect(swell.gain);
+    g.gain.value = 0;
+    src.connect(fl);
+    fl.connect(swell);
+    swell.connect(g);
+    g.connect(amb.bus);
+    src.start();
+    lfo.start();
+    amb.layers[key] = g;
+  }
+}
+/* Welche Landschaften liegen um den Blickpunkt, und wie nah ist die Kamera? Zwei- bis dreimal je Sekunde reicht. */
+function stepAmbience(now) {
+  if (now < amb.next) return;
+  amb.next = now + 0.35;
+  const want = settings.sound && !demo && !document.hidden && tiles.length > 0;
+  if (!want) {
+    if (amb.on) amb.bus.gain.setTargetAtTime(0, ac.currentTime, 0.3);
+    return;
+  }
+  if (!ac || ac.state !== 'running') return; // erst nach der ersten Berührung gibt es Ton
+  ambStart();
+  if (!amb.on) return;
+  const dist = camera.position.distanceTo(controls.target),
+    far = Math.max(controls.minDistance + 4, isle.need * 0.95),
+    close = Math.max(0, Math.min(1, (far - dist) / (far - controls.minDistance - 1.5))),
+    mix = { wald: 0, wiese: 0, feld: 0, wasser: 0, berg: 0, wueste: 0, dorf: 0 };
+  let sum = 0;
+  for (const t of tiles) {
+    const [x, z] = pos(t.q, t.r),
+      d = Math.hypot(x - controls.target.x, z - controls.target.z),
+      w = Math.max(0, 1 - d / (2.2 + dist * 0.28)),
+      key = t.type === 'fluss' ? 'wasser' : t.type;
+    mix[key] += w;
+    sum += w;
+  }
+  amb.close = close;
+  amb.mix = mix;
+  const at = ac.currentTime,
+    night = nightK > 0.55;
+  amb.bus.gain.setTargetAtTime(close * close * 0.5, at, 0.5);
+  for (const key in amb.layers) {
+    const share = sum ? mix[key] / sum : 0;
+    amb.layers[key].gain.setTargetAtTime(share * AMB_LAYERS[key][3] * (night && key !== 'wasser' ? 0.6 : 1), at, 0.6);
+  }
+  if (close < 0.25 || !sum) return;
+  // einzelne Stimmen: Vögel am Tag über Wald und Wiese, Grillen in der Nacht über Wiese und Feld
+  const green = (mix.wald + mix.wiese * 0.6) / sum,
+    open = (mix.wiese + mix.feld) / sum;
+  if (!night && green > 0.2 && now > amb.birdAt) {
+    amb.birdAt = now + 2.5 + Math.random() * 7 * (1.2 - green);
+    const f = 2400 + Math.random() * 1800,
+      n = 2 + Math.floor(Math.random() * 3);
+    for (let k = 0; k < n; k++)
+      osc(
+        'sine',
+        f * (1 + (k % 2) * 0.12),
+        at + 0.05 + k * (0.09 + Math.random() * 0.04),
+        0.09,
+        0.05 * close * green,
+        amb.bus,
+        f * 1.25,
+        0.012
+      );
+  }
+  if (night && open > 0.15 && now > amb.cricketAt) {
+    amb.cricketAt = now + 0.9 + Math.random() * 1.6;
+    for (let k = 0; k < 5; k++) osc('sine', 4300, at + 0.03 + k * 0.045, 0.03, 0.1 * close * open, amb.bus, 0, 0.004);
+  }
+}
 /* ---------- Eingabe ---------- */
 const ray = new THREE.Raycaster(),
   ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
@@ -8621,7 +8769,7 @@ for (const [id, k] of [
     if (k === 'numbers' && tiles.length) refreshFrontier();
     sfxUi('tick');
   });
-for (const q of ['auto', 'high', 'mid', 'low', 'min'])
+for (const q of ['auto', 'ultra', 'high', 'mid', 'low', 'min'])
   $('q-' + q).addEventListener('click', () => {
     settings.quality = q;
     if (q === 'auto') {
@@ -9000,11 +9148,113 @@ $('dbgClose').addEventListener('click', () => {
   settings.fps = false;
   applySettings();
 });
+/* ---------- Tiefenunschärfe (Stufe Ultra): das Bild wird in eine Textur gezeichnet und nach Abstand zur Schärfeebene weichgezeichnet ---------- */
+const dof = {
+  on: false,
+  rt: null,
+  size: '',
+  mat: null,
+  quad: null,
+  scene: new THREE.Scene(),
+  cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+};
+function dofSet(on) {
+  dof.on = on && renderer.capabilities.isWebGL2;
+  // die durchscheinenden Randfelder schreiben dann ihre Tiefe mit, sonst würden sie mit dem Wolkenmeer dahinter unscharf
+  for (const m of [MARK.n, MARK.b, MARK.s, MARK.o, markLine]) {
+    m.depthWrite = dof.on;
+    m.needsUpdate = true;
+  }
+  if (!dof.on && dof.rt) {
+    dof.rt.dispose();
+    dof.rt = null;
+    dof.size = '';
+  }
+}
+function dofTarget() {
+  const s = renderer.getDrawingBufferSize(new THREE.Vector2()),
+    id = s.x + 'x' + s.y;
+  if (dof.rt && dof.size === id) return;
+  if (dof.rt) dof.rt.dispose();
+  dof.size = id;
+  dof.rt = new THREE.WebGLRenderTarget(s.x, s.y, { samples: 4, depthTexture: new THREE.DepthTexture(s.x, s.y) });
+  // Die Textur soll genau die Werte tragen, die sonst auf dem Bildschirm landen (sRGB, gemischt wie dort):
+  // so sieht Durchscheinendes in Ultra aus wie in allen anderen Stufen. three schreibt nur für so gekennzeichnete Ziele sRGB.
+  dof.rt.isXRRenderTarget = true;
+  dof.rt.texture.encoding = THREE.sRGBEncoding;
+  dof.rt.texture.internalFormat = 'RGBA8';
+  if (!dof.mat) {
+    dof.mat = new THREE.ShaderMaterial({
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+      uniforms: {
+        tColor: { value: null },
+        tDepth: { value: null },
+        uNear: { value: 0.1 },
+        uFar: { value: 100 },
+        uFocus: { value: 10 },
+        uRange: { value: 3 },
+        uMax: { value: 6 },
+        uPx: { value: new THREE.Vector2() }
+      },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `
+        #include <packing>
+        uniform sampler2D tColor; uniform sampler2D tDepth;
+        uniform float uNear, uFar, uFocus, uRange, uMax; uniform vec2 uPx; varying vec2 vUv;
+        float coc(vec2 uv){
+          float z = -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, uNear, uFar);
+          return clamp((abs(z - uFocus) - uRange * 0.55) / uRange, 0.0, 1.0);
+        }
+        void main(){
+          float c0 = coc(vUv);
+          vec4 sum = texture2D(tColor, vUv); float w = 1.0;
+          // 24 Proben auf einer Spirale; scharfe Nachbarn bluten nicht in unscharfe Flächen und umgekehrt nur so weit, wie sie selbst unscharf sind
+          for (int i = 1; i <= 24; i++) {
+            float f = float(i), r = sqrt(f / 24.0), a = f * 2.39996;
+            vec2 uv = vUv + vec2(cos(a), sin(a)) * r * uPx * uMax * max(c0, 0.1);
+            float ci = coc(uv), wi = mix(ci, 1.0, c0) * step(0.001, max(c0, ci));
+            sum += texture2D(tColor, uv) * wi; w += wi;
+          }
+          gl_FragColor = sum / w;
+        }`
+    });
+    dof.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), dof.mat);
+    dof.quad.frustumCulled = false;
+    dof.scene.add(dof.quad);
+  }
+  dof.mat.uniforms.tColor.value = dof.rt.texture;
+  dof.mat.uniforms.tDepth.value = dof.rt.depthTexture;
+  dof.mat.uniforms.uPx.value.set(1 / s.x, 1 / s.y);
+}
+/* zeichnet ein Bild: mit Tiefenunschärfe, wenn die Stufe sie hat, sonst direkt */
+function drawScene() {
+  if (!dof.on || photo) {
+    renderer.render(scene, camera);
+    return;
+  }
+  dofTarget();
+  const u = dof.mat.uniforms,
+    dist = camera.position.distanceTo(controls.target);
+  u.uNear.value = camera.near;
+  u.uFar.value = camera.far;
+  u.uFocus.value = dist;
+  u.uRange.value = Math.max(1.6, dist * 0.42); // nah dran wirkt die Insel wie ein Modell: schmale Schärfe
+  u.uMax.value = (renderer.getPixelRatio() * viewH) / 190;
+  renderer.setRenderTarget(dof.rt);
+  renderer.render(scene, camera);
+  dof.calls = renderer.info.render.calls;
+  dof.tris = renderer.info.render.triangles;
+  renderer.setRenderTarget(null);
+  renderer.render(dof.scene, dof.cam);
+}
 /* ---------- Grafikstufen ---------- */
 const TIERS = [
   {
     key: 'min',
     name: 'Minimal',
+    lod: 0,
     ratio: 1,
     shadow: 0,
     soft: false,
@@ -9015,6 +9265,7 @@ const TIERS = [
   {
     key: 'low',
     name: 'Niedrig',
+    lod: 0,
     ratio: 1,
     shadow: 1024,
     soft: false,
@@ -9025,6 +9276,7 @@ const TIERS = [
   {
     key: 'mid',
     name: 'Mittel',
+    lod: 1,
     ratio: 1.5,
     shadow: 2048,
     soft: true,
@@ -9035,15 +9287,39 @@ const TIERS = [
   {
     key: 'high',
     name: 'Hoch',
+    lod: 1,
     ratio: 2,
     shadow: 4096,
     soft: true,
     live: true,
     extras: true,
     info: 'Volle Auflösung, feine Schatten, Wolkenschatten wandern flüssig mit.'
+  },
+  {
+    // nur von Hand wählbar: Auto geht nie über „Hoch“ hinaus
+    key: 'ultra',
+    name: 'Ultra',
+    lod: 2,
+    ratio: 3,
+    shadow: 4096,
+    soft: true,
+    live: true,
+    extras: true,
+    dof: true,
+    lush: true,
+    info: 'Für starke Geräte: echte Tiefenunschärfe, rundere Formen, dichteres Gras und Blumen, höchste Auflösung.'
   }
 ];
-const quality = { ratio: 1, level: -1, buf: [], skip: 0, live: false, locked: false, trial: null };
+/* Detailstufen der häufigsten Formen: Baumkronen und Büsche, Nadelbäume, Steine. Die Geometrie wird getauscht, die Kacheln bleiben, wie sie sind. */
+const LOD_GEO = {
+  blob: [jitter(new THREE.SphereGeometry(1, 6, 4), 0.12, 4), G_.blob, jitter(new THREE.SphereGeometry(1, 16, 11), 0.12, 4)],
+  cone: [new THREE.ConeGeometry(1, 1, 5, 1), G_.cone, new THREE.ConeGeometry(1, 1, 16, 1)],
+  rock: [jitter(new THREE.IcosahedronGeometry(0.1, 0), 0.035, 5), G_.rock, G_.rock]
+};
+function setLod(k) {
+  for (const key in LOD_GEO) MAIN.L[key].im.geometry = LOD_GEO[key][k];
+}
+const quality = { lush: false, ratio: 1, level: -1, buf: [], skip: 0, live: false, locked: false, trial: null };
 function setShadow(size) {
   if (sun.shadow.mapSize.x === size && sun.shadow.map) return;
   sun.shadow.mapSize.set(size, size);
@@ -9063,6 +9339,13 @@ function setLevel(l) {
   quality.level = l;
   quality.ratio = t.ratio;
   quality.live = t.live;
+  setLod(t.lod);
+  const lushNow = !!t.lush;
+  if (lushNow !== quality.lush) {
+    quality.lush = lushNow;
+    if (tiles.length) rebuildAll(); // dichteres Gras und Blumen gehören zur Kachel: einmal neu aufbauen
+  }
+  dofSet(!!t.dof);
   quality.skip = 60;
   quality.buf.length = 0;
   if (sun.castShadow !== t.shadow > 0) {
@@ -9164,7 +9447,7 @@ function applySettings() {
     ['setFps', 'fps']
   ])
     $(id).setAttribute('aria-checked', String(!!settings[k]));
-  for (const q of ['auto', 'high', 'mid', 'low', 'min']) $('q-' + q).setAttribute('aria-pressed', String(settings.quality === q));
+  for (const q of ['auto', 'ultra', 'high', 'mid', 'low', 'min']) $('q-' + q).setAttribute('aria-pressed', String(settings.quality === q));
   try {
     localStorage.setItem('diorama-settings', JSON.stringify(settings));
   } catch (e) {}
@@ -9448,9 +9731,10 @@ function frame() {
     );
     fp.needsUpdate = true;
   }
-  renderer.render(scene, camera);
-  dbg.calls = renderer.info.render.calls;
-  dbg.tris = renderer.info.render.triangles;
+  stepAmbience(T);
+  drawScene();
+  dbg.calls = dof.on && !photo ? dof.calls : renderer.info.render.calls;
+  dbg.tris = dof.on && !photo ? dof.tris : renderer.info.render.triangles;
   lastDraw = now;
   /* Das Ladebild geht erst, wenn acht Bilder in Folge zügig kamen: dann ist das Vorwärmen wirklich durch */
   if (bootFrames >= 0) {
@@ -9823,7 +10107,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '560ee934';
+const VERSION = '7c702420';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },

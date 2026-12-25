@@ -96,3 +96,40 @@ function grand(t, cx, cz) {
     }
   }
 }
+
+/* Stufe Ultra: jede Kachel bekommt mehr Kleinteile, passend zu ihrer Landschaft */
+function lush(t, cx, cz) {
+  const rand = rng((t.seed ^ 0x7f4a7c15) >>> 0),
+    spot = m => {
+      const [x, z] = randHex(rand, m);
+      return [cx + x, cz + z];
+    };
+  if (t.type === 'wiese' || t.type === 'wald' || t.type === 'dorf') {
+    tufts(cx, cz, rand, t.type === 'wiese' ? 70 : 40, t.type === 'wald' ? '#4F8F45' : '#7DB95A');
+    flowers(cx, cz, rand, t.type === 'wiese' ? 16 : 6, ['#F6EBD2', '#F2A7B5', '#FFD15C', '#B9A6E8']);
+    for (let i = 0; i < 3; i++) {
+      const [x, z] = spot(0.86);
+      rockAt(x, 0, z, 0.2 + rand() * 0.25, rand);
+    }
+    if (t.type === 'wald') shrooms(cx, cz, rand, 5);
+  } else if (t.type === 'feld') {
+    flowers(cx, cz, rand, 8, ['#D9573F', '#5B8DD9', '#F6EBD2']); // Mohn und Kornblumen im Feld
+  } else if (t.type === 'berg') {
+    for (let i = 0; i < 7; i++) {
+      const [x, z] = spot(0.9);
+      rockAt(x, 0, z, 0.25 + rand() * 0.5, rand);
+    }
+    tufts(cx, cz, rand, 24, '#7C9A62');
+  } else if (t.type === 'wasser') {
+    for (let i = 0; i < 4; i++) {
+      const [x, z] = spot(0.7),
+        r = 0.035 + rand() * 0.03;
+      L.lily.push({ m: m4(x, -0.097, z, r, 1, r, rand() * 6) });
+    }
+  } else if (t.type === 'wueste') {
+    for (let i = 0; i < 6; i++) {
+      const [x, z] = spot(0.9);
+      rockAt(x, 0, z, 0.2 + rand() * 0.35, rand, 0.62);
+    }
+  }
+}

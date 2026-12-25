@@ -195,3 +195,38 @@ window.__turnPut = () => {
 window.__fx = () => { const t = tiles[tiles.length - 1], [x, z] = pos(t.q, t.r); turnFx(x, z, 0, 1); return [RM, demo]; };
 window.__big = () => [tiles.filter(t => t.big).length, remaining, Object.keys(gifted).length, tiles.length];
 window.__undo = () => undo();
+window.__perf = () => {
+  const out = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tiles: tiles.length, groups: MAIN.groups.length, pools: MAIN.pools.filter(p => p.im.count > 0).length };
+  let groupMeshes = 0;
+  for (const g of MAIN.groups) g.traverse(o => { if (o.isMesh && o.visible) groupMeshes++; });
+  out.groupMeshes = groupMeshes;
+  out.marks = marks.filter(m => m.visible).length;
+  out.smoke = smoke.length;
+  out.clouds = clouds.length;
+  const kinds = {};
+  scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine) && o.visible) { const k = (o.parent && o.parent.name) || o.name || o.type; kinds[k] = (kinds[k] || 0) + 1; } });
+  out.kinds = kinds;
+  out.level = quality.level;
+  return out;
+};
+window.__time = n => {
+  const t0 = performance.now();
+  for (let i = 0; i < n; i++) renderer.render(scene, camera);
+  renderer.getContext().finish();
+  return (performance.now() - t0) / n;
+};
+window.__pools = () =>
+  MAIN.pools
+    .map(p => {
+      const g = p.im.geometry,
+        tri = (g.index ? g.index.count : g.attributes.position.count) / 3;
+      return [p.key || p.name || '?', p.im.count, tri, Math.round(p.im.count * tri), p.im.castShadow ? 1 : 0];
+    })
+    .filter(x => x[1])
+    .sort((a, b) => b[3] - a[3]);
+window.__groupTris = () => {
+  let n = 0, m = 0;
+  for (const g of MAIN.groups) g.traverse(o => { if (o.isMesh) { const ge = o.geometry; n += (ge.index ? ge.index.count : ge.attributes.position.count) / 3; m++; } });
+  return [m, Math.round(n)];
+};
+window.__amb = () => [amb.on, ac && ac.state, +amb.close.toFixed(2), amb.bus && +amb.bus.gain.value.toFixed(3), Object.fromEntries(Object.entries(amb.layers).map(([k, g]) => [k, +g.gain.value.toFixed(3)]))];

@@ -278,3 +278,109 @@ document.addEventListener('visibilitychange', () => {
     }
   }
 });
+
+/* ---------- Geräuschkulisse: wer nah an die Insel heranfährt, hört leise, was dort liegt. Wind in den Bäumen, Wasser, Wiese, Berg, nachts Grillen. ---------- */
+const amb = { on: false, bus: null, layers: {}, next: 0, mix: {}, close: 0, birdAt: 0, cricketAt: 0 };
+const AMB_LAYERS = {
+  // Filter, Mittenfrequenz, Güte, Grundpegel, Tempo und Tiefe des langsamen An- und Abschwellens
+  wald: ['bandpass', 1100, 0.6, 0.5, 0.13, 0.45],
+  wiese: ['highpass', 3800, 0.5, 0.16, 0.21, 0.5],
+  feld: ['bandpass', 2600, 0.9, 0.22, 0.17, 0.55],
+  wasser: ['lowpass', 620, 0.7, 0.55, 0.31, 0.6],
+  berg: ['bandpass', 330, 0.8, 0.6, 0.07, 0.5],
+  wueste: ['bandpass', 520, 0.5, 0.4, 0.05, 0.6]
+};
+function ambStart() {
+  if (amb.on || !audio() || !sfxBus) return;
+  amb.on = true;
+  amb.bus = ac.createGain();
+  amb.bus.gain.value = 0;
+  amb.bus.connect(sfxBus);
+  for (const key in AMB_LAYERS) {
+    const [type, f, q, , rate, depth] = AMB_LAYERS[key],
+      src = ac.createBufferSource(),
+      fl = ac.createBiquadFilter(),
+      swell = ac.createGain(),
+      g = ac.createGain(),
+      lfo = ac.createOscillator(),
+      lg = ac.createGain();
+    src.buffer = noiseBuf;
+    src.loop = true;
+    src.playbackRate.value = 0.9 + Math.random() * 0.2; // jede Schicht läuft leicht versetzt, damit sie nicht gleich klingen
+    fl.type = type;
+    fl.frequency.value = f;
+    fl.Q.value = q;
+    swell.gain.value = 1 - depth / 2;
+    lfo.frequency.value = rate;
+    lg.gain.value = depth / 2;
+    lfo.connect(lg);
+    lg.connect(swell.gain);
+    g.gain.value = 0;
+    src.connect(fl);
+    fl.connect(swell);
+    swell.connect(g);
+    g.connect(amb.bus);
+    src.start();
+    lfo.start();
+    amb.layers[key] = g;
+  }
+}
+/* Welche Landschaften liegen um den Blickpunkt, und wie nah ist die Kamera? Zwei- bis dreimal je Sekunde reicht. */
+function stepAmbience(now) {
+  if (now < amb.next) return;
+  amb.next = now + 0.35;
+  const want = settings.sound && !demo && !document.hidden && tiles.length > 0;
+  if (!want) {
+    if (amb.on) amb.bus.gain.setTargetAtTime(0, ac.currentTime, 0.3);
+    return;
+  }
+  if (!ac || ac.state !== 'running') return; // erst nach der ersten Berührung gibt es Ton
+  ambStart();
+  if (!amb.on) return;
+  const dist = camera.position.distanceTo(controls.target),
+    far = Math.max(controls.minDistance + 4, isle.need * 0.95),
+    close = Math.max(0, Math.min(1, (far - dist) / (far - controls.minDistance - 1.5))),
+    mix = { wald: 0, wiese: 0, feld: 0, wasser: 0, berg: 0, wueste: 0, dorf: 0 };
+  let sum = 0;
+  for (const t of tiles) {
+    const [x, z] = pos(t.q, t.r),
+      d = Math.hypot(x - controls.target.x, z - controls.target.z),
+      w = Math.max(0, 1 - d / (2.2 + dist * 0.28)),
+      key = t.type === 'fluss' ? 'wasser' : t.type;
+    mix[key] += w;
+    sum += w;
+  }
+  amb.close = close;
+  amb.mix = mix;
+  const at = ac.currentTime,
+    night = nightK > 0.55;
+  amb.bus.gain.setTargetAtTime(close * close * 0.5, at, 0.5);
+  for (const key in amb.layers) {
+    const share = sum ? mix[key] / sum : 0;
+    amb.layers[key].gain.setTargetAtTime(share * AMB_LAYERS[key][3] * (night && key !== 'wasser' ? 0.6 : 1), at, 0.6);
+  }
+  if (close < 0.25 || !sum) return;
+  // einzelne Stimmen: Vögel am Tag über Wald und Wiese, Grillen in der Nacht über Wiese und Feld
+  const green = (mix.wald + mix.wiese * 0.6) / sum,
+    open = (mix.wiese + mix.feld) / sum;
+  if (!night && green > 0.2 && now > amb.birdAt) {
+    amb.birdAt = now + 2.5 + Math.random() * 7 * (1.2 - green);
+    const f = 2400 + Math.random() * 1800,
+      n = 2 + Math.floor(Math.random() * 3);
+    for (let k = 0; k < n; k++)
+      osc(
+        'sine',
+        f * (1 + (k % 2) * 0.12),
+        at + 0.05 + k * (0.09 + Math.random() * 0.04),
+        0.09,
+        0.05 * close * green,
+        amb.bus,
+        f * 1.25,
+        0.012
+      );
+  }
+  if (night && open > 0.15 && now > amb.cricketAt) {
+    amb.cricketAt = now + 0.9 + Math.random() * 1.6;
+    for (let k = 0; k < 5; k++) osc('sine', 4300, at + 0.03 + k * 0.045, 0.03, 0.1 * close * open, amb.bus, 0, 0.004);
+  }
+}

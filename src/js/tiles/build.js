@@ -83,6 +83,7 @@ function buildTile(w, t, cx, cz) {
   if (w.main && t.q !== undefined) {
     seams(t, cx, cz);
     if (t.big) grand(t, cx, cz);
+    if (quality.lush && !t.opt) lush(t, cx, cz);
   }
   if (w.main) cur.emitters.forEach(addSmoke);
   const ranges = [];

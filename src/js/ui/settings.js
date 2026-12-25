@@ -25,7 +25,7 @@ for (const [id, k] of [
     if (k === 'numbers' && tiles.length) refreshFrontier();
     sfxUi('tick');
   });
-for (const q of ['auto', 'high', 'mid', 'low', 'min'])
+for (const q of ['auto', 'ultra', 'high', 'mid', 'low', 'min'])
   $('q-' + q).addEventListener('click', () => {
     settings.quality = q;
     if (q === 'auto') {
