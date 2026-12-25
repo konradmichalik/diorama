@@ -4347,9 +4347,17 @@ body.tut-early .quests {
 .sheetSeal.bronze {
   background: linear-gradient(160deg, #e6b08a, #b36b3c);
 }
-.sheetArc {
-  width: 104px;
-  flex: none;
+.skyBand {
+  margin: 10px 0 2px;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(243, 239, 226, 0.14);
+}
+.skyBand svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-body);
 }
 .ptsBar {
   display: flex;
@@ -5121,7 +5129,8 @@ body.tut-early .quests {
 </div>
 <div class="settings sheet" id="bagBox" role="dialog" aria-labelledby="bagTitle" hidden>
   <p class="sheetKicker" id="bagKicker"></p>
-  <div class="sheetHero"><svg class="sheetArc" viewBox="0 0 120 66" aria-hidden="true"><path d="M10 58 A50 50 0 0 1 110 58" fill="none" stroke="rgba(243,239,226,.35)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 7"/><path d="M103 51 a7 7 0 1 0 8 8 a5.5 5.5 0 0 1 -8 -8z" fill="#9FAEE6"/><circle id="bagSun" cx="10" cy="58" r="7.5" fill="#FFD15C"/></svg><div><h2 id="bagTitle"></h2><p id="bagNote"></p></div></div>
+  <div class="skyBand" id="bagSky" role="img"></div>
+  <div class="sheetHero"><div><h2 id="bagTitle"></h2><p id="bagNote"></p></div></div>
   <p class="questHead">Als Nächstes</p>
   <div class="bagNext" id="bagNext"></div>
   <p class="questHead" id="bagHead">Noch im Beutel</p>
@@ -5268,6 +5277,6 @@ body.tut-early .quests {
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="game.js?v=86373798"></script>
+<script src="game.js?v=fe6b5130"></script>
 </body>
 </html>
