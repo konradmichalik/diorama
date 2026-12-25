@@ -8,9 +8,8 @@
 
 </div>
 
-Tile-laying games such as Dorfromantik need a download and a long session.
-insularium runs in a browser tab on a laptop, tablet or phone, and a game takes a
-few minutes. Every model, texture and sound is generated in code, so there are
+Most tile-laying games need a download and a long session. insularium runs in a
+browser tab on a laptop, tablet or phone, and a game takes a few minutes. Every model, texture and sound is generated in code, so there are
 no assets to load. The in-game text is German.
 
 ## ✨ Features
