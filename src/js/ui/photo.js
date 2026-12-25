@@ -1,4 +1,4 @@
-/* ---------- Fotomodus, Postkarte und die Galerie der eigenen Inseln ---------- */
+/* ---------- Fotomodus und Postkarte ---------- */
 const NAME_A = [
   'Linden',
   'Mühlen',

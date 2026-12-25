@@ -4,7 +4,6 @@ function menuInfo() {
   $('menuAgainInfo').textContent = cfg().name;
   $('journeyLbl').textContent = journeyLabel();
   $('openPhoto').hidden = !stats.games || demo;
-  $('openGallery').hidden = !(Array.isArray(stats.gallery) && stats.gallery.length);
   $('openMiles').hidden = !stats.games;
   // eine Gruppe ohne sichtbaren Eintrag verschwindet samt Überschrift
   for (const group of menu.querySelectorAll('.menuGroup')) group.hidden = ![...group.querySelectorAll('button')].some(b => !b.hidden);

@@ -120,10 +120,3 @@
   color: #c9d8d6;
   text-align: center;
 }
-/* Galerie im Reisetagebuch */
-#jrIslesEmpty {
-  margin: 0 0 10px;
-  font-size: calc(13.5px * var(--ts));
-  font-style: italic;
-  color: #b8c7c6;
-}

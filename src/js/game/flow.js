@@ -411,7 +411,6 @@ function finish() {
   emit('finished', { record });
   saveStats();
   renderEnd(record, true, tripFrom);
-  setTimeout(keepIsland, 1200); // erst wenn die letzte Kachel liegt und die Markierungen weg sind
   $('say').textContent = `Insel vollendet mit ${score} Punkten.`;
   controls.autoRotate = !RM;
   sfxEnd(1.3);

@@ -57,7 +57,6 @@ let anims = [],
 /* Rekorde und Serie liegen nur in diesem Browser */
 const stats = {
   journey: 0,
-  gallery: [],
   found: {},
   best: 0,
   games: 0,
@@ -70,6 +69,7 @@ const stats = {
 };
 try {
   Object.assign(stats, JSON.parse(localStorage.getItem('diorama-stats') || '{}'));
+  delete stats.gallery; // die frühere Bildergalerie gibt es nicht mehr: ihre Bilder verlassen den Spielstand beim nächsten Speichern
   stats.best = Math.max(stats.best, +localStorage.getItem('diorama-best') || 0);
 } catch (e) {}
 if (!stats.bestBy || typeof stats.bestBy !== 'object') stats.bestBy = {};

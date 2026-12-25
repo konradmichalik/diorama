@@ -79,7 +79,7 @@ with sync_playwright() as pw:
     step("Inselseite zeigt drei Etappen und Entdeckungen", page.evaluate("() => document.querySelectorAll('.jrStage').length === 3 && document.querySelectorAll('.jrFind').length > 0"))
     click("jrBack")
     click("jrClose")
-    dialogs = [("openSettings", "settings", "settingsClose"), ("openShare", "shareBox", "shareClose"), ("menuModes", "modesBox", "mbClose"), ("openGallery", "galleryBox", "galClose"), ("openMiles", "milesBox", "milesClose")]
+    dialogs = [("openSettings", "settings", "settingsClose"), ("openShare", "shareBox", "shareClose"), ("menuModes", "modesBox", "mbClose"), ("openMiles", "milesBox", "milesClose")]
     for opener, box, closer in dialogs:
         click("menuBtn")
         click(opener)

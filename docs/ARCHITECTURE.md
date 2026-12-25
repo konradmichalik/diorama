@@ -181,7 +181,7 @@ workflow, playtesting, balancing and presentation.
 ## Stored data
 
 Everything is kept in `localStorage`: `diorama-stats` (progress, discoveries,
-journey, gallery), `diorama-settings` and `diorama-resume`. The latter holds the running island; it
+journey), `diorama-settings` and `diorama-resume`. The latter holds the running island; it
 is written when the page goes to the background and before an update, and read
 once at the next start.
 `diorama-best` is a legacy high score that is still read once.

@@ -86,7 +86,6 @@ addEventListener('keydown', ev => {
     $('settings').hidden = true;
     $('questInfo').hidden = true;
     $('journal').hidden = true;
-    $('galleryBox').hidden = true;
     $('milesBox').hidden = true;
     $('questsBox').hidden = true;
     $('scoreBox').hidden = true;

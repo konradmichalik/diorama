@@ -5020,7 +5020,6 @@ let anims = [],
 /* Rekorde und Serie liegen nur in diesem Browser */
 const stats = {
   journey: 0,
-  gallery: [],
   found: {},
   best: 0,
   games: 0,
@@ -5033,6 +5032,7 @@ const stats = {
 };
 try {
   Object.assign(stats, JSON.parse(localStorage.getItem('diorama-stats') || '{}'));
+  delete stats.gallery; // die frühere Bildergalerie gibt es nicht mehr: ihre Bilder verlassen den Spielstand beim nächsten Speichern
   stats.best = Math.max(stats.best, +localStorage.getItem('diorama-best') || 0);
 } catch (e) {}
 if (!stats.bestBy || typeof stats.bestBy !== 'object') stats.bestBy = {};
@@ -6409,7 +6409,6 @@ function finish() {
   emit('finished', { record });
   saveStats();
   renderEnd(record, true, tripFrom);
-  setTimeout(keepIsland, 1200); // erst wenn die letzte Kachel liegt und die Markierungen weg sind
   $('say').textContent = `Insel vollendet mit ${score} Punkten.`;
   controls.autoRotate = !RM;
   sfxEnd(1.3);
@@ -7550,71 +7549,6 @@ $('findBook').addEventListener('click', () => {
   openJournal();
 });
 $('findNext').addEventListener('click', nextFind);
-/* ---------- Meine Inseln: Bilder der vollendeten Inseln ---------- */
-/* Meine Inseln: die Galerie der vollendeten Inseln, eigener Schirm */
-$('openGallery').addEventListener('click', () => {
-  menu.hidden = true;
-  renderGallery();
-  $('galleryBox').hidden = false;
-  $('galClose').focus();
-});
-$('galClose').addEventListener('click', () => {
-  $('galleryBox').hidden = true;
-});
-/* Jede vollendete Insel wandert als kleines Bild ins Reisetagebuch */
-function keepIsland() {
-  if (!over || demo || photo) return;
-  try {
-    const img = grab(480, 360).toDataURL('image/jpeg', 0.72);
-    if (typeof img !== 'string' || img.length < 500) return;
-    stats.gallery = [
-      { name: islandName(), mode: cfg().name, score, placed, date: dateText(), code: mode === 'zen' ? '' : islandCode(), img }
-    ]
-      .concat(Array.isArray(stats.gallery) ? stats.gallery : [])
-      .slice(0, 12);
-    saveStats();
-  } catch (e) {}
-}
-function renderGallery() {
-  const list = Array.isArray(stats.gallery) ? stats.gallery : [],
-    box = $('jrIsles');
-  $('jrIslesEmpty').hidden = list.length > 0;
-  box.replaceChildren(
-    ...list.map(it => {
-      const fig = document.createElement('figure'),
-        img = document.createElement('img'),
-        cap = document.createElement('figcaption'),
-        b = document.createElement('b'),
-        sm = document.createElement('small');
-      img.src = it.img;
-      img.alt = 'Insel ' + it.name;
-      img.loading = 'lazy';
-      b.textContent = it.name;
-      sm.textContent = `${it.score} Punkte · ${it.mode} · ${it.date}`;
-      cap.append(b, sm);
-      fig.append(img, cap);
-      if (it.code && parseCode(it.code)) {
-        const again = document.createElement('button');
-        again.type = 'button';
-        again.textContent = 'Noch einmal bauen';
-        again.addEventListener('click', () => {
-          const pc = parseCode(it.code);
-          $('journal').hidden = true;
-          if (demo) {
-            demo = false;
-            clearInterval(demoTimer);
-            $('intro').hidden = true;
-            document.body.classList.remove('intro-on');
-          }
-          newGame(pc.mode, pc.base);
-          startMusic();
-        });
-        fig.append(again);
-      }
-      return fig;
-    })
-  );
-}
 /* ---------- Einmalige Tipps, die im passenden Moment erscheinen ---------- */
 /* Hinweise, die erst erscheinen, wenn etwas zum ersten Mal passiert */
 let tipTimer = 0,
@@ -9629,7 +9563,6 @@ addEventListener('keydown', ev => {
     $('settings').hidden = true;
     $('questInfo').hidden = true;
     $('journal').hidden = true;
-    $('galleryBox').hidden = true;
     $('milesBox').hidden = true;
     $('questsBox').hidden = true;
     $('scoreBox').hidden = true;
@@ -9650,7 +9583,6 @@ function menuInfo() {
   $('menuAgainInfo').textContent = cfg().name;
   $('journeyLbl').textContent = journeyLabel();
   $('openPhoto').hidden = !stats.games || demo;
-  $('openGallery').hidden = !(Array.isArray(stats.gallery) && stats.gallery.length);
   $('openMiles').hidden = !stats.games;
   // eine Gruppe ohne sichtbaren Eintrag verschwindet samt Überschrift
   for (const group of menu.querySelectorAll('.menuGroup')) group.hidden = ![...group.querySelectorAll('button')].some(b => !b.hidden);
@@ -9841,14 +9773,12 @@ async function storageNote() {
 }
 // In der eingebetteten Ansicht (ohne Versionskennung) sind Dateien gesperrt; dort geht der Spielstand als Text hin und her
 const textBackup = () => VERSION === 'dev';
-function backupData(lean) {
+function backupData() {
   const data = { app: 'insularium', format: 1, saved: new Date().toISOString(), store: {} };
   for (const k of BACKUP_KEYS) {
     try {
       const v = localStorage.getItem(k);
       if (v) data.store[k] = JSON.parse(v);
-      // Bilder der eigenen Inseln sind für einen Text zu groß
-      if (lean && data.store[k] && data.store[k].gallery) data.store[k].gallery = [];
     } catch (e) {}
   }
   return data;
@@ -9864,7 +9794,7 @@ function readBackup(text) {
 $('saveOut').addEventListener('click', async () => {
   if (textBackup()) {
     const box = $('saveText');
-    box.value = JSON.stringify(backupData(true));
+    box.value = JSON.stringify(backupData());
     box.hidden = false;
     box.select();
     let copied = false;
@@ -10932,7 +10862,7 @@ function start(data) {
     requestAnimationFrame(frame);
   });
 }
-/* ---------- Fotomodus, Postkarte und die Galerie der eigenen Inseln ---------- */
+/* ---------- Fotomodus und Postkarte ---------- */
 const NAME_A = [
   'Linden',
   'Mühlen',
@@ -11164,7 +11094,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '64abbd73';
+const VERSION = '2c540731';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },

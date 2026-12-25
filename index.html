@@ -1372,154 +1372,6 @@ body:has(#fail:not([hidden])) #loader {
   color: #c9d8d6;
   text-align: center;
 }
-/* Galerie im Reisetagebuch */
-#jrIslesEmpty {
-  margin: 0 0 10px;
-  font-size: calc(13.5px * var(--ts));
-  font-style: italic;
-  color: #b8c7c6;
-}
-.jrIsles {
-  display: flex;
-  gap: 12px;
-  overflow-x: auto;
-  padding: 2px 2px 12px;
-  scroll-snap-type: x proximity;
-}
-.jrIsles figure {
-  flex: none;
-  width: 168px;
-  margin: 0;
-  padding: 7px 7px 9px;
-  background: #fff;
-  border-radius: 6px;
-  box-shadow:
-    0 2px 0 rgba(20, 50, 59, 0.14),
-    0 8px 18px rgba(20, 50, 59, 0.12);
-  scroll-snap-align: start;
-  rotate: -1deg;
-}
-.jrIsles figure:nth-child(even) {
-  rotate: 1deg;
-}
-.jrIsles img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4/3;
-  object-fit: cover;
-  border-radius: 3px;
-  background: #cfe6f1;
-}
-.jrIsles figcaption {
-  padding: 7px 2px 0;
-}
-.jrIsles b {
-  display: block;
-  font: 800 calc(15px * var(--ts))/1.2 var(--font-display);
-  color: #14323b;
-}
-.jrIsles small {
-  display: block;
-  margin-top: 2px;
-  font-size: calc(11px * var(--ts));
-  line-height: 1.3;
-  color: #6f7c78;
-}
-.jrIsles button {
-  margin-top: 7px;
-  width: 100%;
-  min-height: 32px;
-  border: 1px solid rgba(20, 50, 59, 0.25);
-  border-radius: 999px;
-  background: transparent;
-  color: #14323b;
-  font: 600 calc(12px * var(--ts))/1 var(--font-body);
-  cursor: pointer;
-}
-.jrIsles button:hover {
-  background: #f6f0df;
-}
-.settings.journal .jrScroll {
-  overflow: auto;
-  flex: 1;
-  min-height: 0;
-}
-@media (orientation: landscape) and (max-height: 520px) {
-  .card {
-    flex-direction: row;
-  }
-  .card img {
-    max-height: calc(100% - 20px);
-    max-width: 62%;
-  }
-  .cardRow {
-    flex-direction: column;
-  }
-}
-.done #doneName {
-  margin: 0 0 2px;
-  font: 600 calc(11px * var(--ts))/1.2 var(--font-body);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--paper-soft);
-}
-.now #curReact {
-  margin: 3px 0 0;
-  font-size: calc(11.5px * var(--ts));
-  line-height: 1.3;
-  color: var(--paper-soft);
-}
-.jrRecipe {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin: 0 0 4px !important;
-  font: 600 calc(11.5px * var(--ts))/1.2 var(--font-body) !important;
-  font-style: normal !important;
-  letter-spacing: 0.02em;
-  color: #6f7c78 !important;
-}
-.jrRecipe i {
-  width: 10px;
-  height: 11px;
-  clip-path: var(--hex);
-  flex: none;
-}
-#update {
-  position: absolute;
-  left: 50%;
-  top: max(14px, env(safe-area-inset-top));
-  transform: translateX(-50%);
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--ink);
-  color: var(--paper);
-  border-radius: 999px;
-  padding: 6px 8px 6px 16px;
-  font-size: calc(14px * var(--ts));
-  font-weight: 600;
-  white-space: nowrap;
-  box-shadow:
-    0 4px 0 #0c2229,
-    0 10px 24px rgba(20, 50, 59, 0.3);
-}
-#update button {
-  border: 0;
-  border-radius: 999px;
-  min-height: 36px;
-  padding: 6px 14px;
-  font: inherit;
-  cursor: pointer;
-  background: var(--sun);
-  color: var(--ink);
-}
-#update #updateLater {
-  background: transparent;
-  color: var(--paper);
-  padding: 6px 10px;
-}
 .hud {
   position: absolute;
   display: flex;
@@ -3428,12 +3280,6 @@ html.alone {
   color: #f3efe2;
   border-color: rgba(243, 239, 226, 0.3);
 }
-#galleryBox {
-  width: min(520px, calc(100% - 20px));
-}
-#galleryBox h2 {
-  margin: 0 0 8px;
-}
 #coach {
   background: #12303a;
   color: #f3efe2;
@@ -5245,7 +5091,6 @@ body.tut-early .quests {
   </div>
   <div class="menuGroup" role="group" aria-labelledby="mgKeep">
     <p class="menuHead" id="mgKeep">Sammlung</p>
-    <button id="openGallery"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="m3.600 14 3.900-4 3 3 2.400-2.400 3.500 3.400"/><circle cx="13" cy="7.700" r="1.100"/></svg></i><span>Meine Inseln</span><small>Bilder deiner vollendeten Inseln</small></button>
     <button id="openMiles"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m10 2.800 2.200 4.500 5 .7-3.600 3.500.9 4.900L10 14l-4.500 2.400.9-4.900L2.800 8l5-.7z"/></svg></i><span>Errungenschaften</span><small>Medaillen über alle Inseln hinweg</small></button>
     <button id="openQuests"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5 3.500h10v13H5zM7.500 7h5M7.500 10h5M7.500 13h3"/></svg></i><span>Aufträge</span><small>Laufende Aufträge und alle Arten</small></button>
     <button id="openPhoto"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 7h3l1.200-2h5.600L14 7h3v9H3z"/><circle cx="10" cy="11.300" r="2.600"/></svg></i><span>Fotomodus</span><small>Die Insel als Postkarte</small></button>
@@ -5342,12 +5187,6 @@ body.tut-early .quests {
   <div class="questStats" id="questsLead"></div>
   <div class="questList" id="questsList"></div>
   <div class="foot"><button class="btn" id="questsClose">Fertig</button></div>
-</div>
-<div class="settings" id="galleryBox" role="dialog" aria-labelledby="galTitle" hidden>
-  <h2 id="galTitle">Meine Inseln</h2>
-  <p id="jrIslesEmpty">Jede vollendete Insel wird hier als Bild aufbewahrt.</p>
-  <div class="jrIsles" id="jrIsles"></div>
-  <div class="foot"><button class="btn" id="galClose">Fertig</button></div>
 </div>
 <div id="photoBar" role="toolbar" aria-label="Fotomodus" hidden><button type="button" id="photoBack">Zurück</button><button type="button" id="photoDay">Licht: wie jetzt</button><button type="button" id="photoTake">Aufnehmen</button></div>
 <div class="card" id="card" role="dialog" aria-label="Postkarte" hidden>
@@ -5476,6 +5315,6 @@ body.tut-early .quests {
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="game.js?v=64abbd73"></script>
+<script src="game.js?v=2c540731"></script>
 </body>
 </html>

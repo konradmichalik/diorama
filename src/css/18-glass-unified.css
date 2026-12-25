@@ -193,12 +193,6 @@
   color: #f3efe2;
   border-color: rgba(243, 239, 226, 0.3);
 }
-#galleryBox {
-  width: min(520px, calc(100% - 20px));
-}
-#galleryBox h2 {
-  margin: 0 0 8px;
-}
 #coach {
   background: #12303a;
   color: #f3efe2;

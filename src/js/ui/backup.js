@@ -24,14 +24,12 @@ async function storageNote() {
 }
 // In der eingebetteten Ansicht (ohne Versionskennung) sind Dateien gesperrt; dort geht der Spielstand als Text hin und her
 const textBackup = () => VERSION === 'dev';
-function backupData(lean) {
+function backupData() {
   const data = { app: 'insularium', format: 1, saved: new Date().toISOString(), store: {} };
   for (const k of BACKUP_KEYS) {
     try {
       const v = localStorage.getItem(k);
       if (v) data.store[k] = JSON.parse(v);
-      // Bilder der eigenen Inseln sind für einen Text zu groß
-      if (lean && data.store[k] && data.store[k].gallery) data.store[k].gallery = [];
     } catch (e) {}
   }
   return data;
@@ -47,7 +45,7 @@ function readBackup(text) {
 $('saveOut').addEventListener('click', async () => {
   if (textBackup()) {
     const box = $('saveText');
-    box.value = JSON.stringify(backupData(true));
+    box.value = JSON.stringify(backupData());
     box.hidden = false;
     box.select();
     let copied = false;
