@@ -16,6 +16,8 @@ const MOVES = {
     0.03 + Math.abs(Math.sin(t * 6 + m.ph)) * 0.035,
     Math.cos(t * 0.7 + m.ph * 1.3) * 0.18
   ],
+  // Vögel: kreisen über den Wipfeln
+  circle: (m, t) => [Math.cos(t * 0.5 + m.ph) * 0.34, Math.sin(t * 1.3 + m.ph) * 0.03, Math.sin(t * 0.5 + m.ph) * 0.34],
   // Leute: gehen eine kurze Strecke auf und ab
   walk: (m, t) => {
     const s = Math.sin(t * 0.4 + m.ph) * m.amp;

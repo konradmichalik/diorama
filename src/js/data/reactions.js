@@ -111,6 +111,47 @@ const RARES = [
     how: 'Wasser mit drei Wassern ringsum',
     hint: 'Erst auf weitem Wasser lohnt sich ein Segel.',
     text: 'Auf offenem Wasser kreuzen drei Segel um die Bojen. Wer gewinnt, ist nicht überliefert.'
+  },
+  /* Ketten: diese vier entstehen neben einer anderen Entdeckung. Legt man die Kachel, die jene auslöst, ziehen sie im selben Zug nach. */
+  {
+    type: 'wald',
+    key: 'lager',
+    chain: true,
+    name: 'Holzfällerlager',
+    when: n => n.find.saege,
+    how: 'Wald neben einem Sägewerk',
+    hint: 'Wo gesägt wird, fällt nebenan jemand die Bäume.',
+    text: 'Neben dem Sägewerk stehen Zelte zwischen frischen Stümpfen. Die Stämme liegen schon bereit.'
+  },
+  {
+    type: 'feld',
+    key: 'mehl',
+    chain: true,
+    name: 'Mühlenacker',
+    when: n => n.find.muehle,
+    how: 'Feld neben einer Wassermühle',
+    hint: 'Das Korn hat es nicht weit, wenn sich nebenan ein Rad dreht.',
+    text: 'Vom Acker geht es geradewegs zur Mühle. Am Feldrand stehen die Säcke schon in der Reihe.'
+  },
+  {
+    type: 'wiese',
+    key: 'bienen',
+    chain: true,
+    name: 'Bienenwiese',
+    when: n => n.find.wiese2,
+    how: 'Wiese neben einer Obstwiese',
+    hint: 'Wo Obstbäume blühen, summt es eine Wiese weiter.',
+    text: 'Neben der Obstwiese stehen bunte Bienenkästen im hohen Gras. Den ganzen Sommer über ist hier Betrieb.'
+  },
+  {
+    type: 'dorf',
+    key: 'hafen',
+    chain: true,
+    name: 'Hafen',
+    when: n => n.find.turm,
+    how: 'Dorf neben einem Leuchtturm',
+    hint: 'Wo ein Licht den Weg weist, legen nebenan die Schiffe an.',
+    text: 'Im Schutz des Leuchtturms stapeln sich Kisten und Fässer am Kai. Hier kommt an, was die Insel braucht.'
   }
 ];
 const REACTIONS = [

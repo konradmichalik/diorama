@@ -60,7 +60,6 @@ window.__info = () => {
   renderer.render(scene, camera);
   return [renderer.info.render.calls, renderer.info.render.triangles, renderer.info.programs.length, renderer.info.memory.geometries];
 };
-
 window.__auto = n => {
   const val = c => c.g + (c.bonus ? 28 : 0);
   let k = 0;
@@ -106,9 +105,7 @@ window.__done = (t, i) => {
   saveStats();
 };
 window.__stage = (t, i) => startStage(t, i);
-window.__nb = (q, r) => DIRS.map(d => [q + d[0], r + d[1]]);
 window.__names = () => tiles.map(t => [t.type, t.q, t.r, (RBY[t.type + t.v] || {}).name || '-']);
-window.__free = () => [...frontier.values()].map(c => [c.q, c.r]);
 window.__movers = () =>
   movers.map(m => [m.kind, m.ranges.map(r => r.n).join('+'), +m.ranges[0].p.im.instanceMatrix.array[m.ranges[0].s * 16 + 12].toFixed(3)]);
 window.__blades = () =>
@@ -122,21 +119,10 @@ window.__meetNow = () => {
   meetAt = 0;
   if (!meetFig && !meetDone) meetSpawn();
 };
-window.__meetDbg = () =>
-  meetFig
-    ? [
-        meetFig.group.parent === scene,
-        meetFig.group.visible,
-        meetFig.group.position.toArray(),
-        meetFig.group.children.length,
-        scene.children.length
-      ]
-    : null;
 window.__fish = () => {
   fish.at = 1;
   return quality.level;
 };
-window.__fishAt = () => (fish.g && fish.g.visible ? toScreen(fish.g.position.x, 0.1, fish.g.position.z) : null);
 window.__meetType = t => {
   meetClear();
   const tile = tiles.find(x => x.type === t);
@@ -161,18 +147,6 @@ window.__meetType = t => {
   return 1;
 };
 // hält einen laufenden Fischsprung in der Mitte an, damit ein Bildschirmfoto ihn erwischt
-window.__fishHold = () =>
-  setInterval(() => {
-    quality.locked = true; // der Testbrowser ist langsam und würde sonst die Stufe senken
-    if (quality.level !== TIERS.length - 1) setLevel(TIERS.length - 1);
-    if (fish.t0) fish.t0 = performance.now() - 400;
-  }, 16);
-window.__fishBody = () => {
-  if (!fish.g || !fish.g.visible) return null;
-  const v = new THREE.Vector3();
-  fish.lift.getWorldPosition(v);
-  return [toScreen(v.x, v.y, v.z), fish.body.visible, v.toArray().map(n => +n.toFixed(2))];
-};
 window.__share = () => makeShareImage().toDataURL('image/jpeg', 0.9);
 // neue Auftragsarten für Tests öffnen und gezielt in die Liste setzen
 window.__quests = kinds => {
@@ -186,47 +160,41 @@ window.__quests = kinds => {
 };
 window.__qk = () => stats.qk || {};
 window.__voyage = (t, i) => voyage(t, i);
-window.__turnPut = () => {
-  const c = [...frontier.values()].find(x => x.turn);
-  if (!c) return null;
-  place(c.q, c.r);
-  return [c.q, c.r, c.turn];
-};
-window.__fx = () => { const t = tiles[tiles.length - 1], [x, z] = pos(t.q, t.r); turnFx(x, z, 0, 1); return [RM, demo]; };
-window.__big = () => [tiles.filter(t => t.big).length, remaining, Object.keys(gifted).length, tiles.length];
 window.__undo = () => undo();
 window.__perf = () => {
-  const out = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tiles: tiles.length, groups: MAIN.groups.length, pools: MAIN.pools.filter(p => p.im.count > 0).length };
+  const out = {
+    calls: renderer.info.render.calls,
+    tris: renderer.info.render.triangles,
+    tiles: tiles.length,
+    groups: MAIN.groups.length,
+    pools: MAIN.pools.filter(p => p.im.count > 0).length
+  };
   let groupMeshes = 0;
-  for (const g of MAIN.groups) g.traverse(o => { if (o.isMesh && o.visible) groupMeshes++; });
+  for (const g of MAIN.groups)
+    g.traverse(o => {
+      if (o.isMesh && o.visible) groupMeshes++;
+    });
   out.groupMeshes = groupMeshes;
   out.marks = marks.filter(m => m.visible).length;
   out.smoke = smoke.length;
   out.clouds = clouds.length;
   const kinds = {};
-  scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine) && o.visible) { const k = (o.parent && o.parent.name) || o.name || o.type; kinds[k] = (kinds[k] || 0) + 1; } });
+  scene.traverse(o => {
+    if ((o.isMesh || o.isPoints || o.isLine) && o.visible) {
+      const k = (o.parent && o.parent.name) || o.name || o.type;
+      kinds[k] = (kinds[k] || 0) + 1;
+    }
+  });
   out.kinds = kinds;
   out.level = quality.level;
   return out;
 };
-window.__time = n => {
-  const t0 = performance.now();
-  for (let i = 0; i < n; i++) renderer.render(scene, camera);
-  renderer.getContext().finish();
-  return (performance.now() - t0) / n;
-};
-window.__pools = () =>
-  MAIN.pools
-    .map(p => {
-      const g = p.im.geometry,
-        tri = (g.index ? g.index.count : g.attributes.position.count) / 3;
-      return [p.key || p.name || '?', p.im.count, tri, Math.round(p.im.count * tri), p.im.castShadow ? 1 : 0];
-    })
-    .filter(x => x[1])
-    .sort((a, b) => b[3] - a[3]);
-window.__groupTris = () => {
-  let n = 0, m = 0;
-  for (const g of MAIN.groups) g.traverse(o => { if (o.isMesh) { const ge = o.geometry; n += (ge.index ? ge.index.count : ge.attributes.position.count) / 3; m++; } });
-  return [m, Math.round(n)];
-};
-window.__amb = () => [amb.on, ac && ac.state, +amb.close.toFixed(2), amb.bus && +amb.bus.gain.value.toFixed(3), Object.fromEntries(Object.entries(amb.layers).map(([k, g]) => [k, +g.gain.value.toFixed(3)]))];
+// Zustand der laufenden Insel für die Prüfungen: große Gebiete, Geschenke, Reststapel, Grafikstufe, Geräuschkulisse
+window.__isle = () => ({
+  big: tiles.filter(t => t.big).length,
+  remaining,
+  gifted: Object.keys(gifted).length,
+  tiles: tiles.length,
+  level: quality.level,
+  ambience: amb.on
+});

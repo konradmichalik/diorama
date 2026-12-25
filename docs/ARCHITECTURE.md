@@ -216,3 +216,9 @@ saves stay readable. Backup files written under either name are accepted.
 - Tips (`tipOnce`): at most two per island, five moves apart, nine seconds on screen, one or two sentences.
 - Simple discoveries are announced only at the tile ("✦ Neu · Name"); the card at the top is kept for rare and special ones, quests and stage goals.
 - Once a stage goal is reached the chip shows the best score of that stage (`stats.campBest`) as the next thing to aim for.
+
+## Chains and reacting life
+
+- **Chain discoveries.** Four rare reactions carry `chain: true` and look at `info.find` (the discoveries next door) instead of neighbour types: Holzfällerlager (next to Sägewerk), Mühlenacker (next to Wassermühle), Bienenwiese (next to Obstwiese), Hafen (next to Leuchtturm). They sit last in `RARES`, so every older rare wins when both fit. Builders are in `tiles/chains.js`.
+- **Cascade.** `placeTile` checks the neighbours of the new tile and then the neighbours of every tile that changed (at most 18 checks), so a chain runs through in one move; the new tile itself may follow. Three or more changes show "Kette ×n". Undo restores all of them through `lastMove.transforms`.
+- **Reacting life.** `seams()` lets a sheep wander onto a meadow next to a Schafweide; `grand()` puts circling birds (`MOVES.circle`) over some large forests.

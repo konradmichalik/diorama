@@ -9,7 +9,19 @@ function seams(t, cx, cz) {
   const rand = rng((t.seed ^ 0x51ed270b) >>> 0);
   for (const [a, b] of DIRS) {
     const n = map.get(key(t.q + a, t.r + b));
-    if (!n || n.type === t.type || tiles.indexOf(n) > me) continue;
+    if (!n || tiles.indexOf(n) > me) continue;
+    if (n.type === t.type) {
+      // von der Schafweide nebenan ist ein Schaf auf die Wiese herübergekommen
+      const NR = !n.opt && RBY[n.type + n.v];
+      if (t.type === 'wiese' && NR && NR.key === 'schafe' && !(RBY[t.type + t.v] || {}).key) {
+        const [nx0, nz0] = pos(n.q, n.r),
+          sx = cx + (nx0 - cx) * 0.3 + (rand() - 0.5) * 0.3,
+          sz = cz + (nz0 - cz) * 0.3 + (rand() - 0.5) * 0.3,
+          rot = rand() * TAU;
+        moving({ kind: 'graze' }, () => sheep(0, 0, sx, sz, rot, rand, false));
+      }
+      continue;
+    }
     const [nx, nz] = pos(n.q, n.r),
       len = Math.hypot(nx - cx, nz - cz),
       ux = (nx - cx) / len,
@@ -67,6 +79,17 @@ function grand(t, cx, cz) {
   if (t.type === 'wald') {
     // alte, hohe Bäume überragen den Wald
     pine(x, 0, z, 1.5 + rand() * 0.3, rand);
+    if (t.seed & 4)
+      for (let i = 0; i < 2; i++) {
+        // Vögel kreisen über den Wipfeln
+        const bx = x + (i ? 0.12 : -0.1),
+          by = 0.95 + i * 0.12,
+          rot = rand() * TAU;
+        moving({ kind: 'circle' }, () => {
+          L.blob.push({ m: m4(bx, by, z, 0.018, 0.012, 0.03, rot), c: col('#2E2A2A') });
+          L.blob.push({ m: m4(bx, by + 0.006, z, 0.05, 0.004, 0.016, rot), c: col('#2E2A2A') });
+        });
+      }
     if (rand() < 0.6) pine(cx - ox * 1.4, 0, cz - oz * 1.4, 1.25 + rand() * 0.25, rand);
   } else if (t.type === 'wiese') {
     if (t.seed & 2) birch(x, z, 1.7 + rand() * 0.3, rand);

@@ -155,13 +155,16 @@ function placeTile(q, r) {
     discover(L.id, 1500);
   }
   let turned = 0;
-  for (const [da, db] of DIRS) {
-    const n = map.get(key(q + da, r + db));
+  /* Erst die Nachbarn der neuen Kachel; verwandelt sich einer, kommen dessen Nachbarn dazu: so laufen Ketten in einem Zug durch */
+  const todo = neighbours(q, r),
+    seenT = new Set(todo); // die neue Kachel selbst darf nachziehen, wenn ein Nachbar durch sie etwas geworden ist
+  for (let ti = 0; ti < todo.length && ti < 18; ti++) {
+    const n = todo[ti];
     if (!n || n.opt || (RBY[n.type + n.v] && RBY[n.type + n.v].special)) continue; // Besonderes bleibt, was es ist, auch wenn Jahreszeit oder Nacht vorüber sind
     const nv = variantFor(n.q, n.r, n.type, n.opt, n.seed);
     if (nv === n.v) {
       // ein Fluss nebenan wächst an das neue Wasser heran, ohne sich zu verwandeln
-      if (n.type === 'fluss' && joinsRiver(laid)) transformTile(n, n.v, 0.3);
+      if (ti < 6 && n.type === 'fluss' && joinsRiver(laid)) transformTile(n, n.v, 0.3);
       continue;
     }
     lastMove.transforms.push([n, n.v]);
@@ -189,7 +192,13 @@ function placeTile(q, r) {
       discover(R.id, 1700 + turned * 900);
     }
     turned++;
+    for (const m of neighbours(n.q, n.r))
+      if (!seenT.has(m)) {
+        seenT.add(m);
+        todo.push(m);
+      }
   }
+  if (turned >= 3) popup(px0, 2.1, pz0, 'Kette ×' + turned, true, 1300, 'turn');
   const ns = neighbours(q, r),
     nb = ns.length,
     distinct = new Set(ns.map(n => n.type)).size,

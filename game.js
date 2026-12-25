@@ -383,6 +383,8 @@ const MOVES = {
     0.03 + Math.abs(Math.sin(t * 6 + m.ph)) * 0.035,
     Math.cos(t * 0.7 + m.ph * 1.3) * 0.18
   ],
+  // Vögel: kreisen über den Wipfeln
+  circle: (m, t) => [Math.cos(t * 0.5 + m.ph) * 0.34, Math.sin(t * 1.3 + m.ph) * 0.03, Math.sin(t * 0.5 + m.ph) * 0.34],
   // Leute: gehen eine kurze Strecke auf und ab
   walk: (m, t) => {
     const s = Math.sin(t * 0.4 + m.ph) * m.amp;
@@ -2870,6 +2872,47 @@ const RARES = [
     how: 'Wasser mit drei Wassern ringsum',
     hint: 'Erst auf weitem Wasser lohnt sich ein Segel.',
     text: 'Auf offenem Wasser kreuzen drei Segel um die Bojen. Wer gewinnt, ist nicht überliefert.'
+  },
+  /* Ketten: diese vier entstehen neben einer anderen Entdeckung. Legt man die Kachel, die jene auslöst, ziehen sie im selben Zug nach. */
+  {
+    type: 'wald',
+    key: 'lager',
+    chain: true,
+    name: 'Holzfällerlager',
+    when: n => n.find.saege,
+    how: 'Wald neben einem Sägewerk',
+    hint: 'Wo gesägt wird, fällt nebenan jemand die Bäume.',
+    text: 'Neben dem Sägewerk stehen Zelte zwischen frischen Stümpfen. Die Stämme liegen schon bereit.'
+  },
+  {
+    type: 'feld',
+    key: 'mehl',
+    chain: true,
+    name: 'Mühlenacker',
+    when: n => n.find.muehle,
+    how: 'Feld neben einer Wassermühle',
+    hint: 'Das Korn hat es nicht weit, wenn sich nebenan ein Rad dreht.',
+    text: 'Vom Acker geht es geradewegs zur Mühle. Am Feldrand stehen die Säcke schon in der Reihe.'
+  },
+  {
+    type: 'wiese',
+    key: 'bienen',
+    chain: true,
+    name: 'Bienenwiese',
+    when: n => n.find.wiese2,
+    how: 'Wiese neben einer Obstwiese',
+    hint: 'Wo Obstbäume blühen, summt es eine Wiese weiter.',
+    text: 'Neben der Obstwiese stehen bunte Bienenkästen im hohen Gras. Den ganzen Sommer über ist hier Betrieb.'
+  },
+  {
+    type: 'dorf',
+    key: 'hafen',
+    chain: true,
+    name: 'Hafen',
+    when: n => n.find.turm,
+    how: 'Dorf neben einem Leuchtturm',
+    hint: 'Wo ein Licht den Weg weist, legen nebenan die Schiffe an.',
+    text: 'Im Schutz des Leuchtturms stapeln sich Kisten und Fässer am Kai. Hier kommt an, was die Insel braucht.'
   }
 ];
 const REACTIONS = [
@@ -3736,6 +3779,82 @@ VARIANTS.fluss = [
     }
   ]
 ];
+/* ---------- Ketten-Entdeckungen: Kacheln, die neben einer anderen Entdeckung entstehen ---------- */
+rare('wald', 'lager', (g, P, cx, cz, rand) => {
+  // Holzfällerlager: lichter Wald, Zelte, Stümpfe und Stämme
+  for (let i = 0, n = 0; i < 40 && n < 7; i++) {
+    const [x, z] = randHex(rand, 0.88);
+    if (Math.hypot(x, z) < 0.42) continue;
+    pine(cx + x, 0, cz + z, 0.8 + rand() * 0.6, rand);
+    n++;
+  }
+  for (const [x, z, rot, hex] of [
+    [-0.12, -0.08, 0.4, '#E9DFC8'],
+    [0.16, 0.1, -0.7, '#D9B77A']
+  ]) {
+    const S = P.clone().multiply(m4(x, 0, z, 1, 1, 1, rot));
+    part('plain', S, -0.04, 0.05, 0, 0.012, 0.13, 0.16, 0, 0, 0.62, col(hex));
+    part('plain', S, 0.04, 0.05, 0, 0.012, 0.13, 0.16, 0, 0, -0.62, col(hex));
+    part('wood', S, 0, 0.055, 0.082, 0.008, 0.11, 0.008);
+  }
+  logPile(g, 0.02, 0.32, 1.2, 5);
+  logPile(g, -0.3, 0.16, 0.2, 3);
+  for (let i = 0; i < 6; i++) {
+    const a = 0.5 + i * 1.05,
+      d = 0.3 + rand() * 0.14;
+    add(new THREE.CylinderGeometry(0.034, 0.042, 0.035 + rand() * 0.02, 9), M.woodLight, Math.cos(a) * d, 0.02, Math.sin(a) * d, g);
+  }
+  tufts(cx, cz, rand, 40, '#4F8F40', [[0, 0, 0.3]]);
+  scatter(cx, cz, rand, 2, 3, 0.3);
+});
+rare('feld', 'mehl', (g, P, cx, cz, rand) => {
+  // Mühlenacker: ein Feld, an dessen Rand Säcke und ein Karren warten
+  field(g, P, cx, cz, rand, 'wheat');
+  const S = P.clone().multiply(m4(0.02, 0, 0.02, 1, 1, 1, rand() * TAU));
+  for (let i = 0; i < 5; i++) {
+    const v = at(S, -0.1 + i * 0.05, 0.035, (i % 2) * 0.03);
+    L.blob.push({ m: m4(v.x, v.y, v.z, 0.026, 0.036, 0.022, rand() * TAU), c: shade('#E3D3A6', rand, 0.1) });
+  }
+  part('woodLight', S, 0.16, 0.05, 0.02, 0.16, 0.03, 0.1);
+  part('wood', S, 0.16, 0.085, 0.02, 0.15, 0.04, 0.09);
+  for (const lz of [-0.036, 0.076]) part('timber', S, 0.16, 0.03, lz, 0.06, 0.06, 0.012);
+  part('wood', S, 0.28, 0.05, 0.02, 0.1, 0.01, 0.012);
+});
+rare('wiese', 'bienen', (g, P, cx, cz, rand) => {
+  // Bienenwiese: Kästen im hohen Gras, viele Blüten
+  beehives(P, -0.2, -0.1, 0.5);
+  beehives(P, 0.18, 0.16, -0.9);
+  tufts(cx, cz, rand, 120, '#7DB95A');
+  flowers(cx, cz, rand, 30, ['#F6EBD2', '#F2A7B5', '#FFD15C', '#B9A6E8']);
+  for (let i = 0; i < 2; i++) {
+    const [x, z] = randHex(rand, 0.8);
+    bush(cx + x, 0, cz + z, 1 + rand() * 0.5, rand, 0.27);
+  }
+  if (W.main)
+    for (let i = 0; i < 4; i++) {
+      const [x, z] = randHex(rand, 0.5);
+      moving({ kind: 'flutter' }, () => L.flower.push({ m: m4(cx + x, 0.1, cz + z, 0.6, 0.6, 0.6), c: col('#F2C94C') }));
+    }
+});
+rare('dorf', 'hafen', (g, P, cx, cz, rand) => {
+  // Hafen: Lagerhaus, Kai aus Bohlen, Kisten und Fässer
+  add(new THREE.CylinderGeometry(0.46, 0.47, 0.012, 24), M.path, 0, 0.006, 0, g, false);
+  house(g, P, -0.2, -0.16, 0.3, 0.36, 0.3, 0.2, 'roofB', rand, true);
+  house(g, P, 0.24, -0.22, -0.5, 0.2, 0.26, 0.16, 'roofC', rand, false);
+  for (let i = 0; i < 6; i++) part('woodLight', P, -0.25 + i * 0.1, 0.02, 0.34, 0.09, 0.016, 0.2, 0.05 * (i % 2));
+  crates(P, -0.16, 0.2, 0.3, rand, ['#C8402F', '#E9C46A']);
+  crates(P, 0.2, 0.14, -0.4, rand, ['#5B8DD9', '#F3EEE2']);
+  for (const [x, z] of [
+    [0.02, 0.24],
+    [0.09, 0.3],
+    [0.34, 0.3]
+  ]) {
+    add(new THREE.CylinderGeometry(0.034, 0.03, 0.07, 10), M.wood, x, 0.035, z, g);
+  }
+  part('timber', P, 0.36, 0.13, 0.06, 0.012, 0.26, 0.012);
+  part('timber', P, 0.3, 0.25, 0.06, 0.14, 0.012, 0.012);
+  villageEnd(cx, cz, rand, [[0, 0, 0.5]], true);
+});
 /* ---------- Übergänge und große Gebiete: was zwischen zwei Kacheln wächst und was ein Gebiet zeigt, wenn es groß geworden ist ---------- */
 const SEAM_I = m4(0, 0, 0, 1, 1, 1);
 const isWet = type => type === 'wasser' || type === 'fluss';
@@ -3747,7 +3866,19 @@ function seams(t, cx, cz) {
   const rand = rng((t.seed ^ 0x51ed270b) >>> 0);
   for (const [a, b] of DIRS) {
     const n = map.get(key(t.q + a, t.r + b));
-    if (!n || n.type === t.type || tiles.indexOf(n) > me) continue;
+    if (!n || tiles.indexOf(n) > me) continue;
+    if (n.type === t.type) {
+      // von der Schafweide nebenan ist ein Schaf auf die Wiese herübergekommen
+      const NR = !n.opt && RBY[n.type + n.v];
+      if (t.type === 'wiese' && NR && NR.key === 'schafe' && !(RBY[t.type + t.v] || {}).key) {
+        const [nx0, nz0] = pos(n.q, n.r),
+          sx = cx + (nx0 - cx) * 0.3 + (rand() - 0.5) * 0.3,
+          sz = cz + (nz0 - cz) * 0.3 + (rand() - 0.5) * 0.3,
+          rot = rand() * TAU;
+        moving({ kind: 'graze' }, () => sheep(0, 0, sx, sz, rot, rand, false));
+      }
+      continue;
+    }
     const [nx, nz] = pos(n.q, n.r),
       len = Math.hypot(nx - cx, nz - cz),
       ux = (nx - cx) / len,
@@ -3805,6 +3936,17 @@ function grand(t, cx, cz) {
   if (t.type === 'wald') {
     // alte, hohe Bäume überragen den Wald
     pine(x, 0, z, 1.5 + rand() * 0.3, rand);
+    if (t.seed & 4)
+      for (let i = 0; i < 2; i++) {
+        // Vögel kreisen über den Wipfeln
+        const bx = x + (i ? 0.12 : -0.1),
+          by = 0.95 + i * 0.12,
+          rot = rand() * TAU;
+        moving({ kind: 'circle' }, () => {
+          L.blob.push({ m: m4(bx, by, z, 0.018, 0.012, 0.03, rot), c: col('#2E2A2A') });
+          L.blob.push({ m: m4(bx, by + 0.006, z, 0.05, 0.004, 0.016, rot), c: col('#2E2A2A') });
+        });
+      }
     if (rand() < 0.6) pine(cx - ox * 1.4, 0, cz - oz * 1.4, 1.25 + rand() * 0.25, rand);
   } else if (t.type === 'wiese') {
     if (t.seed & 2) birch(x, z, 1.7 + rand() * 0.3, rand);
@@ -4823,6 +4965,7 @@ function variantFor(q, r, type, opt, seed, all) {
     S = seasonAt(placed),
     info = {
       has: {},
+      find: {}, // welche Entdeckungen nebenan liegen: darauf bauen die Ketten
       cnt: { wald: 0, wiese: 0, feld: 0, dorf: 0, berg: 0, wasser: 0, wueste: 0, fluss: 0 },
       kinds: near.size,
       season: S ? S.key : '',
@@ -4830,6 +4973,8 @@ function variantFor(q, r, type, opt, seed, all) {
     };
   for (const n of ns) {
     info.has[n.type] = true;
+    const NR = !n.opt && RBY[n.type + n.v];
+    if (NR) info.find[NR.key || NR.id] = true;
     info.cnt[n.type]++;
   }
   const ok = R => all || demo || can(R); // nur was die Reise schon geöffnet hat, kann entstehen
@@ -5566,13 +5711,16 @@ function placeTile(q, r) {
     discover(L.id, 1500);
   }
   let turned = 0;
-  for (const [da, db] of DIRS) {
-    const n = map.get(key(q + da, r + db));
+  /* Erst die Nachbarn der neuen Kachel; verwandelt sich einer, kommen dessen Nachbarn dazu: so laufen Ketten in einem Zug durch */
+  const todo = neighbours(q, r),
+    seenT = new Set(todo); // die neue Kachel selbst darf nachziehen, wenn ein Nachbar durch sie etwas geworden ist
+  for (let ti = 0; ti < todo.length && ti < 18; ti++) {
+    const n = todo[ti];
     if (!n || n.opt || (RBY[n.type + n.v] && RBY[n.type + n.v].special)) continue; // Besonderes bleibt, was es ist, auch wenn Jahreszeit oder Nacht vorüber sind
     const nv = variantFor(n.q, n.r, n.type, n.opt, n.seed);
     if (nv === n.v) {
       // ein Fluss nebenan wächst an das neue Wasser heran, ohne sich zu verwandeln
-      if (n.type === 'fluss' && joinsRiver(laid)) transformTile(n, n.v, 0.3);
+      if (ti < 6 && n.type === 'fluss' && joinsRiver(laid)) transformTile(n, n.v, 0.3);
       continue;
     }
     lastMove.transforms.push([n, n.v]);
@@ -5600,7 +5748,13 @@ function placeTile(q, r) {
       discover(R.id, 1700 + turned * 900);
     }
     turned++;
+    for (const m of neighbours(n.q, n.r))
+      if (!seenT.has(m)) {
+        seenT.add(m);
+        todo.push(m);
+      }
   }
+  if (turned >= 3) popup(px0, 2.1, pz0, 'Kette ×' + turned, true, 1300, 'turn');
   const ns = neighbours(q, r),
     nb = ns.length,
     distinct = new Set(ns.map(n => n.type)).size,
@@ -10103,7 +10257,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '77f98a46';
+const VERSION = 'f740692c';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },
