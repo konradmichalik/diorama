@@ -3935,21 +3935,21 @@ function grand(t, cx, cz) {
     z = cz + oz;
   if (t.type === 'wald') {
     // alte, hohe Bäume überragen den Wald
-    pine(x, 0, z, 1.5 + rand() * 0.3, rand);
+    pine(x, 0, z, 1.22 + rand() * 0.18, rand);
     if (t.seed & 4)
       for (let i = 0; i < 2; i++) {
         // Vögel kreisen über den Wipfeln
         const bx = x + (i ? 0.12 : -0.1),
-          by = 0.95 + i * 0.12,
+          by = 0.8 + i * 0.1,
           rot = rand() * TAU;
         moving({ kind: 'circle' }, () => {
           L.blob.push({ m: m4(bx, by, z, 0.018, 0.012, 0.03, rot), c: col('#2E2A2A') });
           L.blob.push({ m: m4(bx, by + 0.006, z, 0.05, 0.004, 0.016, rot), c: col('#2E2A2A') });
         });
       }
-    if (rand() < 0.6) pine(cx - ox * 1.4, 0, cz - oz * 1.4, 1.25 + rand() * 0.25, rand);
+    if (rand() < 0.6) pine(cx - ox * 1.4, 0, cz - oz * 1.4, 1.1 + rand() * 0.15, rand);
   } else if (t.type === 'wiese') {
-    if (t.seed & 2) birch(x, z, 1.7 + rand() * 0.3, rand);
+    if (t.seed & 2) birch(x, z, 1.3 + rand() * 0.2, rand);
     flowers(cx, cz, rand, 10, ['#F6EBD2', '#F2A7B5', '#FFD15C']);
   } else if (t.type === 'feld') {
     if (t.seed & 2) {
@@ -4095,10 +4095,10 @@ function buildTile(w, t, cx, cz) {
     }
   }
   // Übergänge zu den Nachbarn und Zeichen großer Gebiete liegen in Weltlage: sie kommen nach der Drehung dazu
-  if (w.main && t.q !== undefined) {
-    seams(t, cx, cz);
-    if (t.big) grand(t, cx, cz);
-    if (quality.lush && !t.opt) lush(t, cx, cz);
+  if (w.main && t.src) {
+    seams(t.src, cx, cz);
+    if (t.src.big) grand(t.src, cx, cz);
+    if (quality.lush && !t.src.opt) lush(t.src, cx, cz);
   }
   if (w.main) cur.emitters.forEach(addSmoke);
   const ranges = [];
@@ -5080,7 +5080,7 @@ function construct(t, animate, lift, wait) {
     s0 = smoke.length,
     g0 = glow.n;
   riverArms = t.type === 'fluss' ? DIRS.map(([a, b]) => joinsRiver(map.get(key(t.q + a, t.r + b)))) : null;
-  const built = buildTile(MAIN, { type: t.type, opt: t.opt || '#' + t.v, seed: t.seed }, cx, cz);
+  const built = buildTile(MAIN, { type: t.type, opt: t.opt || '#' + t.v, seed: t.seed, src: t }, cx, cz); // src: die Kachel der Insel, für Übergänge und große Gebiete
   riverArms = null;
   built.smoke = smoke.slice(s0);
   built.g0 = g0;
@@ -10418,7 +10418,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = 'fe6b5130';
+const VERSION = '5a92f4bf';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },

@@ -80,10 +80,10 @@ function buildTile(w, t, cx, cz) {
     }
   }
   // Übergänge zu den Nachbarn und Zeichen großer Gebiete liegen in Weltlage: sie kommen nach der Drehung dazu
-  if (w.main && t.q !== undefined) {
-    seams(t, cx, cz);
-    if (t.big) grand(t, cx, cz);
-    if (quality.lush && !t.opt) lush(t, cx, cz);
+  if (w.main && t.src) {
+    seams(t.src, cx, cz);
+    if (t.src.big) grand(t.src, cx, cz);
+    if (quality.lush && !t.src.opt) lush(t.src, cx, cz);
   }
   if (w.main) cur.emitters.forEach(addSmoke);
   const ranges = [];

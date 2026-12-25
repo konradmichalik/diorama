@@ -78,21 +78,21 @@ function grand(t, cx, cz) {
     z = cz + oz;
   if (t.type === 'wald') {
     // alte, hohe Bäume überragen den Wald
-    pine(x, 0, z, 1.5 + rand() * 0.3, rand);
+    pine(x, 0, z, 1.22 + rand() * 0.18, rand);
     if (t.seed & 4)
       for (let i = 0; i < 2; i++) {
         // Vögel kreisen über den Wipfeln
         const bx = x + (i ? 0.12 : -0.1),
-          by = 0.95 + i * 0.12,
+          by = 0.8 + i * 0.1,
           rot = rand() * TAU;
         moving({ kind: 'circle' }, () => {
           L.blob.push({ m: m4(bx, by, z, 0.018, 0.012, 0.03, rot), c: col('#2E2A2A') });
           L.blob.push({ m: m4(bx, by + 0.006, z, 0.05, 0.004, 0.016, rot), c: col('#2E2A2A') });
         });
       }
-    if (rand() < 0.6) pine(cx - ox * 1.4, 0, cz - oz * 1.4, 1.25 + rand() * 0.25, rand);
+    if (rand() < 0.6) pine(cx - ox * 1.4, 0, cz - oz * 1.4, 1.1 + rand() * 0.15, rand);
   } else if (t.type === 'wiese') {
-    if (t.seed & 2) birch(x, z, 1.7 + rand() * 0.3, rand);
+    if (t.seed & 2) birch(x, z, 1.3 + rand() * 0.2, rand);
     flowers(cx, cz, rand, 10, ['#F6EBD2', '#F2A7B5', '#FFD15C']);
   } else if (t.type === 'feld') {
     if (t.seed & 2) {

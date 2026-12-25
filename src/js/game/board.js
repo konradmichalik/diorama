@@ -4,7 +4,7 @@ function construct(t, animate, lift, wait) {
     s0 = smoke.length,
     g0 = glow.n;
   riverArms = t.type === 'fluss' ? DIRS.map(([a, b]) => joinsRiver(map.get(key(t.q + a, t.r + b)))) : null;
-  const built = buildTile(MAIN, { type: t.type, opt: t.opt || '#' + t.v, seed: t.seed }, cx, cz);
+  const built = buildTile(MAIN, { type: t.type, opt: t.opt || '#' + t.v, seed: t.seed, src: t }, cx, cz); // src: die Kachel der Insel, für Übergänge und große Gebiete
   riverArms = null;
   built.smoke = smoke.slice(s0);
   built.g0 = g0;
