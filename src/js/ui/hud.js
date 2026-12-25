@@ -192,8 +192,7 @@ function hud() {
             .join(' ')
         : S
           ? `Jetzt ist ${S.name}: ${S.note}. Noch ${SLEN - (placed % SLEN)} ${SLEN - (placed % SLEN) === 1 ? 'Kachel' : 'Kacheln'} bis zur nächsten Jahreszeit.`
-          : '',
-      shared ? 'Diese Insel wurde über einen Code gestartet: gleiche Kacheln, gleiche Aufträge.' : ''
+          : ''
     )
   );
   $('quests').replaceChildren(

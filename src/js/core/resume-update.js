@@ -19,7 +19,6 @@ const snap = () => ({
   bag,
   lastTypes,
   runBase,
-  shared,
   camp,
   campHit,
   meet: meetDone

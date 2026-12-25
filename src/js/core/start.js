@@ -87,7 +87,6 @@ function start(data) {
       bag = Array.isArray(data.bag) ? data.bag.filter(t => TYPES[t]) : [];
       lastTypes = Array.isArray(data.lastTypes) ? data.lastTypes : [];
       runBase = data.runBase | 0;
-      shared = !!data.shared;
       while (quests.length < cfg().quests) quests.push(genQuest());
       $('hint').textContent = cfg().hint || HINT;
       fill();
@@ -102,14 +101,11 @@ function start(data) {
       dayMax = 0.06 + 0.84 * (placed / Math.max(1, placed + remaining));
       uDay = over ? 1 : dayMax;
     } else {
-      let pc = null;
       try {
-        const u = new URLSearchParams(location.search);
-        pc = parseCode(u.get('insel'));
-        if (u.has('insel')) history.replaceState(null, '', location.pathname);
+        // frühere Links trugen einen Inselcode: er wird nur noch aus der Adresse genommen
+        if (new URLSearchParams(location.search).has('insel')) history.replaceState(null, '', location.pathname);
       } catch (e) {}
-      if (pc) newGame(pc.mode, pc.base);
-      else startIntro();
+      startIntro();
     }
     controls.target.copy(isle.c);
     camera.position.copy(isle.c).add(new THREE.Vector3(0.58, 0.52, 0.72).normalize().multiplyScalar(isle.need));

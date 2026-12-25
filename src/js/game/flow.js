@@ -41,7 +41,6 @@ function newGame(m, fixedBase) {
   zenType = 'wald';
   const base = fixedBase !== undefined ? fixedBase : mode === 'daily' ? todayNumber() : Math.floor(Math.random() * 2 ** 31);
   runBase = base;
-  shared = fixedBase !== undefined;
   tileSt.s = Math.imul(base, 2654435761) | 0;
   questSt.s = Math.imul(base ^ 0x9e3779b9, 40503) | 0;
   remaining = cfg().deck;

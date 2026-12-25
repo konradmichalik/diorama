@@ -4961,7 +4961,7 @@ function shapeCells(rad) {
   return out;
 }
 const key = (q, r) => q + ',' + r;
-/* ---------- Zustand der laufenden Insel, Einstellungen, Inselcode und gespeicherter Fortschritt ---------- */
+/* ---------- Zustand der laufenden Insel, Einstellungen und gespeicherter Fortschritt ---------- */
 let tiles = [],
   map = new Map(),
   queue = [],
@@ -5000,17 +5000,7 @@ const settings = {
 try {
   Object.assign(settings, JSON.parse(localStorage.getItem('diorama-settings') || '{}'));
 } catch (e) {}
-let runBase = 0,
-  shared = false;
-const islandCode = () => (mode === 'daily' ? 'free' : mode) + '-' + (runBase >>> 0).toString(36);
-function parseCode(str) {
-  const m = /^\s*([a-z]+)-([0-9a-z]{1,7})\s*$/i.exec(String(str || ''));
-  if (!m) return null;
-  const md = m[1].toLowerCase();
-  if (!MODES[md] || md === 'zen' || md === 'daily') return null;
-  const b = parseInt(m[2], 36);
-  return Number.isFinite(b) ? { mode: md, base: b | 0 } : null;
-}
+let runBase = 0;
 let anims = [],
   uDay = 0.06,
   dayMax = 0.06,
@@ -6039,7 +6029,6 @@ function newGame(m, fixedBase) {
   zenType = 'wald';
   const base = fixedBase !== undefined ? fixedBase : mode === 'daily' ? todayNumber() : Math.floor(Math.random() * 2 ** 31);
   runBase = base;
-  shared = fixedBase !== undefined;
   tileSt.s = Math.imul(base, 2654435761) | 0;
   questSt.s = Math.imul(base ^ 0x9e3779b9, 40503) | 0;
   remaining = cfg().deck;
@@ -8574,8 +8563,7 @@ function hud() {
             .join(' ')
         : S
           ? `Jetzt ist ${S.name}: ${S.note}. Noch ${SLEN - (placed % SLEN)} ${SLEN - (placed % SLEN) === 1 ? 'Kachel' : 'Kacheln'} bis zur nächsten Jahreszeit.`
-          : '',
-      shared ? 'Diese Insel wurde über einen Code gestartet: gleiche Kacheln, gleiche Aufträge.' : ''
+          : ''
     )
   );
   $('quests').replaceChildren(
@@ -9577,7 +9565,7 @@ addEventListener('keydown', ev => {
     applySettings();
   }
 });
-/* ---------- Menü und Inselcode ---------- */
+/* ---------- Menü ---------- */
 const menu = $('menu');
 function menuInfo() {
   $('menuAgainInfo').textContent = cfg().name;
@@ -9588,48 +9576,10 @@ function menuInfo() {
   for (const group of menu.querySelectorAll('.menuGroup')) group.hidden = ![...group.querySelectorAll('button')].some(b => !b.hidden);
   $('menuModes').querySelector('span').textContent =
     Object.keys(MODES).filter(modeOpen).length > 1 ? 'Freie Insel und mehr' : 'Freie Insel';
-  $('codeNow').textContent = islandCode();
-  $('codeNote').hidden = mode === 'zen' || demo;
-  $('codeMsg').textContent = '';
   $('statsText').textContent =
     `${stats.games} ${stats.games === 1 ? 'Insel' : 'Inseln'} gebaut · ${stats.quests} ${stats.quests === 1 ? 'Auftrag' : 'Aufträge'} erfüllt` +
     (stats.streak ? ` · Tagesserie ${stats.streak}` : '');
 }
-const shareLink = () => (VERSION === 'dev' ? islandCode() : location.origin + location.pathname + '?insel=' + islandCode());
-$('codeCopy').addEventListener('click', () => {
-  const msg = $('codeMsg');
-  try {
-    navigator.clipboard.writeText(shareLink()).then(
-      () => {
-        msg.textContent = VERSION === 'dev' ? 'Code kopiert.' : 'Link kopiert.';
-      },
-      () => {
-        msg.textContent = 'Kopieren nicht möglich.';
-      }
-    );
-  } catch (e) {
-    msg.textContent = 'Kopieren nicht möglich.';
-  }
-});
-$('codeForm').addEventListener('submit', ev => {
-  ev.preventDefault();
-  const raw = $('codeIn').value,
-    pc = parseCode(raw.includes('insel=') ? raw.split('insel=')[1].split('&')[0] : raw);
-  if (!pc) {
-    $('codeMsg').textContent = 'Diesen Code kenne ich nicht. Er sieht aus wie free-1a2b3c.';
-    return;
-  }
-  menu.hidden = true;
-  $('codeIn').value = '';
-  if (demo) {
-    demo = false;
-    clearInterval(demoTimer);
-    $('intro').hidden = true;
-    document.body.classList.remove('intro-on');
-  }
-  newGame(pc.mode, pc.base);
-  startMusic();
-});
 $('menuBtn').addEventListener('click', () => {
   menu.hidden = !menu.hidden;
   if (!menu.hidden) menuInfo();
@@ -9640,9 +9590,7 @@ canvas.addEventListener('pointerdown', () => {
 /* ---------- Knöpfe der Ablage und des Ergebnisschirms ---------- */
 $('share').addEventListener('click', ev => {
   const b = ev.currentTarget,
-    text =
-      `insularium · ${cfg().name}${mode === 'daily' ? ' ' + today() : ''}: ${score} Punkte, ${placed} Kacheln, ${questsDone} Aufträge` +
-      (mode === 'zen' ? '' : `. Spiel dieselbe Insel: ${shareLink()}`);
+    text = `insularium · ${cfg().name}${mode === 'daily' ? ' ' + today() : ''}: ${score} Punkte, ${placed} Kacheln, ${questsDone} Aufträge`;
   try {
     navigator.clipboard.writeText(text).then(
       () => {
@@ -10824,7 +10772,6 @@ function start(data) {
       bag = Array.isArray(data.bag) ? data.bag.filter(t => TYPES[t]) : [];
       lastTypes = Array.isArray(data.lastTypes) ? data.lastTypes : [];
       runBase = data.runBase | 0;
-      shared = !!data.shared;
       while (quests.length < cfg().quests) quests.push(genQuest());
       $('hint').textContent = cfg().hint || HINT;
       fill();
@@ -10839,14 +10786,11 @@ function start(data) {
       dayMax = 0.06 + 0.84 * (placed / Math.max(1, placed + remaining));
       uDay = over ? 1 : dayMax;
     } else {
-      let pc = null;
       try {
-        const u = new URLSearchParams(location.search);
-        pc = parseCode(u.get('insel'));
-        if (u.has('insel')) history.replaceState(null, '', location.pathname);
+        // frühere Links trugen einen Inselcode: er wird nur noch aus der Adresse genommen
+        if (new URLSearchParams(location.search).has('insel')) history.replaceState(null, '', location.pathname);
       } catch (e) {}
-      if (pc) newGame(pc.mode, pc.base);
-      else startIntro();
+      startIntro();
     }
     controls.target.copy(isle.c);
     camera.position.copy(isle.c).add(new THREE.Vector3(0.58, 0.52, 0.72).normalize().multiplyScalar(isle.need));
@@ -11094,7 +11038,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '2c540731';
+const VERSION = 'bad798e9';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },
@@ -11114,7 +11058,6 @@ const snap = () => ({
   bag,
   lastTypes,
   runBase,
-  shared,
   camp,
   campHit,
   meet: meetDone

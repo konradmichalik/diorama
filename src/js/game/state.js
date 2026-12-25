@@ -1,4 +1,4 @@
-/* ---------- Zustand der laufenden Insel, Einstellungen, Inselcode und gespeicherter Fortschritt ---------- */
+/* ---------- Zustand der laufenden Insel, Einstellungen und gespeicherter Fortschritt ---------- */
 let tiles = [],
   map = new Map(),
   queue = [],
@@ -37,17 +37,7 @@ const settings = {
 try {
   Object.assign(settings, JSON.parse(localStorage.getItem('diorama-settings') || '{}'));
 } catch (e) {}
-let runBase = 0,
-  shared = false;
-const islandCode = () => (mode === 'daily' ? 'free' : mode) + '-' + (runBase >>> 0).toString(36);
-function parseCode(str) {
-  const m = /^\s*([a-z]+)-([0-9a-z]{1,7})\s*$/i.exec(String(str || ''));
-  if (!m) return null;
-  const md = m[1].toLowerCase();
-  if (!MODES[md] || md === 'zen' || md === 'daily') return null;
-  const b = parseInt(m[2], 36);
-  return Number.isFinite(b) ? { mode: md, base: b | 0 } : null;
-}
+let runBase = 0;
 let anims = [],
   uDay = 0.06,
   dayMax = 0.06,

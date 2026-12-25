@@ -1618,49 +1618,6 @@ button.tag {
 #qiImg[hidden] {
   display: none;
 }
-.codeBox {
-  border-top: 1px solid var(--line);
-  margin-top: 2px;
-  padding: 8px 6px 0;
-}
-.codeBox p {
-  margin: 0 0 6px;
-  font-size: calc(12.5px * var(--ts));
-  color: var(--ink-soft);
-}
-.codeBox b {
-  font-family: ui-monospace, Menlo, monospace;
-  font-weight: 600;
-}
-.menu .codeBox button {
-  display: inline-block;
-  min-height: 32px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: calc(13px * var(--ts));
-  font-weight: 600;
-}
-#codeForm {
-  display: flex;
-  gap: 6px;
-}
-#codeIn {
-  flex: 1;
-  min-width: 0;
-  min-height: 36px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 4px 12px;
-  font: inherit;
-  font-size: calc(14px * var(--ts));
-}
-#codeIn:focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 1px;
-}
-#codeMsg:empty {
-  display: none;
-}
 #questInfo p {
   margin: 0 0 10px;
   font-size: calc(15px * var(--ts));
@@ -2694,34 +2651,6 @@ html.alone {
 }
 .menu small,
 .menu p,
-.codeBox p {
-  color: #a9bdbb;
-}
-.codeBox {
-  border-top-color: var(--line);
-}
-.codeBox[hidden] {
-  display: none;
-}
-.codeBox b {
-  color: #f3efe2;
-}
-.menu .codeBox button {
-  background: rgba(243, 239, 226, 0.1);
-  color: #f3efe2;
-  border: 0;
-}
-#codeIn {
-  background: rgba(8, 24, 30, 0.45);
-  border-color: var(--line);
-  color: #f3efe2;
-}
-#codeIn::placeholder {
-  color: #7f9896;
-}
-#codeIn:focus-visible {
-  outline-color: #e9c46a;
-}
 .settings:not(.journal) h2 {
   color: #f3efe2;
   font-weight: 700;
@@ -5101,11 +5030,6 @@ body.tut-early .quests {
     <button id="openTut"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M8 8.200a2 2 0 1 1 2.900 1.800c-.6.300-.9.700-.9 1.500"/><path d="M10 14.200v.100"/></svg></i><span id="openTutLbl">Ankunft wiederholen</span><small>Die ersten Schritte in einer Minute</small></button>
     <button id="openSettings"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 6h8M15 6h2M3 14h2M9 14h8"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg></i><span>Einstellungen</span><small>Ton, Grafik, Schrift und Spielstand</small></button>
   </div>
-  <div class="codeBox" hidden>
-    <p id="codeNote">Code dieser Insel: <b id="codeNow"></b> <button type="button" id="codeCopy">Teilen</button></p>
-    <form id="codeForm"><input id="codeIn" aria-label="Insel-Code eingeben" placeholder="Insel-Code eingeben" autocapitalize="off" autocomplete="off" spellcheck="false"><button type="submit">Spielen</button></form>
-    <p id="codeMsg" aria-live="polite"></p>
-  </div>
   <p id="statsText"></p>
 </div>
 <div class="settings journal" id="journal" role="dialog" aria-labelledby="jrTitle" hidden>
@@ -5315,6 +5239,6 @@ body.tut-early .quests {
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="game.js?v=2c540731"></script>
+<script src="game.js?v=bad798e9"></script>
 </body>
 </html>

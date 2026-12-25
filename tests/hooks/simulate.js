@@ -91,15 +91,8 @@ if (tiles.length !== 90 || over) throw new Error('Zen soll 90 Kacheln ohne Ende 
   const a = [queue.map(t => t.type).join(), quests.map(q => q.text).join()].join('|');
   newGame('free', 12345);
   const b = [queue.map(t => t.type).join(), quests.map(q => q.text).join()].join('|');
-  console.log(
-    'code deterministic',
-    a === b,
-    islandCode(),
-    JSON.stringify(parseCode(islandCode())),
-    parseCode('zen-1'),
-    parseCode('quatsch')
-  );
-  if (a !== b) throw new Error('gleicher Inselcode muss dieselbe Insel ergeben');
+  console.log('code deterministic', a === b);
+  if (a !== b) throw new Error('gleicher Startwert muss dieselbe Insel ergeben');
 }
 {
   newGame('free');

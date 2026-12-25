@@ -156,34 +156,6 @@
 }
 .menu small,
 .menu p,
-.codeBox p {
-  color: #a9bdbb;
-}
-.codeBox {
-  border-top-color: var(--line);
-}
-.codeBox[hidden] {
-  display: none;
-}
-.codeBox b {
-  color: #f3efe2;
-}
-.menu .codeBox button {
-  background: rgba(243, 239, 226, 0.1);
-  color: #f3efe2;
-  border: 0;
-}
-#codeIn {
-  background: rgba(8, 24, 30, 0.45);
-  border-color: var(--line);
-  color: #f3efe2;
-}
-#codeIn::placeholder {
-  color: #7f9896;
-}
-#codeIn:focus-visible {
-  outline-color: #e9c46a;
-}
 .settings:not(.journal) h2 {
   color: #f3efe2;
   font-weight: 700;
