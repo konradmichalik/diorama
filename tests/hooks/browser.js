@@ -225,3 +225,11 @@ window.__sky = () => [
   +M.soil.color.r.toFixed(2)
 ];
 window.__finale = () => openFinale();
+window.__wx = kind => {
+  // setzt eine Wetterart sofort auf volle Stärke, damit Aufnahmen nicht auf das Einblenden warten müssen
+  wx.rain = wx.snow = wx.rays = wx.bow = 0;
+  wx.bowHold = kind === 'bow' ? 600 : 0;
+  startWeather(kind === 'bow' ? null : kind, true);
+  wx.hold = 600;
+  wx[kind] = 1;
+};

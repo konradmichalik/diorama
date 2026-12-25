@@ -501,6 +501,21 @@ function stepAmbience(now) {
     sum = sum - mix.wasser < 1e-6 ? 0 : sum - mix.wasser;
     mix.wasser = 0;
   }
+  if (wx.rain > 0.15) {
+    // Regen: viele einzelne, sehr kurze Tropfen in wechselnder Höhe; kein Dauerrauschen, das wie ein Lüfter klänge
+    const t0 = ac.currentTime;
+    for (let i = 0, n = Math.round(9 * wx.rain); i < n; i++)
+      noise(
+        t0 + Math.random() * 0.35,
+        0.03 + Math.random() * 0.03,
+        0.022 * wx.rain * (0.5 + Math.random() * 0.5),
+        sfxBus,
+        'bandpass',
+        2600 + Math.random() * 3800,
+        2200,
+        1.2
+      );
+  }
   amb.close = close;
   amb.mix = mix;
   const at = ac.currentTime,

@@ -14,6 +14,7 @@ for (const [id, k] of [
   ['setNumbers', 'numbers'],
   ['setBig', 'big'],
   ['setSpin', 'spin'],
+  ['setWeather', 'weather'],
   ['setBlur', 'tilt'],
   ['setCap', 'cap30'],
   ['setFps', 'fps']

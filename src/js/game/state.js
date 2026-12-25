@@ -27,6 +27,7 @@ const settings = {
   music: true,
   numbers: true,
   spin: false,
+  weather: true,
   tilt: false,
   quality: 'auto',
   cap30: false,

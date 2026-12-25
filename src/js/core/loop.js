@@ -90,6 +90,7 @@ function frame() {
   /* Schatten nur neu berechnen, wenn sich etwas Sichtbares ändert, sonst in jedem dritten Bild */
   fc++;
   if (anims.length || dayMoving || (quality.live && fc & 1) || fc % 30 === 0) renderer.shadowMap.needsUpdate = true; // Wolken ziehen langsam: jedes zweite Bild genügt
+  stepWeather(dt);
   stepMood(dt);
   applyDay(uDay);
   sun.position.x += isle.c.x;

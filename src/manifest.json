@@ -55,6 +55,7 @@
     "js/tiles/seams.js",
     "js/tiles/build.js",
     "js/scene/atmosphere.js",
+    "js/scene/weather.js",
     "js/scene/thumbnails.js",
     "js/data/types-modes.js",
     "js/game/state.js",

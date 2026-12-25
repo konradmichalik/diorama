@@ -146,9 +146,9 @@ function updateAtmosphere() {
   motes.scale.set(k, 1, k);
   // das Wolkenmeer füllt das halbe Bild: es nimmt den Ton der Insel doppelt so deutlich an wie der Himmel
   skyU.cloudCol.value.setRGB(
-    (0.2 + 0.78 * day) * moodNow.sky[0] ** 2,
-    (0.24 + 0.74 * day) * moodNow.sky[1] ** 2,
-    (0.36 + 0.62 * day) * moodNow.sky[2] ** 2
+    (0.2 + 0.78 * day) * (moodNow.sky[0] * wxSky[0]) ** 2,
+    (0.24 + 0.74 * day) * (moodNow.sky[1] * wxSky[1]) ** 2,
+    (0.36 + 0.62 * day) * (moodNow.sky[2] * wxSky[2]) ** 2
   ); // auch das Wolkenmeer nimmt den Ton der Insel an
   skyU.uT.value = T;
   skyU.uClouds.value = !sea.visible ? 0 : quality.level >= 2 ? 2 : 1;

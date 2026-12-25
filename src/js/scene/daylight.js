@@ -38,7 +38,7 @@ function applyDay(u) {
   sun.color.r *= moodNow.sun[0];
   sun.color.g *= moodNow.sun[1];
   sun.color.b *= moodNow.sun[2];
-  sun.intensity = mix(a.i, b.i);
+  sun.intensity = mix(a.i, b.i) * wxSun;
   const el = (mix(a.el, b.el) * Math.PI) / 180,
     az = (mix(a.az, b.az) * Math.PI) / 180;
   sun.position.set(Math.cos(el) * Math.sin(az) * 24, Math.sin(el) * 24, Math.cos(el) * Math.cos(az) * 24);
@@ -46,15 +46,18 @@ function applyDay(u) {
   scene.background.r *= moodNow.sky[0];
   scene.background.g *= moodNow.sky[1];
   scene.background.b *= moodNow.sky[2];
+  scene.background.r *= wxSky[0];
+  scene.background.g *= wxSky[1];
+  scene.background.b *= wxSky[2];
   scene.fog.color.copy(scene.background);
   hemi.color.copy(scene.background);
   hemi.intensity = mix(a.hemi, b.hemi) * moodNow.hemi;
-  renderer.toneMappingExposure = mix(a.exp, b.exp);
+  renderer.toneMappingExposure = mix(a.exp, b.exp) * (1 - 0.14 * wx.rain);
   const n = u >= 1 ? 1 - smooth(0.3, 1, k) : smooth(0.7, 0.9, u);
   nightK = n;
   winMat.emissiveIntensity = n * 2.4;
   for (const l of LIGHTS) l.intensity = l.userData.free ? 0 : n * 1.5;
   stars.material.opacity = n * 0.9;
   flies.p.material.opacity = n;
-  M.cloud.color.setScalar(1 - n * 0.55);
+  M.cloud.color.setScalar((1 - n * 0.55) * (1 - 0.2 * wx.rain));
 }
