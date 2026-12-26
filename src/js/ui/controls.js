@@ -31,7 +31,9 @@ $('swap').addEventListener('click', swap);
 $('again').addEventListener('click', () =>
   $('again').dataset.go === 'next' ? goNext() : $('again').dataset.go === 'finale' ? openFinale() : newGame(mode)
 );
-$('introFree').addEventListener('click', goNext);
+$('introFree').addEventListener('click', () => {
+  if (!welcomeStep()) goNext();
+});
 $('qiClose').addEventListener('click', () => {
   $('questInfo').hidden = true;
 });
