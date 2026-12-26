@@ -262,3 +262,17 @@ When the last stage is done, the result card offers "Die Reise vollenden", which
 - **Visitors** (`scene/visitors.js`): a distant balloon, a flock of birds or sky lanterns at night pass every few minutes. Their path is laid out in screen space (`viewPoint`) so it stays inside the picture at the usual camera angle. The meshes are built on first use.
 - **Feasts** (`game/feast.js`): bunting stands for 30 seconds when a village becomes large and at the anchorage when a stage goal is met.
 - **Calm modes** (`ui/calm.js`): `calm` is `'watch'` (no controls, slow day cycle, weather keeps coming) or `'lapse'` (the island is rebuilt tile by tile through the normal drop animation with a delay per tile; `glow.cap`, smoke and snowmen follow). Both hide the controls through the `calm` class on `body` and end with Escape or the chip at the bottom.
+
+## Stormy island
+
+`game/storm.js` owns the mode. `stormVictim()` names the tile the wind would take; `markStorm()` (called from `hud()`) puts a pulsing
+hexagon on it and the dial shows a storm cloud where the next storm falls. `gale` (0–1, declared in `scene/mood.js`) rises as the storm
+approaches: it greys and darkens sky, cloud sea and clouds in `scene/daylight.js` and `scene/atmosphere.js`, and drives `windAmp`, the
+sway amplitude in `scene/sway.js`. Rain sets in two moves before the storm when weather is enabled. The storm strikes 700 ms after the
+move that triggers it, once that move has settled; the tile is removed from the board at once and its meshes fly off as a `tear`
+animation (`stepTear`), after which the island is rebuilt.
+
+## Quests and the remaining tiles
+
+`genQuest()` only returns quests that `questFits()` accepts. `comingTiles(type)` in `game/bag.js` counts the tiles of a landscape still to
+come: those already drawn, the rest of the open bag, every full bag after it and the average share of the last partial one.

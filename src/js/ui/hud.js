@@ -121,7 +121,8 @@ function hud() {
   dialP = zen ? [0.02, 0.38, 0.72, 1][zenDay] : Math.max(dialP, over ? 1 : placed / Math.max(1, placed + remaining));
   document.body.dataset.mode = mode;
   $('zenBar').hidden = !zen;
-  $('zenDay').textContent = 'Tageszeit: ' + ZEN_DAY[zenDay];
+  $('zenDay').textContent = ZEN_DAY[zenDay];
+  $('zenDay').setAttribute('aria-label', 'Tageszeit: ' + ZEN_DAY[zenDay] + '. Tippen wechselt sie.');
   for (const k of ORDER) $('zt-' + k).setAttribute('aria-pressed', String(zen && queue[0] && queue[0].type === k));
   $('zt-wueste').hidden = !desertOpen();
   $('zt-fluss').hidden = !riverOpen();
@@ -129,6 +130,15 @@ function hud() {
   sd.setAttribute('cx', (60 - 50 * Math.cos(Math.PI * dialP)).toFixed(1));
   sd.setAttribute('cy', (58 - 50 * Math.sin(Math.PI * dialP)).toFixed(1));
   sd.setAttribute('fill', dayOf(dialP) > 0.6 ? '#F28C4B' : '#FFD15C'); // zum Abend hin wird die Sonne orange, wie auf der Insel
+  // Stürmische Insel: eine Sturmwolke auf dem Bogen zeigt, wann der nächste Sturm kommt, und die bedrohte Kachel wird markiert
+  markStorm();
+  const sp = mode === 'storm' && !over ? (placed + stormIn()) / Math.max(1, placed + remaining) : 2;
+  $('stormDot').setAttribute('visibility', sp <= 1 ? 'visible' : 'hidden');
+  if (sp <= 1)
+    $('stormDot').setAttribute(
+      'transform',
+      `translate(${(60 - 50 * Math.cos(Math.PI * sp)).toFixed(1)} ${(58 - 50 * Math.sin(Math.PI * sp)).toFixed(1)})`
+    );
   $('play').hidden = over;
   $('done').hidden = !over;
   if (over) $('hint').hidden = true;
@@ -181,7 +191,7 @@ function hud() {
       : mode === 'daily'
         ? `Insel des Tages · ${dailyRule(runBase).short}`
         : mode === 'storm'
-          ? `≋ Sturm in ${stormIn()} ${stormIn() === 1 ? 'Zug' : 'Zügen'}`
+          ? `≋ Sturm in ${stormIn()} ${stormIn() === 1 ? 'Zug' : 'Zügen'}` + (stormAt ? '' : ' · alles geschützt')
           : S
             ? `${S.glyph} ${S.name} · ${TYPES[S.type].name} ×2 · noch ${SLEN - (placed % SLEN)}`
             : cfg().name;

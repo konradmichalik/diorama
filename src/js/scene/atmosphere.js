@@ -152,6 +152,7 @@ function updateAtmosphere() {
     (0.24 + 0.74 * day) * (moodNow.sky[1] * wxSky[1]) ** 2,
     (0.36 + 0.62 * day) * (moodNow.sky[2] * wxSky[2]) ** 2
   ); // auch das Wolkenmeer nimmt den Ton der Insel an
+  if (gale > 0.01) skyU.cloudCol.value.multiplyScalar(1 - 0.52 * gale); // im Sturm liegt es schwer und dunkel unter der Insel
   skyU.uT.value = T;
   skyU.uClouds.value = !sea.visible ? 0 : quality.level >= 2 ? 2 : 1;
 }

@@ -370,3 +370,8 @@ window.__questCheck = (left, n) => {
   remaining = keep;
   return { bad: [...new Set(bad)], kinds, queue: queue.map(i => i.type), bag: bag.slice() };
 };
+window.__play = m => {
+  endIntro && 0;
+  newGame(m);
+};
+window.__storm = () => ({ in: stormIn(), at: stormAt ? [stormAt.q, stormAt.r, stormAt.type] : null, gale: Math.round(gale * 100) / 100, tiles: tiles.length, tear: anims.filter(a => a.tear).length });

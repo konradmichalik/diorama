@@ -1185,21 +1185,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Punkte und Kachelbogen lassen sich antippen: ein kleiner Winkel zeigt es */
-#scoreLbl::after {
-  content: ' ›';
-  opacity: 0.7;
-}
 .bogen {
   position: relative;
-}
-#bagBtn::after {
-  content: '›';
-  position: absolute;
-  right: 12px;
-  bottom: 7px;
-  font: 700 13px/1 var(--font-body);
-  color: rgba(20, 50, 59, 0.5);
 }
 /* der Hinweis zur Einführung und die Tipps bleiben flach */
 #coachText {
@@ -2037,4 +2024,38 @@
     transition: none;
     animation: none;
   }
+}
+
+/* ---------- Zen: die Landschaften stehen in einer Zeile zum Durchwischen, das lässt der Insel mehr Platz ---------- */
+.zenBar {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 6px;
+}
+.zenTypes {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  -webkit-mask: linear-gradient(90deg, #000 calc(100% - 26px), transparent);
+  mask: linear-gradient(90deg, #000 calc(100% - 26px), transparent);
+  padding-right: 22px;
+}
+.zenTypes::-webkit-scrollbar {
+  display: none;
+}
+.zenTypes .zt {
+  flex: none;
+  padding: 6px 14px;
+  scroll-snap-align: start;
+  white-space: nowrap;
+}
+#zenDay {
+  flex: none;
+  padding: 6px 12px;
+  white-space: nowrap;
 }

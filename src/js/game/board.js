@@ -16,6 +16,7 @@ function construct(t, animate, lift, wait) {
 }
 let holes = 0;
 function rebuildAll() {
+  anims = anims.filter(a => !a.tear); // eine fortfliegende Kachel verschwindet mit dem Neubau
   resetWorld();
   holes = 0;
   for (const t of tiles) construct(t, false);

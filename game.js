@@ -1476,13 +1476,39 @@ const MOODS = {
     soil: [0.79, 0.64, 0.42]
   }
 };
+/* Stürmische Insel: schwerer, dunkler Himmel, jagende Wolken, Laub in der Luft, keine Vögel */
+MOODS.storm = {
+  sky: [0.8, 0.8, 0.82],
+  sun: [0.8, 0.84, 0.92],
+  hemi: 0.8,
+  haze: 0.5,
+  air: [0.78, 0.76, 0.66],
+  airOp: 0.7,
+  airSize: 0.034,
+  wind: 1.3,
+  drift: 3.4,
+  cloudY: -0.25,
+  cloudN: 5,
+  birdN: 0,
+  birdSize: 1,
+  birdY: 2.3,
+  birdR: 1.6,
+  birdV: 1,
+  flap: 1,
+  flapA: 0.6,
+  bird: [0.17, 0.2, 0.25],
+  soil: [0.46, 0.36, 0.27]
+};
 /* Der Fels unter den Kacheln, je Insel; wird beim Bau der Kachel gelesen */
 const UNDER = { wald: '#625C54', feld: '#7E7262', berg: '#8B8F93', wasser: '#6C7378', wueste: '#B79468' };
 /* Welche Insel der Reise gerade gespielt wird; freie Inseln und das Startbild haben keine eigene Stimmung */
 const moodKey = () => (mode === 'camp' && camp && !demo ? camp.type : null);
+/* gale: wie nah und heftig der Sturm der Stürmischen Insel ist, 0 bis 1; galeFlash: der Stoß im Augenblick des Sturms */
+let gale = 0,
+  galeFlash = 0;
 const moodNow = JSON.parse(JSON.stringify(MOOD0));
 function stepMood(dt) {
-  const to = MOODS[moodKey()] || MOOD0,
+  const to = MOODS[mode === 'storm' && !demo ? 'storm' : moodKey()] || MOOD0,
     k = Math.min(1, dt * 0.9); // gleitet in gut zwei Sekunden hinüber
   for (const key in MOOD0) {
     const a = moodNow[key],
@@ -1539,7 +1565,7 @@ function applyDay(u) {
   sun.color.r *= moodNow.sun[0];
   sun.color.g *= moodNow.sun[1];
   sun.color.b *= moodNow.sun[2];
-  sun.intensity = mix(a.i, b.i) * wxSun;
+  sun.intensity = mix(a.i, b.i) * wxSun * (1 - 0.3 * gale);
   const el = (mix(a.el, b.el) * Math.PI) / 180,
     az = (mix(a.az, b.az) * Math.PI) / 180;
   sun.position.set(Math.cos(el) * Math.sin(az) * 24, Math.sin(el) * 24, Math.cos(el) * Math.cos(az) * 24);
@@ -1547,20 +1573,30 @@ function applyDay(u) {
   scene.background.r *= moodNow.sky[0];
   scene.background.g *= moodNow.sky[1];
   scene.background.b *= moodNow.sky[2];
+  if (gale > 0.01) {
+    // Sturm: der Himmel verliert sein Blau und wird bleigrau
+    const bg = scene.background,
+      grey = bg.r * 0.3 + bg.g * 0.45 + bg.b * 0.25,
+      gk = 0.75 * gale;
+    bg.r += (grey - bg.r) * gk;
+    bg.g += (grey - bg.g) * gk;
+    bg.b += (grey * 1.06 - bg.b) * gk;
+    bg.multiplyScalar(1 - 0.34 * gale);
+  }
   scene.background.r *= wxSky[0];
   scene.background.g *= wxSky[1];
   scene.background.b *= wxSky[2];
   scene.fog.color.copy(scene.background);
   hemi.color.copy(scene.background);
   hemi.intensity = mix(a.hemi, b.hemi) * moodNow.hemi;
-  renderer.toneMappingExposure = mix(a.exp, b.exp) * (1 - 0.14 * wx.rain);
+  renderer.toneMappingExposure = mix(a.exp, b.exp) * (1 - 0.14 * wx.rain) * (1 - 0.1 * gale);
   const n = u >= 1 ? 1 - smooth(0.3, 1, k) : smooth(0.7, 0.9, u);
   nightK = n;
   winMat.emissiveIntensity = n * 2.4;
   for (const l of LIGHTS) l.intensity = l.userData.free ? 0 : n * 1.5;
   stars.material.opacity = n * 0.9;
   flies.p.material.opacity = n;
-  M.cloud.color.setScalar((1 - n * 0.55) * (1 - 0.2 * wx.rain));
+  M.cloud.color.setScalar((1 - n * 0.55) * (1 - 0.2 * wx.rain) * (1 - 0.5 * gale));
 }
 /* ---------- Welten: die Insel und die kleine Vorschau teilen sich Formen und Materialien ---------- */
 /* Geräteklasse: kleine und Touch-Geräte bekommen sparsamere Formen und weniger Kleinteile */
@@ -1569,18 +1605,20 @@ const HI = !small,
   DENS = small ? 0.55 : 1,
   WSTEP = small ? 0.046 : 0.036;
 /* Wind: Halme, Gräser und Tannen wiegen sich; die Bewegung rechnet die Grafikkarte */
-const windU = { value: 0 };
+const windU = { value: 0 },
+  windAmp = { value: 1 }; // wie stark der Wind an Halmen und Wipfeln zerrt; die Stürmische Insel dreht ihn auf
 function addSway(material, code, id) {
   material.onBeforeCompile = sh => {
     sh.uniforms.uTime = windU;
+    sh.uniforms.uWindAmp = windAmp;
     sh.vertexShader =
-      'uniform float uTime;\n' +
+      'uniform float uTime;\nuniform float uWindAmp;\n' +
       sh.vertexShader.replace(
         '#include <begin_vertex>',
         '#include <begin_vertex>\n#ifdef USE_INSTANCING\n  float swP = uTime * 1.6 + instanceMatrix[3].x * 2.3 + instanceMatrix[3].z * 1.7;\n' +
           code +
           // Böen: eine Welle zieht langsam über die Insel und lässt Halme und Wipfel stärker ausschlagen
-          '\n  swA *= 0.6 + 1.5 * smoothstep(0.1, 1.0, sin(uTime * 0.45 - instanceMatrix[3].x * 0.55 - instanceMatrix[3].z * 0.35));' +
+          '\n  swA *= 0.6 + 1.5 * smoothstep(0.1, 1.0, sin(uTime * 0.45 - instanceMatrix[3].x * 0.55 - instanceMatrix[3].z * 0.35)) * uWindAmp;' +
           '\n  transformed.x += sin(swP) * swA;\n  transformed.z += cos(swP * 0.8) * swA * 0.6;\n#endif'
       );
   };
@@ -4741,6 +4779,7 @@ function updateAtmosphere() {
     (0.24 + 0.74 * day) * (moodNow.sky[1] * wxSky[1]) ** 2,
     (0.36 + 0.62 * day) * (moodNow.sky[2] * wxSky[2]) ** 2
   ); // auch das Wolkenmeer nimmt den Ton der Insel an
+  if (gale > 0.01) skyU.cloudCol.value.multiplyScalar(1 - 0.52 * gale); // im Sturm liegt es schwer und dunkel unter der Insel
   skyU.uT.value = T;
   skyU.uClouds.value = !sea.visible ? 0 : quality.level >= 2 ? 2 : 1;
 }
@@ -6132,6 +6171,7 @@ function construct(t, animate, lift, wait) {
 }
 let holes = 0;
 function rebuildAll() {
+  anims = anims.filter(a => !a.tear); // eine fortfliegende Kachel verschwindet mit dem Neubau
   resetWorld();
   holes = 0;
   for (const t of tiles) construct(t, false);
@@ -7056,9 +7096,88 @@ function stormVictim() {
   }
   return best;
 }
+/* Die bedrohte Kachel trägt ein warnendes Sechseck, das umso stärker pulsiert, je näher der Sturm ist */
+const stormMark = new THREE.Mesh(
+    markGeo,
+    new THREE.MeshBasicMaterial({ color: '#E8703A', transparent: true, opacity: 0, depthWrite: false })
+  ),
+  stormRim = new THREE.LineSegments(
+    markEdges,
+    new THREE.LineBasicMaterial({ color: '#C7441E', transparent: true, opacity: 0, depthWrite: false })
+  );
+stormMark.renderOrder = stormRim.renderOrder = 3;
+stormMark.scale.set(1.06, 1, 1.06);
+stormRim.scale.set(1.08, 1, 1.08);
+stormMark.visible = stormRim.visible = false;
+scene.add(stormMark, stormRim);
+let stormAt = null;
+function markStorm() {
+  stormAt = mode === 'storm' && !over && !demo ? stormVictim() : null;
+  stormMark.visible = stormRim.visible = !!stormAt;
+  if (!stormAt) return;
+  const [x, z] = pos(stormAt.q, stormAt.r);
+  stormMark.position.set(x, 0.03, z);
+  stormRim.position.set(x, 0.045, z);
+}
+/* gale: wie nah und wie heftig der Sturm ist, 0 bis 1; färbt Himmel und Licht und zerrt an Halmen und Wipfeln */
+function stepStorm(dt) {
+  const on = mode === 'storm' && !demo,
+    near = on && !over ? 1 - (stormIn() - 1) / (STORM_EVERY - 1) : 0,
+    to = on ? (over ? 0.3 : 0.5 + 0.5 * near * near) : 0;
+  gale += (to - gale) * Math.min(1, dt * 0.8);
+  if (!on && stormRain) {
+    stormRain = false;
+    if (wx.kind === 'rain' && wx.forced) wx.hold = 0; // der Regen gehört zur Stürmischen Insel und bleibt dort
+  }
+  galeFlash = Math.max(0, galeFlash - dt * 1.6);
+  windAmp.value = 1 + 2.6 * gale + 1.5 * galeFlash;
+  if (stormAt) {
+    const pulse = 0.5 + 0.5 * Math.sin(T * (2.2 + 4 * near));
+    stormMark.material.opacity = (0.26 + 0.34 * near) * (0.6 + 0.4 * pulse);
+    stormRim.material.opacity = 0.7 + 0.3 * pulse;
+  }
+  stormMark.visible = stormRim.visible = !!stormAt && !photo && !calm;
+  // kurz vor dem Sturm setzt Regen ein, wenn das Wetter nicht abgeschaltet ist
+  if (on && !over && stormIn() <= 2 && settings.weather && !RM && quality.level >= 1 && wx.kind !== 'rain') {
+    startWeather('rain', true);
+    stormRain = true;
+  }
+}
+/* Eine Kachel wird fortgerissen: erst rüttelt der Wind an ihr, dann hebt sie ab und fliegt davon */
+let stormRain = false;
+const TEAR = 1.5;
+function stepTear(a, now) {
+  const k = Math.max(0, Math.min(1, (now - a.t0) / TEAR)),
+    shake = k < 0.4 ? Math.sin(k * 70) * 0.035 * (k / 0.4) : 0,
+    e = Math.max(0, (k - 0.4) / 0.6),
+    dx = shake + e * e * 9,
+    dy = Math.abs(shake) * 0.6 + e * (2 - e) * 1.9,
+    dz = e * e * -3.5;
+  a.g.position.set(dx, dy, dz);
+  a.wg.position.set(dx, dy, dz);
+  for (const rg of a.ranges) {
+    const arr = rg.p.im.instanceMatrix.array;
+    arr.set(rg.base, rg.s * 16);
+    for (let i = 0, n = rg.base.length / 16; i < n; i++) {
+      const o = (rg.s + i) * 16;
+      arr[o + 12] += dx;
+      arr[o + 13] += dy;
+      arr[o + 14] += dz;
+    }
+    rg.p.touch(rg.s, rg.s + rg.base.length / 16);
+  }
+  if (k >= 1) {
+    a.done = true;
+    rebuildAll();
+    measure();
+    markStorm();
+  }
+}
 function storm() {
   const t = stormVictim();
-  if (settings.sound && audio()) noise(ac.currentTime + 0.05, 1.1, 0.22, sfxBus, 'bandpass', 420, 180, 0.8);
+  if (settings.sound && audio()) noise(ac.currentTime + 0.05, 1.6, 0.26, sfxBus, 'bandpass', 420, 180, 0.8);
+  galeFlash = 1;
+  wx.hold = Math.min(wx.hold, 8); // der Regen zieht mit dem Sturm ab
   if (!t) {
     score += STORM_SAFE;
     pts.storm += STORM_SAFE;
@@ -7068,25 +7187,34 @@ function storm() {
     return;
   }
   const [x, z] = pos(t.q, t.r),
-    name = (RBY[t.type + t.v] || TYPES[t.type]).name;
+    name = (RBY[t.type + t.v] || TYPES[t.type]).name,
+    fly = t.built && !RM && t.built.ranges;
   settle();
   tiles.splice(tiles.indexOf(t), 1);
   map.delete(key(t.q, t.r));
   pts.storm -= Math.min(score, STORM_COST);
   score = Math.max(0, score - STORM_COST);
   lastMove = null; // über einen Sturm hinweg lässt sich kein Zug zurücknehmen
-  rebuildAll();
+  if (fly) anims.push(Object.assign(t.built, { tear: true, done: false, t0: performance.now() / 1000 + 0.25 }));
+  else rebuildAll();
   refreshFrontier();
   measure();
   hud();
-  popup(x, 0.9, z, `Sturm −${STORM_COST}`, true, 0);
-  celebrate('Sturm', `${name} fortgerissen · −${STORM_COST} Punkte`, 300, 'Stürmische Insel', '≋');
+  popup(x, 0.9, z, `Sturm −${STORM_COST}`, true, fly ? 900 : 0);
+  celebrate('Sturm', `${name} fortgerissen · −${STORM_COST} Punkte`, fly ? 1200 : 300, 'Stürmische Insel', '≋');
   $('say').textContent = `Ein Sturm hat ${name} fortgerissen.`;
 }
+/* Der Sturm kommt, wenn die gelegte Kachel gelandet ist: erst der eigene Zug mit all seinen Folgen, dann der Wind */
+let stormDue = 0;
 on('placed', () => {
   if (mode !== 'storm' || over || demo || placed % STORM_EVERY) return;
-  storm();
+  if (remaining <= 0 || RM) return storm(); // mit der letzten Kachel zählt er noch vor der Wertung
+  clearTimeout(stormDue);
+  stormDue = setTimeout(() => {
+    if (mode === 'storm' && !over && !demo) storm();
+  }, 700);
 });
+on('newGame', () => clearTimeout(stormDue));
 /* ---------- Begegnungen: einmal je Insel taucht eine kleine Figur auf einer passenden Kachel auf. Wer sie antippt, bekommt einen kleinen Bonus und einen Eintrag in der Sammlung. ---------- */
 const ENCOUNTERS = {
   wald: { name: 'Pilzsammlerin', coat: '#E7D3A1', hat: '#C8452F' },
@@ -9367,7 +9495,8 @@ function hud() {
   dialP = zen ? [0.02, 0.38, 0.72, 1][zenDay] : Math.max(dialP, over ? 1 : placed / Math.max(1, placed + remaining));
   document.body.dataset.mode = mode;
   $('zenBar').hidden = !zen;
-  $('zenDay').textContent = 'Tageszeit: ' + ZEN_DAY[zenDay];
+  $('zenDay').textContent = ZEN_DAY[zenDay];
+  $('zenDay').setAttribute('aria-label', 'Tageszeit: ' + ZEN_DAY[zenDay] + '. Tippen wechselt sie.');
   for (const k of ORDER) $('zt-' + k).setAttribute('aria-pressed', String(zen && queue[0] && queue[0].type === k));
   $('zt-wueste').hidden = !desertOpen();
   $('zt-fluss').hidden = !riverOpen();
@@ -9375,6 +9504,15 @@ function hud() {
   sd.setAttribute('cx', (60 - 50 * Math.cos(Math.PI * dialP)).toFixed(1));
   sd.setAttribute('cy', (58 - 50 * Math.sin(Math.PI * dialP)).toFixed(1));
   sd.setAttribute('fill', dayOf(dialP) > 0.6 ? '#F28C4B' : '#FFD15C'); // zum Abend hin wird die Sonne orange, wie auf der Insel
+  // Stürmische Insel: eine Sturmwolke auf dem Bogen zeigt, wann der nächste Sturm kommt, und die bedrohte Kachel wird markiert
+  markStorm();
+  const sp = mode === 'storm' && !over ? (placed + stormIn()) / Math.max(1, placed + remaining) : 2;
+  $('stormDot').setAttribute('visibility', sp <= 1 ? 'visible' : 'hidden');
+  if (sp <= 1)
+    $('stormDot').setAttribute(
+      'transform',
+      `translate(${(60 - 50 * Math.cos(Math.PI * sp)).toFixed(1)} ${(58 - 50 * Math.sin(Math.PI * sp)).toFixed(1)})`
+    );
   $('play').hidden = over;
   $('done').hidden = !over;
   if (over) $('hint').hidden = true;
@@ -9427,7 +9565,7 @@ function hud() {
       : mode === 'daily'
         ? `Insel des Tages · ${dailyRule(runBase).short}`
         : mode === 'storm'
-          ? `≋ Sturm in ${stormIn()} ${stormIn() === 1 ? 'Zug' : 'Zügen'}`
+          ? `≋ Sturm in ${stormIn()} ${stormIn() === 1 ? 'Zug' : 'Zügen'}` + (stormAt ? '' : ' · alles geschützt')
           : S
             ? `${S.glyph} ${S.name} · ${TYPES[S.type].name} ×2 · noch ${SLEN - (placed % SLEN)}`
             : cfg().name;
@@ -11576,6 +11714,10 @@ function frame() {
 
   /* fallende Kacheln */
   for (const a of anims) {
+    if (a.tear) {
+      stepTear(a, now);
+      continue;
+    }
     const pending = a.lapse !== undefined && now < a.t0, // Zeitraffer: die Kachel ist noch nicht an der Reihe
       k = Math.max(0, Math.min(1, (now - a.t0) / 0.62)),
       dy = pending ? 500 : (a.h || 1.7) * (1 - bounce(k));
@@ -11617,6 +11759,7 @@ function frame() {
   stepVisitors(dt);
   stepFeasts(now);
   stepGlitter();
+  stepStorm(dt);
   stepMood(dt);
   applyDay(uDay);
   sun.position.x += isle.c.x;
@@ -12118,7 +12261,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '6543bd6c';
+const VERSION = '516e8969';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },

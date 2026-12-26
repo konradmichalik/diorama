@@ -60,6 +60,10 @@ function frame() {
 
   /* fallende Kacheln */
   for (const a of anims) {
+    if (a.tear) {
+      stepTear(a, now);
+      continue;
+    }
     const pending = a.lapse !== undefined && now < a.t0, // Zeitraffer: die Kachel ist noch nicht an der Reihe
       k = Math.max(0, Math.min(1, (now - a.t0) / 0.62)),
       dy = pending ? 500 : (a.h || 1.7) * (1 - bounce(k));
@@ -101,6 +105,7 @@ function frame() {
   stepVisitors(dt);
   stepFeasts(now);
   stepGlitter();
+  stepStorm(dt);
   stepMood(dt);
   applyDay(uDay);
   sun.position.x += isle.c.x;

@@ -44,7 +44,7 @@ function applyDay(u) {
   sun.color.r *= moodNow.sun[0];
   sun.color.g *= moodNow.sun[1];
   sun.color.b *= moodNow.sun[2];
-  sun.intensity = mix(a.i, b.i) * wxSun;
+  sun.intensity = mix(a.i, b.i) * wxSun * (1 - 0.3 * gale);
   const el = (mix(a.el, b.el) * Math.PI) / 180,
     az = (mix(a.az, b.az) * Math.PI) / 180;
   sun.position.set(Math.cos(el) * Math.sin(az) * 24, Math.sin(el) * 24, Math.cos(el) * Math.cos(az) * 24);
@@ -52,18 +52,28 @@ function applyDay(u) {
   scene.background.r *= moodNow.sky[0];
   scene.background.g *= moodNow.sky[1];
   scene.background.b *= moodNow.sky[2];
+  if (gale > 0.01) {
+    // Sturm: der Himmel verliert sein Blau und wird bleigrau
+    const bg = scene.background,
+      grey = bg.r * 0.3 + bg.g * 0.45 + bg.b * 0.25,
+      gk = 0.75 * gale;
+    bg.r += (grey - bg.r) * gk;
+    bg.g += (grey - bg.g) * gk;
+    bg.b += (grey * 1.06 - bg.b) * gk;
+    bg.multiplyScalar(1 - 0.34 * gale);
+  }
   scene.background.r *= wxSky[0];
   scene.background.g *= wxSky[1];
   scene.background.b *= wxSky[2];
   scene.fog.color.copy(scene.background);
   hemi.color.copy(scene.background);
   hemi.intensity = mix(a.hemi, b.hemi) * moodNow.hemi;
-  renderer.toneMappingExposure = mix(a.exp, b.exp) * (1 - 0.14 * wx.rain);
+  renderer.toneMappingExposure = mix(a.exp, b.exp) * (1 - 0.14 * wx.rain) * (1 - 0.1 * gale);
   const n = u >= 1 ? 1 - smooth(0.3, 1, k) : smooth(0.7, 0.9, u);
   nightK = n;
   winMat.emissiveIntensity = n * 2.4;
   for (const l of LIGHTS) l.intensity = l.userData.free ? 0 : n * 1.5;
   stars.material.opacity = n * 0.9;
   flies.p.material.opacity = n;
-  M.cloud.color.setScalar((1 - n * 0.55) * (1 - 0.2 * wx.rain));
+  M.cloud.color.setScalar((1 - n * 0.55) * (1 - 0.2 * wx.rain) * (1 - 0.5 * gale));
 }

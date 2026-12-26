@@ -186,13 +186,39 @@ const MOODS = {
     soil: [0.79, 0.64, 0.42]
   }
 };
+/* Stürmische Insel: schwerer, dunkler Himmel, jagende Wolken, Laub in der Luft, keine Vögel */
+MOODS.storm = {
+  sky: [0.8, 0.8, 0.82],
+  sun: [0.8, 0.84, 0.92],
+  hemi: 0.8,
+  haze: 0.5,
+  air: [0.78, 0.76, 0.66],
+  airOp: 0.7,
+  airSize: 0.034,
+  wind: 1.3,
+  drift: 3.4,
+  cloudY: -0.25,
+  cloudN: 5,
+  birdN: 0,
+  birdSize: 1,
+  birdY: 2.3,
+  birdR: 1.6,
+  birdV: 1,
+  flap: 1,
+  flapA: 0.6,
+  bird: [0.17, 0.2, 0.25],
+  soil: [0.46, 0.36, 0.27]
+};
 /* Der Fels unter den Kacheln, je Insel; wird beim Bau der Kachel gelesen */
 const UNDER = { wald: '#625C54', feld: '#7E7262', berg: '#8B8F93', wasser: '#6C7378', wueste: '#B79468' };
 /* Welche Insel der Reise gerade gespielt wird; freie Inseln und das Startbild haben keine eigene Stimmung */
 const moodKey = () => (mode === 'camp' && camp && !demo ? camp.type : null);
+/* gale: wie nah und heftig der Sturm der Stürmischen Insel ist, 0 bis 1; galeFlash: der Stoß im Augenblick des Sturms */
+let gale = 0,
+  galeFlash = 0;
 const moodNow = JSON.parse(JSON.stringify(MOOD0));
 function stepMood(dt) {
-  const to = MOODS[moodKey()] || MOOD0,
+  const to = MOODS[mode === 'storm' && !demo ? 'storm' : moodKey()] || MOOD0,
     k = Math.min(1, dt * 0.9); // gleitet in gut zwei Sekunden hinüber
   for (const key in MOOD0) {
     const a = moodNow[key],
