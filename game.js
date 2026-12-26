@@ -9739,7 +9739,7 @@ function startIntro() {
 /* Willkommen: wer zum ersten Mal ankommt, wischt durch drei Blätter, die zeigen, was dieses Spiel ausmacht */
 const WELCOME = [
   [
-    'Kacheln, die sich mögen',
+    'Nachbarn zählen',
     'Jede Kachel bringt Punkte für passende Nachbarn. Manche verwandeln sich dabei.',
     () =>
       '<svg viewBox="-46 -36 92 66" aria-hidden="true"><ellipse cx="0" cy="26" rx="40" ry="4" fill="rgba(20,50,59,.16)"/>' +
@@ -12057,7 +12057,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '989ac88e';
+const VERSION = 'c6bbcbfa';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },

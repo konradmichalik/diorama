@@ -21,7 +21,7 @@ function startIntro() {
 /* Willkommen: wer zum ersten Mal ankommt, wischt durch drei Blätter, die zeigen, was dieses Spiel ausmacht */
 const WELCOME = [
   [
-    'Kacheln, die sich mögen',
+    'Nachbarn zählen',
     'Jede Kachel bringt Punkte für passende Nachbarn. Manche verwandeln sich dabei.',
     () =>
       '<svg viewBox="-46 -36 92 66" aria-hidden="true"><ellipse cx="0" cy="26" rx="40" ry="4" fill="rgba(20,50,59,.16)"/>' +
