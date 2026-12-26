@@ -22,12 +22,20 @@ function renderEnd(record, animate, tripFrom) {
   m.className = 'medal ' + (['gold', 'silver', 'bronze'][mi] || 'plain');
   m.setAttribute('aria-label', medal ? medal[0] : 'Ohne Auszeichnung');
   box.classList.toggle('record', !!record);
+  let missed = false;
   if (mode === 'camp' && camp) {
     const st = stageNow(),
       ok2 = campHit || goalHave(st.goal) >= st.goal[2];
     $('doneTitle').textContent = ok2 ? 'Etappe geschafft' : 'Ziel verfehlt';
+    if (!ok2) {
+      // ein verfehltes Ziel sieht nicht wie ein Erfolg aus: stille Plakette ohne Stern, kein Glanz
+      m.className = 'medal missed';
+      m.setAttribute('aria-label', 'Ziel verfehlt');
+    }
+    missed = !ok2;
     $('doneText').hidden = true; // Ziel und Stand stehen in der Etappen-Zeile
   }
+  box.classList.toggle('missed', missed);
   $('otherMode').textContent = 'Zur Reisekarte';
   $('coach').hidden = true;
   {
@@ -79,7 +87,7 @@ function renderEnd(record, animate, tripFrom) {
   }, 33);
   /* Statt Konfetti: über der fertigen Insel steigen ein paar warme Lichter in den Abendhimmel */
   const layer = $('cheers'),
-    n = RM ? 0 : medal || record ? 14 : 8;
+    n = RM || missed ? 0 : medal || record ? 14 : 8; // Lichter steigen nur, wenn es etwas zu feiern gibt
   for (let k = 0; k < n; k++) {
     const p = document.createElement('i'),
       sz = 4 + Math.random() * 4;

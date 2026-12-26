@@ -225,3 +225,29 @@
     top: 108px;
   }
 }
+/* Die Karte „Jetzt legen“ behält ihre Höhe, egal welche Kachel kommt: sonst springen Ablage und Insel bei jedem Zug.
+   Die Regel darf höchstens drei Zeilen füllen, der Hinweis auf Entdeckungen eine; der Platz dafür ist immer reserviert. */
+.now #curRule {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  min-height: 4.05em; /* drei Zeilen zu 1,35 */
+}
+.now h2 {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.now #curReact {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-height: 1.3em;
+}
+.now #curReact[hidden] {
+  display: block !important; /* Sonderkacheln haben keinen Hinweis; die Zeile bleibt als Platzhalter stehen */
+  visibility: hidden;
+}

@@ -447,3 +447,31 @@
     display: none;
   }
 }
+
+/* Ziel verfehlt: dieselbe Karte, aber still. Graue Plakette mit leerem Sechseck, Titel und Punkte ohne Gold, kein Glanz. */
+.medal.missed {
+  background: linear-gradient(160deg, #4d6871, #36505a);
+  color: transparent;
+}
+.medal.missed::before {
+  content: '';
+  width: 24px;
+  height: 27px;
+  clip-path: var(--hex);
+  background: #9fb3b8;
+  -webkit-mask: radial-gradient(circle, transparent 7px, #000 7.5px);
+  mask: radial-gradient(circle, transparent 7px, #000 7.5px);
+  grid-area: 1 / 1;
+}
+.medal.missed span {
+  display: none;
+}
+.medal.missed::after {
+  display: none;
+}
+.done.missed #doneTitle {
+  color: var(--paper);
+}
+.done.missed .doneNum output {
+  color: #c9d3d1;
+}

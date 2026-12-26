@@ -308,3 +308,38 @@ window.__lifeCost = () => {
   return [+all.toFixed(2), +((performance.now() - t1) / 5).toFixed(2), movers.length]; // Mikrosekunden je Bild: alles, davon bewegte Figuren
 };
 window.__bag = () => openBag();
+window.__trayH = () => {
+  const keep = queue[0],
+    out = {};
+  for (const type of Object.keys(TYPES)) {
+    queue[0] = newItem(type);
+    refreshFrontier();
+    hud();
+    out[type] = [
+      Math.round(document.querySelector('.tray').getBoundingClientRect().height),
+      Math.round(document.querySelector('.now').getBoundingClientRect().height),
+      $('curReact').textContent.length
+    ];
+  }
+  queue[0] = keep;
+  refreshFrontier();
+  hud();
+  return out;
+};
+window.__open = k =>
+  ({
+    journal: openJournal,
+    miles: openMiles,
+    score: openScore,
+    bag: openBag,
+    quests: openQuests,
+    modes: openModes,
+    settings: openSettings
+  })[k]();
+window.__screens = {
+  isle: t => openIsle(t),
+  share: () => openShare(),
+  finds: () => showFinds(REACTIONS.filter(R => R.rare).slice(0, 2)),
+  menu: () => $('menuBtn').click(),
+  qinfo: () => document.querySelector('.quest').click()
+};

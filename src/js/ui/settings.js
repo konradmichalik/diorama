@@ -54,3 +54,24 @@ $('resetStats').addEventListener('click', ev => {
   resetArmed = 0;
   b.textContent = 'Gelöscht';
 });
+
+/* Jeder Dialog bekommt oben rechts dasselbe Schließen-Zeichen; es löst den Knopf in der Fußzeile aus, damit beide Wege dasselbe tun */
+for (const [box, btn] of [
+  ['journal', 'jrClose'],
+  ['milesBox', 'milesClose'],
+  ['scoreBox', 'scoreClose'],
+  ['bagBox', 'bagClose'],
+  ['questsBox', 'questsClose'],
+  ['modesBox', 'mbClose'],
+  ['questInfo', 'qiClose'],
+  ['settings', 'settingsClose']
+]) {
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'xClose';
+  x.setAttribute('aria-label', 'Schließen');
+  x.innerHTML =
+    '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  x.addEventListener('click', () => $(btn).click());
+  $(box).prepend(x);
+}

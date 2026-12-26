@@ -1,5 +1,9 @@
 /* ---------- insularium teilen: Bild aus der laufenden Szene, Link und QR-Code ---------- */
-const GAME_URL = 'https://konradmichalik.github.io/insularium/',
+// die Adresse, unter der das Spiel gerade läuft; außerhalb von GitHub Pages (Artifact, lokale Datei) die veröffentlichte
+const GAME_URL =
+    typeof location !== 'undefined' && /\.github\.io$/.test(location.hostname)
+      ? location.origin + location.pathname.replace(/[^/]*$/, '')
+      : 'https://konradmichalik.github.io/diorama/',
   SHARE_TEXT =
     'Probier mal insularium aus: ein ruhiges Legespiel, bei dem du Kachel für Kachel eine schwebende Insel baust und die Landschaft auf ihre Nachbarn reagiert. Läuft direkt im Browser, ohne Installation.';
 const QR =
@@ -130,7 +134,7 @@ function makeShareImage() {
   c.fillText('Jetzt im Browser spielen', 66, 506);
   c.fillStyle = '#F3EFE2';
   c.font = font(500, 24);
-  c.fillText('konradmichalik.github.io/insularium', 66, 546);
+  c.fillText(GAME_URL.replace(/^https:\/\//, '').replace(/\/$/, ''), 66, 546);
   return shot;
 }
 function openShare() {

@@ -414,6 +414,6 @@ function finish() {
   renderEnd(record, true, tripFrom);
   $('say').textContent = `Insel vollendet mit ${score} Punkten.`;
   controls.autoRotate = !RM;
-  sfxEnd(1.3);
+  sfxEnd(1.3, $('done').classList.contains('missed'));
 }
 let countTimer = 0;

@@ -199,10 +199,12 @@ function sfxUi(kind) {
   } else if (kind === 'undo') osc('sine', 520, t, 0.2, 0.13, sfxBus, 250);
   else osc('triangle', 900, t, 0.05, 0.05, sfxBus);
 }
-function sfxEnd(wait) {
+function sfxEnd(wait, missed) {
   if (!settings.sound || !audio()) return;
   const t = ac.currentTime + (wait || 0.6);
-  [0, 2, 4, 7].forEach((n, k) => osc('triangle', SCALE[n], t + k * 0.16, 1.8, 0.1, sfxBus));
+  // Ziel verfehlt: zwei ruhige, absteigende Töne statt des aufsteigenden Schlussklangs
+  if (missed) [4, 2].forEach((n, k) => osc('sine', SCALE[n], t + k * 0.32, 1.6, 0.07, sfxBus));
+  else [0, 2, 4, 7].forEach((n, k) => osc('triangle', SCALE[n], t + k * 0.16, 1.8, 0.1, sfxBus));
 }
 // leiser Einzelton für jede Zeile der Abschlusskarte, Schritt für Schritt höher
 function sfxStep(k, wait) {

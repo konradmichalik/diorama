@@ -1444,3 +1444,50 @@
     display: none;
   }
 }
+
+/* ---------- Dialoge schließen: überall dasselbe Zeichen oben rechts und der Knopf unten rechts ---------- */
+/* steht als erstes Kind im Dialog und bleibt beim Scrollen oben stehen; die negativen Ränder nehmen ihm den Platz im Textfluss */
+.xClose {
+  position: sticky;
+  top: 0;
+  float: right;
+  margin: -8px -8px -28px 8px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(60, 84, 92, 0.92);
+  color: #f3efe2;
+  cursor: pointer;
+}
+/* die Reisekarte ordnet ihre Teile selbst an und scrollt innen: dort sitzt das Zeichen fest in der Ecke */
+.settings.journal .xClose {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  float: none;
+  margin: 0;
+}
+.xClose svg {
+  width: 16px;
+  height: 16px;
+}
+.xClose:hover,
+.xClose:focus-visible {
+  background: #4d6871;
+}
+/* was direkt unter dem Zeichen steht, hält rechts Abstand */
+.settings > .xClose + * {
+  padding-right: 40px;
+}
+.settings .foot,
+.modesBox .foot {
+  justify-content: flex-end;
+}
+.settings .foot > :first-child:not(:only-child) {
+  margin-right: auto;
+}

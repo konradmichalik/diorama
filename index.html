@@ -1007,6 +1007,34 @@ body:has(#fail:not([hidden])) #loader {
     display: none;
   }
 }
+
+/* Ziel verfehlt: dieselbe Karte, aber still. Graue Plakette mit leerem Sechseck, Titel und Punkte ohne Gold, kein Glanz. */
+.medal.missed {
+  background: linear-gradient(160deg, #4d6871, #36505a);
+  color: transparent;
+}
+.medal.missed::before {
+  content: '';
+  width: 24px;
+  height: 27px;
+  clip-path: var(--hex);
+  background: #9fb3b8;
+  -webkit-mask: radial-gradient(circle, transparent 7px, #000 7.5px);
+  mask: radial-gradient(circle, transparent 7px, #000 7.5px);
+  grid-area: 1 / 1;
+}
+.medal.missed span {
+  display: none;
+}
+.medal.missed::after {
+  display: none;
+}
+.done.missed #doneTitle {
+  color: var(--paper);
+}
+.done.missed .doneNum output {
+  color: #c9d3d1;
+}
 .jrKicker {
   margin: 0 0 4px;
   font: 700 calc(11px * var(--ts))/1.2 var(--font-body);
@@ -1371,6 +1399,88 @@ body:has(#fail:not([hidden])) #loader {
   font-size: calc(13px * var(--ts));
   color: #c9d8d6;
   text-align: center;
+}
+/* Regeln, die früher in der Datei der Galerie standen und andere Teile betreffen: Reisekarte, Postkarte, Abschlusskarte, Aktualisierungshinweis */
+.settings.journal .jrScroll {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .card {
+    flex-direction: row;
+  }
+  .card img {
+    max-height: calc(100% - 20px);
+    max-width: 62%;
+  }
+  .cardRow {
+    flex-direction: column;
+  }
+}
+.done #doneName {
+  margin: 0 0 2px;
+  font: 600 calc(11px * var(--ts))/1.2 var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--paper-soft);
+}
+.now #curReact {
+  margin: 3px 0 0;
+  font-size: calc(11.5px * var(--ts));
+  line-height: 1.3;
+  color: var(--paper-soft);
+}
+.jrRecipe {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 4px !important;
+  font: 600 calc(11.5px * var(--ts))/1.2 var(--font-body) !important;
+  font-style: normal !important;
+  letter-spacing: 0.02em;
+  color: #6f7c78 !important;
+}
+.jrRecipe i {
+  width: 10px;
+  height: 11px;
+  clip-path: var(--hex);
+  flex: none;
+}
+#update {
+  position: absolute;
+  left: 50%;
+  top: max(14px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 999px;
+  padding: 6px 8px 6px 16px;
+  font-size: calc(14px * var(--ts));
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow:
+    0 4px 0 #0c2229,
+    0 10px 24px rgba(20, 50, 59, 0.3);
+}
+#update button {
+  border: 0;
+  border-radius: 999px;
+  min-height: 36px;
+  padding: 6px 14px;
+  font: inherit;
+  cursor: pointer;
+  background: var(--sun);
+  color: var(--ink);
+}
+#update #updateLater {
+  background: transparent;
+  color: var(--paper);
+  padding: 6px 10px;
 }
 .hud {
   position: absolute;
@@ -2190,6 +2300,32 @@ button.tag {
   .quests {
     top: 108px;
   }
+}
+/* Die Karte „Jetzt legen“ behält ihre Höhe, egal welche Kachel kommt: sonst springen Ablage und Insel bei jedem Zug.
+   Die Regel darf höchstens drei Zeilen füllen, der Hinweis auf Entdeckungen eine; der Platz dafür ist immer reserviert. */
+.now #curRule {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  min-height: 4.05em; /* drei Zeilen zu 1,35 */
+}
+.now h2 {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.now #curReact {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-height: 1.3em;
+}
+.now #curReact[hidden] {
+  display: block !important; /* Sonderkacheln haben keinen Hinweis; die Zeile bleibt als Platzhalter stehen */
+  visibility: hidden;
 }
 /* Intro: hinter der Karte baut sich eine Insel von selbst auf */
 .intro {
@@ -3046,7 +3182,7 @@ html.alone {
 }
 .jrBack {
   position: absolute;
-  right: 14px;
+  right: 56px; /* links neben dem Schließen-Zeichen */
   top: 14px;
   border: 1px solid rgba(243, 239, 226, 0.28);
   background: transparent;
@@ -5015,6 +5151,53 @@ body.tut-early .quests {
     display: none;
   }
 }
+
+/* ---------- Dialoge schließen: überall dasselbe Zeichen oben rechts und der Knopf unten rechts ---------- */
+/* steht als erstes Kind im Dialog und bleibt beim Scrollen oben stehen; die negativen Ränder nehmen ihm den Platz im Textfluss */
+.xClose {
+  position: sticky;
+  top: 0;
+  float: right;
+  margin: -8px -8px -28px 8px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(60, 84, 92, 0.92);
+  color: #f3efe2;
+  cursor: pointer;
+}
+/* die Reisekarte ordnet ihre Teile selbst an und scrollt innen: dort sitzt das Zeichen fest in der Ecke */
+.settings.journal .xClose {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  float: none;
+  margin: 0;
+}
+.xClose svg {
+  width: 16px;
+  height: 16px;
+}
+.xClose:hover,
+.xClose:focus-visible {
+  background: #4d6871;
+}
+/* was direkt unter dem Zeichen steht, hält rechts Abstand */
+.settings > .xClose + * {
+  padding-right: 40px;
+}
+.settings .foot,
+.modesBox .foot {
+  justify-content: flex-end;
+}
+.settings .foot > :first-child:not(:only-child) {
+  margin-right: auto;
+}
 </style>
 </head>
 <body>
@@ -5111,7 +5294,7 @@ body.tut-early .quests {
   <h2 id="milesTitle">Errungenschaften</h2>
   <p class="milesLead" id="milesLead"></p>
   <div class="miles" id="milesList"></div>
-  <div class="foot"><button class="btn" id="milesClose">Fertig</button></div>
+  <div class="foot"><button class="btn" id="milesClose">Schließen</button></div>
 </div>
 <div class="voyage" id="voyage" role="status" hidden>
   <div class="voyageIn">
@@ -5144,7 +5327,7 @@ body.tut-early .quests {
   <p class="questHead" id="medalHead">Auszeichnungen</p>
   <div class="medalRow" id="medalRow"></div>
   <p class="sheetFoot" id="scoreFoot"></p>
-  <div class="foot"><button class="btn" id="scoreClose">Fertig</button></div>
+  <div class="foot"><button class="btn" id="scoreClose">Schließen</button></div>
 </div>
 <div class="settings sheet" id="bagBox" role="dialog" aria-labelledby="bagTitle" hidden>
   <p class="sheetKicker" id="bagKicker"></p>
@@ -5155,13 +5338,13 @@ body.tut-early .quests {
   <p class="questHead" id="bagHead">Noch im Beutel</p>
   <div class="bagGrid" id="bagGrid"></div>
   <p class="sheetFoot" id="bagFoot"></p>
-  <div class="foot"><button class="btn" id="bagClose">Fertig</button></div>
+  <div class="foot"><button class="btn" id="bagClose">Schließen</button></div>
 </div>
 <div class="settings" id="questsBox" role="dialog" aria-labelledby="questsTitle" hidden>
   <h2 id="questsTitle">Aufträge</h2>
   <div class="questStats" id="questsLead"></div>
   <div class="questList" id="questsList"></div>
-  <div class="foot"><button class="btn" id="questsClose">Fertig</button></div>
+  <div class="foot"><button class="btn" id="questsClose">Schließen</button></div>
 </div>
 <div id="photoBar" role="toolbar" aria-label="Fotomodus" hidden><button type="button" id="photoBack">Zurück</button><button type="button" id="photoDay">Licht: wie jetzt</button><button type="button" id="photoTake">Aufnehmen</button></div>
 <div class="card" id="card" role="dialog" aria-label="Postkarte" hidden>
@@ -5203,7 +5386,7 @@ body.tut-early .quests {
   <p id="qiText"></p>
   <p id="qiProg"></p>
   <p id="qiReward"></p>
-  <div class="foot"><button class="btn" id="qiClose">Verstanden</button></div>
+  <div class="foot"><button class="btn" id="qiClose">Schließen</button></div>
 </div>
 <div class="settings" id="settings" role="dialog" aria-label="Einstellungen" hidden>
   <h2>Einstellungen</h2>
@@ -5226,7 +5409,7 @@ body.tut-early .quests {
   </div>
   <div class="opt"><span>Aktualisierung<small id="versionNote" aria-live="polite"></small></span><button class="btn quiet sm" id="checkUpdate">Suchen</button></div>
   <div class="opt"><span>Rekorde<small>Bestwerte und Zähler zurücksetzen. Reise und Entdeckungen bleiben.</small></span><button class="btn quiet sm" id="resetStats">Löschen</button></div>
-  <div class="foot"><button class="btn" id="settingsClose">Fertig</button></div>
+  <div class="foot"><button class="btn" id="settingsClose">Schließen</button></div>
 </div>
 
 <section class="tray" aria-label="Kachel-Ablage">
@@ -5295,6 +5478,6 @@ body.tut-early .quests {
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="game.js?v=40a8bd99"></script>
+<script src="game.js?v=37d77660"></script>
 </body>
 </html>

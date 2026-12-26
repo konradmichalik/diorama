@@ -6965,7 +6965,7 @@ function finish() {
   renderEnd(record, true, tripFrom);
   $('say').textContent = `Insel vollendet mit ${score} Punkten.`;
   controls.autoRotate = !RM;
-  sfxEnd(1.3);
+  sfxEnd(1.3, $('done').classList.contains('missed'));
 }
 let countTimer = 0;
 /* ---------- Stürmische Insel: in festen Abständen reißt ein Sturm die ungeschützteste Randkachel fort ---------- */
@@ -8133,7 +8133,7 @@ on('newGame', clearFeasts);
 on('finished', () => {
   // ist das Ziel der Etappe geschafft, feiert das Lager am Ballon
   setTimeout(() => {
-    if (over && mode === 'camp' && camp && campDone(camp.type, camp.i)) feast(0, 0, 0);
+    if (over && mode === 'camp' && camp && campDone(camp.type, camp.i) && !$('done').classList.contains('missed')) feast(0, 0, 0);
   }, 900);
 });
 /* ---------- Ruhe: die fertige Insel ohne Bedienelemente. „Zuschauen“ lässt Tageslauf, Wetter und Musik laufen, der „Zeitraffer“ baut die Insel noch einmal Kachel für Kachel auf. ---------- */
@@ -8747,7 +8747,11 @@ function campBest() {
   return best > score ? ` · Bestwert ${best}` : best ? ' · neuer Bestwert' : ' · jetzt Punkte sammeln';
 }
 /* ---------- insularium teilen: Bild aus der laufenden Szene, Link und QR-Code ---------- */
-const GAME_URL = 'https://konradmichalik.github.io/insularium/',
+// die Adresse, unter der das Spiel gerade läuft; außerhalb von GitHub Pages (Artifact, lokale Datei) die veröffentlichte
+const GAME_URL =
+    typeof location !== 'undefined' && /\.github\.io$/.test(location.hostname)
+      ? location.origin + location.pathname.replace(/[^/]*$/, '')
+      : 'https://konradmichalik.github.io/diorama/',
   SHARE_TEXT =
     'Probier mal insularium aus: ein ruhiges Legespiel, bei dem du Kachel für Kachel eine schwebende Insel baust und die Landschaft auf ihre Nachbarn reagiert. Läuft direkt im Browser, ohne Installation.';
 const QR =
@@ -8878,7 +8882,7 @@ function makeShareImage() {
   c.fillText('Jetzt im Browser spielen', 66, 506);
   c.fillStyle = '#F3EFE2';
   c.font = font(500, 24);
-  c.fillText('konradmichalik.github.io/insularium', 66, 546);
+  c.fillText(GAME_URL.replace(/^https:\/\//, '').replace(/\/$/, ''), 66, 546);
   return shot;
 }
 function openShare() {
@@ -9111,12 +9115,20 @@ function renderEnd(record, animate, tripFrom) {
   m.className = 'medal ' + (['gold', 'silver', 'bronze'][mi] || 'plain');
   m.setAttribute('aria-label', medal ? medal[0] : 'Ohne Auszeichnung');
   box.classList.toggle('record', !!record);
+  let missed = false;
   if (mode === 'camp' && camp) {
     const st = stageNow(),
       ok2 = campHit || goalHave(st.goal) >= st.goal[2];
     $('doneTitle').textContent = ok2 ? 'Etappe geschafft' : 'Ziel verfehlt';
+    if (!ok2) {
+      // ein verfehltes Ziel sieht nicht wie ein Erfolg aus: stille Plakette ohne Stern, kein Glanz
+      m.className = 'medal missed';
+      m.setAttribute('aria-label', 'Ziel verfehlt');
+    }
+    missed = !ok2;
     $('doneText').hidden = true; // Ziel und Stand stehen in der Etappen-Zeile
   }
+  box.classList.toggle('missed', missed);
   $('otherMode').textContent = 'Zur Reisekarte';
   $('coach').hidden = true;
   {
@@ -9168,7 +9180,7 @@ function renderEnd(record, animate, tripFrom) {
   }, 33);
   /* Statt Konfetti: über der fertigen Insel steigen ein paar warme Lichter in den Abendhimmel */
   const layer = $('cheers'),
-    n = RM ? 0 : medal || record ? 14 : 8;
+    n = RM || missed ? 0 : medal || record ? 14 : 8; // Lichter steigen nur, wenn es etwas zu feiern gibt
   for (let k = 0; k < n; k++) {
     const p = document.createElement('i'),
       sz = 4 + Math.random() * 4;
@@ -9819,10 +9831,12 @@ function sfxUi(kind) {
   } else if (kind === 'undo') osc('sine', 520, t, 0.2, 0.13, sfxBus, 250);
   else osc('triangle', 900, t, 0.05, 0.05, sfxBus);
 }
-function sfxEnd(wait) {
+function sfxEnd(wait, missed) {
   if (!settings.sound || !audio()) return;
   const t = ac.currentTime + (wait || 0.6);
-  [0, 2, 4, 7].forEach((n, k) => osc('triangle', SCALE[n], t + k * 0.16, 1.8, 0.1, sfxBus));
+  // Ziel verfehlt: zwei ruhige, absteigende Töne statt des aufsteigenden Schlussklangs
+  if (missed) [4, 2].forEach((n, k) => osc('sine', SCALE[n], t + k * 0.32, 1.6, 0.07, sfxBus));
+  else [0, 2, 4, 7].forEach((n, k) => osc('triangle', SCALE[n], t + k * 0.16, 1.8, 0.1, sfxBus));
 }
 // leiser Einzelton für jede Zeile der Abschlusskarte, Schritt für Schritt höher
 function sfxStep(k, wait) {
@@ -10450,6 +10464,27 @@ $('resetStats').addEventListener('click', ev => {
   resetArmed = 0;
   b.textContent = 'Gelöscht';
 });
+
+/* Jeder Dialog bekommt oben rechts dasselbe Schließen-Zeichen; es löst den Knopf in der Fußzeile aus, damit beide Wege dasselbe tun */
+for (const [box, btn] of [
+  ['journal', 'jrClose'],
+  ['milesBox', 'milesClose'],
+  ['scoreBox', 'scoreClose'],
+  ['bagBox', 'bagClose'],
+  ['questsBox', 'questsClose'],
+  ['modesBox', 'mbClose'],
+  ['questInfo', 'qiClose'],
+  ['settings', 'settingsClose']
+]) {
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'xClose';
+  x.setAttribute('aria-label', 'Schließen');
+  x.innerHTML =
+    '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  x.addEventListener('click', () => $(btn).click());
+  $(box).prepend(x);
+}
 /* ---------- Spielstand sichern: der Fortschritt liegt nur im Browser, also lässt er sich als Datei mitnehmen ---------- */
 const BACKUP_KEYS = ['diorama-stats', 'diorama-settings'];
 const saveNote = text => {
@@ -11808,7 +11843,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '40a8bd99';
+const VERSION = '37d77660';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },

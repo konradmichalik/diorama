@@ -75,6 +75,6 @@ on('newGame', clearFeasts);
 on('finished', () => {
   // ist das Ziel der Etappe geschafft, feiert das Lager am Ballon
   setTimeout(() => {
-    if (over && mode === 'camp' && camp && campDone(camp.type, camp.i)) feast(0, 0, 0);
+    if (over && mode === 'camp' && camp && campDone(camp.type, camp.i) && !$('done').classList.contains('missed')) feast(0, 0, 0);
   }, 900);
 });
