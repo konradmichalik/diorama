@@ -5672,12 +5672,16 @@ const BAGMIX = ['wald', 'wald', 'wald', 'feld', 'feld', 'wasser', 'wasser', 'wie
 let bag = [],
   lastTypes = [];
 /* In einer Etappe der Reise kommt die Landschaft des Reiseziels deutlich häufiger: auf der Waldinsel vor allem Wald */
-function freshBag() {
+function bagMix() {
   const b = BAGMIX.slice();
   if (desertGame) b.push('wueste');
   if (riverGame) b.push('fluss');
   const more = (gameRule() || {}).more;
   if (more) for (let k = 0; k < 5; k++) b.push(more);
+  return b;
+}
+function freshBag() {
+  const b = bagMix();
   for (let i = b.length - 1; i > 0; i--) {
     const j = Math.floor(next(tileSt) * (i + 1)),
       t = b[i];
@@ -5713,6 +5717,25 @@ function newItem(type) {
   const opt =
     type === 'dorf' && x < 0.35 ? 'church' : type === 'feld' && x < 0.3 ? 'mill' : type === 'wasser' && x < 0.35 ? 'boat' : undefined;
   return { type, opt, seed: Math.floor(next(tileSt) * 2 ** 31) };
+}
+/* Mit wie vielen Kacheln einer Landschaft bis zum Ende der Insel zu rechnen ist: die schon gezogenen in der Ablage, der Rest des
+   angebrochenen Beutels, jeder volle Beutel danach und vom letzten, nur noch angebrochenen Beutel der Anteil, der im Mittel kommt.
+   Das ist bewusst keine Garantie: Aufträge sollen fordern dürfen, aber nicht aussichtslos sein. */
+function comingTiles(type) {
+  if (!isFinite(remaining)) return Infinity;
+  let left = remaining,
+    n = 0;
+  for (const it of queue) {
+    if (left <= 0) break;
+    left--;
+    if (it.type === type) n++;
+  }
+  const rest = bag.slice(Math.max(0, bag.length - left));
+  n += rest.filter(t => t === type).length;
+  left = Math.max(0, left - rest.length);
+  const mix = bagMix(),
+    per = mix.filter(t => t === type).length;
+  return n + Math.floor(left / mix.length) * per + Math.round(((left % mix.length) * per) / mix.length);
 }
 /* ---------- Aufträge: mehrere laufen gleichzeitig, jeder erfüllte bringt Punkte und eine Kachel Nachschub ---------- */
 const QMIN = { wald: 3, feld: 3, wasser: 3, wiese: 3, dorf: 2, berg: 2, wueste: 2, fluss: 2 };
@@ -5788,8 +5811,19 @@ function questOpen(X) {
   return campDone(X.isle, 2);
 }
 const questBadge = qu => (QUEST_EXTRA.find(X => X.kind === qu.kind) || {}).badge || '';
+/* Ein neuer Auftrag muss mit dem, womit bis zum Ende der Insel zu rechnen ist, zu schaffen sein: fordernd, aber nicht aussichtslos */
+const SCORE_NEED = { 20: 3, 30: 5, 40: 8 }; // so viele Züge sollten für einen so hohen Zug mindestens bleiben
+function questFits(q) {
+  if (!isFinite(remaining)) return true;
+  if (q.kind === 'count') return comingTiles(q.type) >= q.n;
+  if (q.kind === 'area') return comingTiles(q.type) >= q.n - q.p;
+  if (q.kind === 'score') return remaining >= SCORE_NEED[q.n];
+  if (q.kind === 'mix') return comingTiles('dorf') >= 1;
+  if (q.kind === 'fill') return remaining >= 2;
+  return remaining >= 3; // Verwandlung, Gebiete verbinden, Bunte Ecke
+}
 function genQuest() {
-  for (let tries = 0; tries < 12; tries++) {
+  for (let tries = 0; tries < 30; tries++) {
     const extra = mode === 'daily' ? [] : QUEST_EXTRA.filter(questOpen),
       share = 0.08 * extra.length,
       r0 = next(questSt),
@@ -5813,7 +5847,7 @@ function genQuest() {
       q = { kind: 'score', n, p: 0, text: `Ein Zug mit ${n} Punkten` };
     } else if (r < 0.94) q = { kind: 'fill', n: 4, p: 0, text: 'Kachel mit 4 Nachbarn legen' };
     else q = { kind: 'mix', n: 3, p: 0, text: 'Dorf neben 3 Landschaftsarten' };
-    if (!quests.some(o => o && o.kind === q.kind && o.type === q.type)) return q;
+    if (!quests.some(o => o && o.kind === q.kind && o.type === q.type) && questFits(q)) return q;
   }
   return { kind: 'fill', n: 4, p: 0, text: 'Kachel mit 4 Nachbarn legen' };
 }
@@ -12084,7 +12118,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = 'c365fe19';
+const VERSION = '6543bd6c';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },

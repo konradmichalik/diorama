@@ -72,8 +72,19 @@ function questOpen(X) {
   return campDone(X.isle, 2);
 }
 const questBadge = qu => (QUEST_EXTRA.find(X => X.kind === qu.kind) || {}).badge || '';
+/* Ein neuer Auftrag muss mit dem, womit bis zum Ende der Insel zu rechnen ist, zu schaffen sein: fordernd, aber nicht aussichtslos */
+const SCORE_NEED = { 20: 3, 30: 5, 40: 8 }; // so viele Züge sollten für einen so hohen Zug mindestens bleiben
+function questFits(q) {
+  if (!isFinite(remaining)) return true;
+  if (q.kind === 'count') return comingTiles(q.type) >= q.n;
+  if (q.kind === 'area') return comingTiles(q.type) >= q.n - q.p;
+  if (q.kind === 'score') return remaining >= SCORE_NEED[q.n];
+  if (q.kind === 'mix') return comingTiles('dorf') >= 1;
+  if (q.kind === 'fill') return remaining >= 2;
+  return remaining >= 3; // Verwandlung, Gebiete verbinden, Bunte Ecke
+}
 function genQuest() {
-  for (let tries = 0; tries < 12; tries++) {
+  for (let tries = 0; tries < 30; tries++) {
     const extra = mode === 'daily' ? [] : QUEST_EXTRA.filter(questOpen),
       share = 0.08 * extra.length,
       r0 = next(questSt),
@@ -97,7 +108,7 @@ function genQuest() {
       q = { kind: 'score', n, p: 0, text: `Ein Zug mit ${n} Punkten` };
     } else if (r < 0.94) q = { kind: 'fill', n: 4, p: 0, text: 'Kachel mit 4 Nachbarn legen' };
     else q = { kind: 'mix', n: 3, p: 0, text: 'Dorf neben 3 Landschaftsarten' };
-    if (!quests.some(o => o && o.kind === q.kind && o.type === q.type)) return q;
+    if (!quests.some(o => o && o.kind === q.kind && o.type === q.type) && questFits(q)) return q;
   }
   return { kind: 'fill', n: 4, p: 0, text: 'Kachel mit 4 Nachbarn legen' };
 }

@@ -356,3 +356,17 @@ window.__camState = () => {
   const d = camera.position.clone().sub(controls.target);
   return [Math.round(d.length() * 100) / 100, Math.round(Math.atan2(d.x, d.z) * 1000) / 1000, Math.round(isle.need * 100) / 100, autoDist];
 };
+/* würfelt bei gegebenem Rest viele Aufträge und meldet die, die nicht mehr zu schaffen wären */
+window.__questCheck = (left, n) => {
+  const keep = remaining,
+    bad = [],
+    kinds = {};
+  remaining = left;
+  for (let k = 0; k < n; k++) {
+    const q = genQuest();
+    kinds[q.kind] = (kinds[q.kind] || 0) + 1;
+    if (!questFits(q)) bad.push(q.text);
+  }
+  remaining = keep;
+  return { bad: [...new Set(bad)], kinds, queue: queue.map(i => i.type), bag: bag.slice() };
+};
