@@ -13,6 +13,7 @@ function enterCalm(kind) {
   controls.autoRotate = !RM;
   $('calmExit').hidden = false;
   $('calmExit').textContent = kind === 'lapse' ? 'Überspringen' : 'Zurück';
+  layoutView();
   if (kind === 'watch') wx.wait = Math.min(wx.wait, 25); // das Wetter soll sich bald zeigen
 }
 function exitCalm() {
@@ -25,6 +26,7 @@ function exitCalm() {
   calm = null;
   document.body.classList.remove('calm', 'lapsing');
   $('calmExit').hidden = true;
+  layoutView(); // die Abschlusskarte ist wieder da: die Insel rückt zurück nach oben
   controls.autoRotate = over ? !RM : settings.spin && !RM;
   refreshFrontier();
 }

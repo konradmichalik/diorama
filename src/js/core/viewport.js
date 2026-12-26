@@ -29,10 +29,10 @@ function layoutView() {
     isle.room = 1;
     if (tiles.length) measure();
   }
-  if (photo) {
+  if (photo || document.body.classList.contains('calm')) {
     camera.clearViewOffset();
     return;
-  } // im Fotomodus sitzt die Insel in der Bildmitte
+  } // im Fotomodus, beim Zuschauen und im Zeitraffer sitzt die Insel in der Bildmitte
   const flat = w > h && h <= 520,
     r = tr.getBoundingClientRect ? tr.getBoundingClientRect() : null;
   if (demo) {

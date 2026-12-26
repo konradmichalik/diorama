@@ -8151,6 +8151,7 @@ function enterCalm(kind) {
   controls.autoRotate = !RM;
   $('calmExit').hidden = false;
   $('calmExit').textContent = kind === 'lapse' ? 'Überspringen' : 'Zurück';
+  layoutView();
   if (kind === 'watch') wx.wait = Math.min(wx.wait, 25); // das Wetter soll sich bald zeigen
 }
 function exitCalm() {
@@ -8163,6 +8164,7 @@ function exitCalm() {
   calm = null;
   document.body.classList.remove('calm', 'lapsing');
   $('calmExit').hidden = true;
+  layoutView(); // die Abschlusskarte ist wieder da: die Insel rückt zurück nach oben
   controls.autoRotate = over ? !RM : settings.spin && !RM;
   refreshFrontier();
 }
@@ -11158,10 +11160,10 @@ function layoutView() {
     isle.room = 1;
     if (tiles.length) measure();
   }
-  if (photo) {
+  if (photo || document.body.classList.contains('calm')) {
     camera.clearViewOffset();
     return;
-  } // im Fotomodus sitzt die Insel in der Bildmitte
+  } // im Fotomodus, beim Zuschauen und im Zeitraffer sitzt die Insel in der Bildmitte
   const flat = w > h && h <= 520,
     r = tr.getBoundingClientRect ? tr.getBoundingClientRect() : null;
   if (demo) {
@@ -11806,7 +11808,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '40c25be2';
+const VERSION = '40a8bd99';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },
