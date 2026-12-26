@@ -1700,3 +1700,56 @@
     display: none;
   }
 }
+
+/* ---------- Querformat am Telefon: schmalere Aufträge und Ablage, damit die Insel die Mitte bekommt ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  .quests {
+    max-width: 172px;
+    gap: 6px;
+  }
+  .quest {
+    padding: 5px 8px 6px;
+    font-size: calc(12px * var(--ts));
+    line-height: 1.25;
+  }
+  button.quest::after {
+    display: none; /* die ganze Karte öffnet die Erklärung */
+  }
+  button.quest {
+    padding-right: 8px;
+  }
+  .qImg {
+    width: 36px;
+    height: 32px;
+    margin: -4px 0 -4px -4px;
+  }
+  .qBadge {
+    width: 28px;
+    height: 32px;
+  }
+  .tray {
+    width: min(262px, 34%);
+    padding: 8px 10px 9px;
+  }
+  .sockel,
+  #cur {
+    width: 56px;
+    height: 50px;
+  }
+  .play {
+    gap: 6px 8px;
+  }
+  .now #curRule {
+    line-height: 1.25;
+    min-height: 3.75em;
+  }
+  .swap {
+    min-height: 36px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  #coach {
+    right: calc(132px + env(safe-area-inset-right)); /* lässt Zurück und Menü frei */
+    width: min(330px, 40%);
+  }
+}

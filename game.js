@@ -11269,7 +11269,8 @@ function layoutView() {
     tr = document.querySelector('.tray'),
     th = +tr.offsetHeight || 150;
   if (!(w > 0 && h > 0)) return;
-  if (!demo && isle.room !== 1) {
+  const flat = w > h && h <= 520;
+  if (!demo && !flat && isle.room !== 1) {
     isle.room = 1;
     if (tiles.length) measure();
   }
@@ -11277,8 +11278,7 @@ function layoutView() {
     camera.clearViewOffset();
     return;
   } // im Fotomodus, beim Zuschauen und im Zeitraffer sitzt die Insel in der Bildmitte
-  const flat = w > h && h <= 520,
-    r = tr.getBoundingClientRect ? tr.getBoundingClientRect() : null;
+  const r = tr.getBoundingClientRect ? tr.getBoundingClientRect() : null;
   if (demo) {
     /* Intro: Schriftzug oben, Knöpfe unten, die Insel schwebt frei dazwischen; im flachen Querformat steht beides links */
     const top = document.querySelector('.introTop'),
@@ -11292,9 +11292,24 @@ function layoutView() {
       isle.room = room; // die Insel rückt so weit weg, dass sie zwischen Schriftzug und Knöpfe passt
       if (tiles.length) measure();
     }
-  } else if (flat && r && r.left > w * 0.4)
-    camera.setViewOffset(w, h, Math.round((w - r.left - 200) / 2), -8, w, h); // Querformat: die Ablage steht rechts, die Insel rückt nach links
-  else {
+  } else if (flat && r && r.left > w * 0.4) {
+    /* Querformat am Telefon: links die Aufträge, rechts die Ablage. Die Insel sitzt mittig in der freien Fläche dazwischen
+       und rückt so weit weg, dass sie in deren Breite passt. */
+    const qs = document.querySelector('.quests'),
+      qr = qs && qs.offsetHeight ? qs.getBoundingClientRect() : null,
+      left = qr ? qr.right + 6 : 0,
+      right = r.left - 6,
+      room = Math.max(0.5, Math.min(1, (right - left) / h));
+    camera.setViewOffset(w, h, Math.round(w / 2 - (left + right) / 2), -8, w, h);
+    if (room !== isle.room) {
+      isle.room = room;
+      if (tiles.length) measure();
+    }
+  } else {
+    if (!demo && isle.room !== 1) {
+      isle.room = 1;
+      if (tiles.length) measure();
+    }
     /* Hochformat: Aufträge stehen über der Insel, die Ablage darunter; die Insel sitzt in der Mitte der freien Fläche dazwischen */
     const qs = document.querySelector('.quests'),
       qr = qs && qs.offsetHeight ? qs.getBoundingClientRect() : null,
@@ -11918,7 +11933,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '23bc9bd4';
+const VERSION = '2ca5d991';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },
