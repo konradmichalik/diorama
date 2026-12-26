@@ -107,7 +107,8 @@ function skyBand(p, nightIsle) {
       [0.72, 'Abend'],
       [0.98, 'Nacht']
     ],
-    now = k < 0.3 ? 0 : k < 0.8 ? 1 : k < 0.95 ? 2 : 3, // dieselben Grenzen wie der Text darunter
+    uk = nightIsle || k >= 1 ? 1 : dayOf(k),
+    now = uk < 0.2 ? 0 : uk < 0.6 ? 1 : uk < 0.9 ? 2 : 3, // dieselben Grenzen wie der Text darunter
     // die Insel selbst als Miniatur: auf der Reise die Insel der Etappe, sonst die Landschaft, die am häufigsten liegt
     count = {},
     isleType =
@@ -189,7 +190,8 @@ function openBag() {
     counts = {};
   for (const t of bag) counts[t] = (counts[t] || 0) + 1;
   const left = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || ORDER.indexOf(a) - ORDER.indexOf(b)),
-    phase = dialP < 0.3 ? 'Morgen' : dialP < 0.6 ? 'Mittag' : dialP < 0.8 ? 'Nachmittag' : dialP < 0.95 ? 'Abend' : 'Nacht';
+    u = over ? 1 : dayOf(dialP),
+    phase = u < 0.2 ? 'Morgen' : u < 0.45 ? 'Mittag' : u < 0.6 ? 'Nachmittag' : u < 0.74 ? 'Abend' : u < 0.9 ? 'Dämmerung' : 'Nacht';
   $('bagKicker').textContent = `Insel ${islandName()} · ${C.name}`;
   $('bagTitle').textContent = zen ? 'Kacheln ohne Ende' : `${remaining} ${remaining === 1 ? 'Kachel' : 'Kacheln'} übrig`;
   $('bagNote').textContent = zen

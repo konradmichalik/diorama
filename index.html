@@ -392,9 +392,10 @@ body:has(#fail:not([hidden])) #loader {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
+  /* Erfolgsmeldungen stehen unten, direkt über der Ablage: dort verdecken sie weder die Aufträge noch die Insel */
+  justify-content: flex-end;
   gap: 10px;
-  padding-top: min(26vh, 210px);
+  padding-bottom: calc(var(--tray-h, 170px) + 14px);
 }
 .cheer {
   position: relative;
@@ -540,7 +541,7 @@ body:has(#fail:not([hidden])) #loader {
 }
 @media (orientation: landscape) and (max-height: 520px) {
   #cheers {
-    padding-top: 14px;
+    padding-bottom: 14px;
   }
   .cheer {
     padding: 6px 18px 6px 6px;
@@ -5611,6 +5612,6 @@ body.tut-early .quests {
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="game.js?v=b8095a69"></script>
+<script src="game.js?v=f8814730"></script>
 </body>
 </html>

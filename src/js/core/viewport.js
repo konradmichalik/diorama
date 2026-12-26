@@ -57,6 +57,8 @@ function layoutView() {
       top = qr && qr.width > w * 0.6 ? qr.bottom : 70,
       bottom = r && r.top > h * 0.4 ? r.top : h - th - 14;
     camera.setViewOffset(w, h, 0, Math.round(h / 2 - (top + bottom) / 2), w, h);
+    const de = document.documentElement;
+    if (de && de.style) de.style.setProperty('--tray-h', Math.max(0, Math.round(h - bottom)) + 'px'); // so hoch steht die Ablage: Erfolgsmeldungen setzen darüber auf
   }
 }
 /* Home-Screen-App auf iPhone und iPad: die Wurzel bekommt volle Bildschirmhöhe (siehe Stilregel html.alone), danach neu vermessen */

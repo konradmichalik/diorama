@@ -98,7 +98,7 @@ function start(data) {
         controls.autoRotate = !RM;
       }
       $('hint').hidden = placed > 0 || over;
-      dayMax = 0.06 + 0.84 * (placed / Math.max(1, placed + remaining));
+      dayMax = dayOf(placed / Math.max(1, placed + remaining));
       uDay = over ? 1 : dayMax;
     } else {
       try {

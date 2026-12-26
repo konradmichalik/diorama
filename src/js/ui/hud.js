@@ -129,7 +129,7 @@ function hud() {
   const sd = $('sunDot');
   sd.setAttribute('cx', (60 - 50 * Math.cos(Math.PI * dialP)).toFixed(1));
   sd.setAttribute('cy', (58 - 50 * Math.sin(Math.PI * dialP)).toFixed(1));
-  sd.setAttribute('fill', dialP > 0.8 ? '#F28C4B' : '#FFD15C');
+  sd.setAttribute('fill', dayOf(dialP) > 0.6 ? '#F28C4B' : '#FFD15C'); // zum Abend hin wird die Sonne orange, wie auf der Insel
   $('play').hidden = over;
   $('done').hidden = !over;
   if (over) $('hint').hidden = true;

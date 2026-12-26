@@ -6,9 +6,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
+  /* Erfolgsmeldungen stehen unten, direkt über der Ablage: dort verdecken sie weder die Aufträge noch die Insel */
+  justify-content: flex-end;
   gap: 10px;
-  padding-top: min(26vh, 210px);
+  padding-bottom: calc(var(--tray-h, 170px) + 14px);
 }
 .cheer {
   position: relative;
@@ -154,7 +155,7 @@
 }
 @media (orientation: landscape) and (max-height: 520px) {
   #cheers {
-    padding-top: 14px;
+    padding-bottom: 14px;
   }
   .cheer {
     padding: 6px 18px 6px 6px;

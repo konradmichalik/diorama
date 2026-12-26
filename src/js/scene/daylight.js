@@ -14,6 +14,10 @@ const KEYS = [
   { t: 0.8, name: 'Dämmerung', sun: '#FF8456', i: 0.45, el: 4, az: 76, sky: '#7A6592', hemi: 0.26, exp: 1.02 },
   { t: 1.0, name: 'Nacht', sun: '#9FB6FF', i: 0.3, el: 48, az: 130, sky: '#141A38', hemi: 0.18, exp: 1.18 }
 ];
+/* Tageszeit aus dem Fortschritt der Insel (0 bis 1): Morgen, zur Mitte hin Mittag, im letzten Viertel Abend, mit den letzten Kacheln Dämmerung.
+   Die Nacht kommt erst mit dem Ende der Insel, so wie es die Kachelanzeige mit dem Mond zeigt. */
+const dayOf = p =>
+  p < 0.35 ? 0.06 + (0.29 * p) / 0.35 : p < 0.75 ? 0.35 + (0.33 * (p - 0.35)) / 0.4 : 0.68 + (0.1 * (Math.min(1, p) - 0.75)) / 0.25;
 const cA = new THREE.Color(),
   cB = new THREE.Color();
 const smooth = (a, b, v) => {
@@ -35,6 +39,8 @@ function applyDay(u) {
   }
   const mix = (x, y) => x + (y - x) * k;
   sun.color.copy(cA.set(a.sun)).lerp(cB.set(b.sun), k);
+  // auf Schnee wirkt das Orange des Abends schnell sandig: im Winter bleibt das Licht heller und nur zart gefärbt
+  if (lookNow.snow > 0.01) sun.color.lerp(cB.setRGB(1, 0.95, 0.93), 0.6 * lookNow.snow);
   sun.color.r *= moodNow.sun[0];
   sun.color.g *= moodNow.sun[1];
   sun.color.b *= moodNow.sun[2];

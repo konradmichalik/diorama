@@ -79,12 +79,7 @@ function frame() {
   /* Tageszeit folgt dem Stapel */
   if (!over) {
     const rule = gameRule();
-    dayMax =
-      rule && rule.night
-        ? ZEN_U[3]
-        : mode === 'seasons' || (rule && (rule.season || mode === 'camp'))
-          ? 0.3
-          : Math.max(dayMax, 0.06 + 0.84 * (placed / Math.max(1, placed + remaining)));
+    dayMax = rule && rule.night ? ZEN_U[3] : Math.max(dayMax, dayOf(placed / Math.max(1, placed + remaining))); // auch auf der Reise und in jeder Jahreszeit vergeht der Tag
   }
   stepLook(dt);
   const target = calm ? calmDay() : photo && photoDay !== null ? ZEN_U[photoDay] : over ? 1 : mode === 'zen' ? ZEN_U[zenDay] : dayMax,
