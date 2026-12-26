@@ -107,7 +107,15 @@ function skyBand(p, nightIsle) {
       [0.72, 'Abend'],
       [0.98, 'Nacht']
     ],
-    now = k < 0.3 ? 0 : k < 0.8 ? 1 : k < 0.95 ? 2 : 3; // dieselben Grenzen wie der Text darunter
+    now = k < 0.3 ? 0 : k < 0.8 ? 1 : k < 0.95 ? 2 : 3, // dieselben Grenzen wie der Text darunter
+    // die Insel selbst als Miniatur: auf der Reise die Insel der Etappe, sonst die Landschaft, die am häufigsten liegt
+    count = {},
+    isleType =
+      mode === 'camp' && camp
+        ? camp.type
+        : (tiles.forEach(t => MINI[t.type] && (count[t.type] = (count[t.type] || 0) + 1)),
+          Object.keys(count).sort((x, y) => count[y] - count[x])[0] || 'wiese'),
+    isleMini = miniIsle(isleType);
   let dots = '';
   for (let i = 0; i <= 26; i++) {
     const t = i / 26;
@@ -148,7 +156,7 @@ function skyBand(p, nightIsle) {
       ? `<circle cx="${sx}" cy="${sy}" r="24" fill="url(#sunG)"/><circle cx="${sx}" cy="${sy}" r="8.5" fill="${k > 0.7 ? '#FFB45C' : '#FFD766'}"/>`
       : '') +
     // die Insel am Horizont, davor das Wolkenmeer
-    `<path d="M112 96l14-7 10 3 12-16 10 12 9-6 12 8 16-4 13 10z" fill="#14323B" opacity=".55"/>` +
+    isleMini.replace('<svg ', `<svg x="124" y="47" width="72" height="59.5" style="filter:brightness(${(1 - 0.45 * night).toFixed(2)})" `) +
     `<path d="M0 100q40-9 80 0t80 0 80 0 80 0v18H0z" fill="#fff" opacity="${(0.55 - 0.3 * night).toFixed(2)}"/>` +
     `<path d="M0 107q40-8 80 0t80 0 80 0 80 0v11H0z" fill="#fff" opacity="${(0.7 - 0.35 * night).toFixed(2)}"/>` +
     marks

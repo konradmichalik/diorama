@@ -307,3 +307,4 @@ window.__lifeCost = () => {
   for (let i = 0; i < 5000; i++) stepMovers(T);
   return [+all.toFixed(2), +((performance.now() - t1) / 5).toFixed(2), movers.length]; // Mikrosekunden je Bild: alles, davon bewegte Figuren
 };
+window.__bag = () => openBag();
