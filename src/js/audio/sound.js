@@ -378,6 +378,13 @@ function sfxLapse(i, n) {
   const f = PLUCK[Math.floor((i / Math.max(1, n)) * PLUCK.length * 2) % PLUCK.length] * (i / Math.max(1, n) > 0.5 ? 1 : 0.5);
   osc('sine', f, ac.currentTime + 0.02, 0.5, 0.03, sfxBus);
 }
+/* Reisekarte: eine Etappe ist neu geschafft, der Ballon zieht weiter */
+function sfxTrip() {
+  if (!settings.sound || !audio()) return;
+  const t = ac.currentTime + 0.5;
+  osc('triangle', 783.99, t, 0.5, 0.06, sfxBus);
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, k) => osc('sine', f, t + 0.7 + k * 0.14, 0.7, 0.045, sfxBus));
+}
 let themeWas = null;
 function scheduleMusic() {
   if (!musicOn || !ac || ac.state !== 'running') return;

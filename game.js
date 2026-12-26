@@ -7757,7 +7757,14 @@ function stageGifts(type, k) {
   if (X) out.push(['★', 'Auftragsart: ' + X.name]);
   return out;
 }
+/* Was die Reisekarte beim letzten Öffnen schon zeigte: neu geschaffte Etappen werden beim nächsten Öffnen in Szene gesetzt */
+const jrKeys = () => DEST.flatMap(d => [0, 1, 2].filter(i => campDone(d.type, i)).map(i => d.type + i));
+let jrShown = null;
 function openJournal() {
+  const before = jrShown || new Set(jrKeys()),
+    freshKeys = jrKeys().filter(k => !before.has(k)),
+    fresh = freshKeys.length > 0 && !RM;
+  jrShown = new Set(jrKeys());
   menu.hidden = true;
   $('settings').hidden = true;
   $('questInfo').hidden = true;
@@ -7827,7 +7834,11 @@ function openJournal() {
             pips = el('span', 'rtPips');
           [0, 1, 2].forEach(k => {
             const st = STAGES[t][k],
-              pip = el('i', campDone(t, k) ? 'on' : here && nx.i === k ? 'now' : '', open ? stageSky(st)[0] : '');
+              pip = el(
+                'i',
+                (campDone(t, k) ? 'on' : here && nx.i === k ? 'now' : '') + (freshKeys.includes(t + k) ? ' fresh' : ''),
+                open ? stageSky(st)[0] : ''
+              );
             pips.append(pip);
           });
           pips.setAttribute('aria-label', `${[0, 1, 2].filter(k => campDone(t, k)).length} von 3 Etappen geschafft`);
@@ -7881,9 +7892,32 @@ function openJournal() {
   }
   $('jrRoute').replaceChildren(...rows);
   $('jrClose').focus({ preventScroll: true });
-  const cur = rows.find(r => r.classList.contains('here'));
+  const cur = rows.find(r => r.classList.contains('here')),
+    box = $('journal');
+  // die Karte blendet weich ein, statt aufzuplatzen
+  box.classList.remove('in');
+  void box.offsetWidth;
+  box.classList.add('in');
+  const was = fresh ? rows[1 + DEST.findIndex(d => d.type === freshKeys[freshKeys.length - 1].slice(0, -1))] : null;
   setTimeout(() => {
-    if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'center', behavior: 'auto' });
+    if (!cur || !cur.scrollIntoView) return;
+    if (!fresh || !was) {
+      cur.scrollIntoView({ block: 'center', behavior: 'auto' });
+      return;
+    }
+    /* Eine Etappe ist neu geschafft: die Karte zeigt erst die Insel, auf der das geschah, ihr Etappenstein leuchtet auf,
+       dann zieht der Ballon zur nächsten Station und die Karte folgt ihm. */
+    was.scrollIntoView({ block: 'center', behavior: 'auto' });
+    const bal = cur.querySelector('.rtBalloon'),
+      a = was.querySelector('.rtArt').getBoundingClientRect(),
+      b = cur.querySelector('.rtArt').getBoundingClientRect();
+    if (bal) {
+      bal.style.setProperty('--dx', Math.round(a.left + a.width / 2 - (b.left + b.width / 2)) + 'px');
+      bal.style.setProperty('--dy', Math.round(a.top - b.top) + 'px');
+      bal.classList.add(was === cur ? 'hop' : 'fly');
+    }
+    if (was !== cur) setTimeout(() => cur.scrollIntoView({ block: 'center', behavior: 'smooth' }), 1100);
+    sfxTrip();
   }, 40);
 }
 function confirmGo(go) {
@@ -9214,7 +9248,7 @@ function renderEnd(record, animate, tripFrom) {
     $('doneText').hidden = true; // Ziel und Stand stehen in der Etappen-Zeile
   }
   box.classList.toggle('missed', missed);
-  $('otherMode').textContent = 'Zur Reisekarte';
+  $('otherMode').textContent = 'Reisekarte';
   $('coach').hidden = true;
   {
     const failed = mode === 'camp' && camp && !(campHit || goalHave(stageNow().goal) >= stageNow().goal[2]);
@@ -9228,7 +9262,6 @@ function renderEnd(record, animate, tripFrom) {
           : 'Neue Insel';
     $('again').dataset.go = failed || mode === 'zen' ? '' : journeyDone ? 'finale' : nextStage() ? 'next' : '';
   }
-  $('share').textContent = 'Kopieren';
   clearInterval(countTimer);
   const out = $('doneScore'),
     tray = box.closest('.tray');
@@ -10102,6 +10135,13 @@ function sfxLapse(i, n) {
   const f = PLUCK[Math.floor((i / Math.max(1, n)) * PLUCK.length * 2) % PLUCK.length] * (i / Math.max(1, n) > 0.5 ? 1 : 0.5);
   osc('sine', f, ac.currentTime + 0.02, 0.5, 0.03, sfxBus);
 }
+/* Reisekarte: eine Etappe ist neu geschafft, der Ballon zieht weiter */
+function sfxTrip() {
+  if (!settings.sound || !audio()) return;
+  const t = ac.currentTime + 0.5;
+  osc('triangle', 783.99, t, 0.5, 0.06, sfxBus);
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, k) => osc('sine', f, t + 0.7 + k * 0.14, 0.7, 0.045, sfxBus));
+}
 let themeWas = null;
 function scheduleMusic() {
   if (!musicOn || !ac || ac.state !== 'running') return;
@@ -10450,22 +10490,6 @@ canvas.addEventListener('pointerdown', () => {
   menu.hidden = true;
 });
 /* ---------- Knöpfe der Ablage und des Ergebnisschirms ---------- */
-$('share').addEventListener('click', ev => {
-  const b = ev.currentTarget,
-    text = `insularium · ${cfg().name}${mode === 'daily' ? ' ' + today() : ''}: ${score} Punkte, ${placed} Kacheln, ${questsDone} Aufträge`;
-  try {
-    navigator.clipboard.writeText(text).then(
-      () => {
-        b.textContent = 'Kopiert';
-      },
-      () => {
-        b.textContent = 'Kopieren nicht möglich';
-      }
-    );
-  } catch (e) {
-    b.textContent = 'Kopieren nicht möglich';
-  }
-});
 /* Zen: Landschaft und Tageszeit frei wählen */
 $('zenTypes').replaceChildren(
   ...ORDER.map(k => {
@@ -11959,7 +11983,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '4bfd61df';
+const VERSION = 'bebe5459';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },

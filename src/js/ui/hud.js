@@ -36,7 +36,7 @@ function renderEnd(record, animate, tripFrom) {
     $('doneText').hidden = true; // Ziel und Stand stehen in der Etappen-Zeile
   }
   box.classList.toggle('missed', missed);
-  $('otherMode').textContent = 'Zur Reisekarte';
+  $('otherMode').textContent = 'Reisekarte';
   $('coach').hidden = true;
   {
     const failed = mode === 'camp' && camp && !(campHit || goalHave(stageNow().goal) >= stageNow().goal[2]);
@@ -50,7 +50,6 @@ function renderEnd(record, animate, tripFrom) {
           : 'Neue Insel';
     $('again').dataset.go = failed || mode === 'zen' ? '' : journeyDone ? 'finale' : nextStage() ? 'next' : '';
   }
-  $('share').textContent = 'Kopieren';
   clearInterval(countTimer);
   const out = $('doneScore'),
     tray = box.closest('.tray');

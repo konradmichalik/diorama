@@ -179,7 +179,14 @@ function stageGifts(type, k) {
   if (X) out.push(['★', 'Auftragsart: ' + X.name]);
   return out;
 }
+/* Was die Reisekarte beim letzten Öffnen schon zeigte: neu geschaffte Etappen werden beim nächsten Öffnen in Szene gesetzt */
+const jrKeys = () => DEST.flatMap(d => [0, 1, 2].filter(i => campDone(d.type, i)).map(i => d.type + i));
+let jrShown = null;
 function openJournal() {
+  const before = jrShown || new Set(jrKeys()),
+    freshKeys = jrKeys().filter(k => !before.has(k)),
+    fresh = freshKeys.length > 0 && !RM;
+  jrShown = new Set(jrKeys());
   menu.hidden = true;
   $('settings').hidden = true;
   $('questInfo').hidden = true;
@@ -249,7 +256,11 @@ function openJournal() {
             pips = el('span', 'rtPips');
           [0, 1, 2].forEach(k => {
             const st = STAGES[t][k],
-              pip = el('i', campDone(t, k) ? 'on' : here && nx.i === k ? 'now' : '', open ? stageSky(st)[0] : '');
+              pip = el(
+                'i',
+                (campDone(t, k) ? 'on' : here && nx.i === k ? 'now' : '') + (freshKeys.includes(t + k) ? ' fresh' : ''),
+                open ? stageSky(st)[0] : ''
+              );
             pips.append(pip);
           });
           pips.setAttribute('aria-label', `${[0, 1, 2].filter(k => campDone(t, k)).length} von 3 Etappen geschafft`);
@@ -303,9 +314,32 @@ function openJournal() {
   }
   $('jrRoute').replaceChildren(...rows);
   $('jrClose').focus({ preventScroll: true });
-  const cur = rows.find(r => r.classList.contains('here'));
+  const cur = rows.find(r => r.classList.contains('here')),
+    box = $('journal');
+  // die Karte blendet weich ein, statt aufzuplatzen
+  box.classList.remove('in');
+  void box.offsetWidth;
+  box.classList.add('in');
+  const was = fresh ? rows[1 + DEST.findIndex(d => d.type === freshKeys[freshKeys.length - 1].slice(0, -1))] : null;
   setTimeout(() => {
-    if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'center', behavior: 'auto' });
+    if (!cur || !cur.scrollIntoView) return;
+    if (!fresh || !was) {
+      cur.scrollIntoView({ block: 'center', behavior: 'auto' });
+      return;
+    }
+    /* Eine Etappe ist neu geschafft: die Karte zeigt erst die Insel, auf der das geschah, ihr Etappenstein leuchtet auf,
+       dann zieht der Ballon zur nächsten Station und die Karte folgt ihm. */
+    was.scrollIntoView({ block: 'center', behavior: 'auto' });
+    const bal = cur.querySelector('.rtBalloon'),
+      a = was.querySelector('.rtArt').getBoundingClientRect(),
+      b = cur.querySelector('.rtArt').getBoundingClientRect();
+    if (bal) {
+      bal.style.setProperty('--dx', Math.round(a.left + a.width / 2 - (b.left + b.width / 2)) + 'px');
+      bal.style.setProperty('--dy', Math.round(a.top - b.top) + 'px');
+      bal.classList.add(was === cur ? 'hop' : 'fly');
+    }
+    if (was !== cur) setTimeout(() => cur.scrollIntoView({ block: 'center', behavior: 'smooth' }), 1100);
+    sfxTrip();
   }, 40);
 }
 function confirmGo(go) {

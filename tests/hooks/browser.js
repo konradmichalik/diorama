@@ -347,3 +347,12 @@ window.__screens.about = () => $('openAbout').click();
 window.__screens.bests = () => openBests();
 window.__time = () => [Math.round(runTime * 10) / 10, Math.round((stats.time || 0) * 10) / 10, stats.timeSince];
 window.__setTime = s => (stats.time = s);
+window.__campSet = (t, i, v) => {
+  stats.camp[t] = stats.camp[t] || {};
+  if (v) stats.camp[t][i] = 1;
+  else delete stats.camp[t][i];
+};
+window.__camState = () => {
+  const d = camera.position.clone().sub(controls.target);
+  return [Math.round(d.length() * 100) / 100, Math.round(Math.atan2(d.x, d.z) * 1000) / 1000, Math.round(isle.need * 100) / 100, autoDist];
+};

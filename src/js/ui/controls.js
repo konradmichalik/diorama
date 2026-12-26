@@ -1,20 +1,4 @@
 /* ---------- Knöpfe der Ablage und des Ergebnisschirms ---------- */
-$('share').addEventListener('click', ev => {
-  const b = ev.currentTarget,
-    text = `insularium · ${cfg().name}${mode === 'daily' ? ' ' + today() : ''}: ${score} Punkte, ${placed} Kacheln, ${questsDone} Aufträge`;
-  try {
-    navigator.clipboard.writeText(text).then(
-      () => {
-        b.textContent = 'Kopiert';
-      },
-      () => {
-        b.textContent = 'Kopieren nicht möglich';
-      }
-    );
-  } catch (e) {
-    b.textContent = 'Kopieren nicht möglich';
-  }
-});
 /* Zen: Landschaft und Tageszeit frei wählen */
 $('zenTypes').replaceChildren(
   ...ORDER.map(k => {

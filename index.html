@@ -4876,10 +4876,10 @@ body.tut-early .quests {
 }
 
 /* ---------- Feinschliff der Führung ---------- */
-/* Abschluss: ein Hauptknopf, darunter die drei Nebenwege klein in einer Zeile */
+/* Abschluss: ein Hauptknopf, darunter die Nebenwege zu zweit je Zeile */
 #done .row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 #done .row #again {
@@ -5114,7 +5114,7 @@ body.tut-early .quests {
   display: none !important;
 }
 .calmRow {
-  margin-top: 6px;
+  margin-top: 8px;
 }
 .calmExit {
   position: absolute;
@@ -5501,6 +5501,103 @@ body.tut-early .quests {
     padding-top: 0;
   }
 }
+
+/* ---------- Abschlusskarte: jeder Nebenknopf trägt ein Zeichen; die Zeichen hängen am Knopf selbst und überstehen jeden Textwechsel ---------- */
+.done .row button.quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding-left: 14px;
+  padding-right: 16px;
+}
+.done .row button.quiet::before {
+  content: '';
+  flex: none;
+  width: 17px;
+  height: 17px;
+  background: currentColor;
+  -webkit-mask: var(--ic) center / contain no-repeat;
+  mask: var(--ic) center / contain no-repeat;
+  opacity: 0.9;
+}
+#postcard {
+  --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7h3l1.2-2h5.600L14 7h3v9H3z'/%3E%3Ccircle cx='10' cy='11.300' r='2.600'/%3E%3C/svg%3E");
+}
+#otherMode {
+  --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='5' cy='14.500' r='1.800'/%3E%3Ccircle cx='15' cy='5.500' r='1.800'/%3E%3Cpath d='M6.800 14c4.500 0 1.900-8.500 6.400-8.500' stroke-dasharray='2 2.200'/%3E%3C/svg%3E");
+}
+#lapse {
+  --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.500 5.500 9 10l-5.500 4.500z'/%3E%3Cpath d='M10.500 5.500 16 10l-5.500 4.500z'/%3E%3C/svg%3E");
+}
+#watch {
+  --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 10s3-5.500 8-5.500S18 10 18 10s-3 5.500-8 5.500S2 10 2 10z'/%3E%3Ccircle cx='10' cy='10' r='2.400'/%3E%3C/svg%3E");
+}
+/* ---------- Reisekarte: weiches Einblenden, neu geschaffte Etappe, Flug des Ballons ---------- */
+.settings.journal.in {
+  animation: jrIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes jrIn {
+  from {
+    opacity: 0;
+    translate: 0 22px;
+    scale: 0.97;
+  }
+}
+.rtPips i.fresh {
+  animation: jrPop 0.9s cubic-bezier(0.3, 1.5, 0.5, 1) 0.45s both;
+}
+@keyframes jrPop {
+  0% {
+    scale: 0.3;
+    background: rgba(20, 50, 59, 0.14);
+    box-shadow: 0 0 0 0 rgba(233, 196, 106, 0);
+  }
+  55% {
+    scale: 1.7;
+    background: #ffd15c;
+  }
+  100% {
+    scale: 1;
+  }
+}
+.rtBalloon.fly {
+  animation:
+    jrFly 1.7s cubic-bezier(0.45, 0, 0.3, 1) 0.9s both,
+    jrPin 2.6s ease-in-out 2.6s infinite;
+}
+@keyframes jrFly {
+  0% {
+    translate: var(--dx, 0) var(--dy, 0);
+  }
+  45% {
+    translate: calc(var(--dx, 0) * 0.5) calc(var(--dy, 0) * 0.5 - 26px);
+    scale: 1.25;
+  }
+  100% {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+.rtBalloon.hop {
+  animation:
+    jrHop 1s cubic-bezier(0.3, 0, 0.3, 1) 0.9s both,
+    jrPin 2.6s ease-in-out 1.9s infinite;
+}
+@keyframes jrHop {
+  40% {
+    translate: 0 -18px;
+    scale: 1.15;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings.journal.in,
+  .rtPips i.fresh,
+  .rtBalloon.fly,
+  .rtBalloon.hop {
+    animation: none;
+  }
+}
 </style>
 </head>
 <body>
@@ -5777,7 +5874,6 @@ body.tut-early .quests {
       <button id="again">Neue Insel</button>
       <button id="postcard" class="quiet">Postkarte</button>
       <button id="otherMode" class="quiet">Andere Spielart</button>
-      <button id="share" class="quiet" title="Ergebnis kopieren">Kopieren</button>
     </div>
     <div class="row calmRow">
       <button id="lapse" class="quiet">Zeitraffer</button>
@@ -5810,6 +5906,6 @@ body.tut-early .quests {
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="game.js?v=4bfd61df"></script>
+<script src="game.js?v=bebe5459"></script>
 </body>
 </html>
