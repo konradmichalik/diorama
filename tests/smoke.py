@@ -48,6 +48,11 @@ with sync_playwright() as pw:
     page.goto(page_file.as_uri())
     page.wait_for_timeout(9000)
     step("Start zeigt die Karte mit Weiterreisen", not hidden("intro") and hidden("loader"))
+    step("Willkommen zeigt drei Blätter und beginnt mit Weiter", page.evaluate("() => document.querySelectorAll('#wcTrack .wcSlide').length === 3 && document.getElementById('introFree').textContent === 'Weiter'"))
+    for _ in range(2):
+        click("introFree")
+        page.wait_for_timeout(700)
+    step("Letztes Blatt bietet Reise beginnen an", page.evaluate("() => document.getElementById('introFree').textContent === 'Reise beginnen'"))
     click("introFree")
     page.wait_for_timeout(2500)
     step("Ankunft beginnt mit Schritt 1", state()["tut"] == 1 and not hidden("coach"))
