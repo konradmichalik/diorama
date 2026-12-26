@@ -8583,6 +8583,7 @@ function tipOnce(id, text) {
   $('coachStep').textContent = 'Tipp';
   $('coachSkip').textContent = 'Verstanden';
   box.hidden = false;
+  box.classList.add('tip');
   box.classList.remove('show');
   void box.offsetWidth;
   box.classList.add('show');
@@ -8715,6 +8716,7 @@ function showCoach() {
   $('coachStep').textContent = `Ankunft ${tut} von ${TUT.length}`;
   $('coachSkip').textContent = tut === TUT.length ? 'Fertig' : 'Überspringen';
   box.hidden = false;
+  box.classList.remove('tip');
   box.classList.remove('show');
   void box.offsetWidth;
   box.classList.add('show');
@@ -12309,7 +12311,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '0ff70c7e';
+const VERSION = '51d62d6d';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },

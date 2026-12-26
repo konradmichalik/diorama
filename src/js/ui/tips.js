@@ -22,6 +22,7 @@ function tipOnce(id, text) {
   $('coachStep').textContent = 'Tipp';
   $('coachSkip').textContent = 'Verstanden';
   box.hidden = false;
+  box.classList.add('tip');
   box.classList.remove('show');
   void box.offsetWidth;
   box.classList.add('show');

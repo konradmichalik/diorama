@@ -392,3 +392,9 @@ window.__rainSound = k => {
   for (let i = 0; i < 6; i++) stepRainSound(k, i * 2);
   return [ac.state, rainSnd.on, rainSnd.g ? +rainSnd.g.gain.value.toFixed(3) : null];
 };
+window.__tip = text => {
+  stats.tips = {};
+  tipAt = -99;
+  tipCount = 0;
+  tipOnce('probe' + Math.random(), text);
+};

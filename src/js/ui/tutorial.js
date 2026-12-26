@@ -39,6 +39,7 @@ function showCoach() {
   $('coachStep').textContent = `Ankunft ${tut} von ${TUT.length}`;
   $('coachSkip').textContent = tut === TUT.length ? 'Fertig' : 'Überspringen';
   box.hidden = false;
+  box.classList.remove('tip');
   box.classList.remove('show');
   void box.offsetWidth;
   box.classList.add('show');
