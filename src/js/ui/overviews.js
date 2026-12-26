@@ -70,7 +70,12 @@ function openScore() {
   );
   const st = mode === 'camp' && camp ? stageNow() : null;
   $('scoreFoot').textContent =
-    [pts.best ? `Bester Zug: +${pts.best}` : '', best ? `Bestwert hier: ${best}` : '', st ? `Ziel der Etappe: ${goalText(st.goal)}` : '']
+    [
+      pts.best ? `Bester Zug: +${pts.best}` : '',
+      best ? `Bestwert hier: ${best}` : '',
+      runTime >= 60 ? `Spielzeit: ${fmtTime(runTime)}` : '',
+      st ? `Ziel der Etappe: ${goalText(st.goal)}` : ''
+    ]
       .filter(Boolean)
       .join(' · ') || 'Lege die erste Kachel.';
   menu.hidden = true;

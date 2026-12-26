@@ -13,6 +13,11 @@ function openBests() {
     ...[
       [top ? String(top) : '–', topMode ? 'Bester Wert · ' + (topMode === 'camp' ? 'Reise' : MODES[topMode].name) : 'Bester Wert'],
       [String(stats.games || 0), stats.games === 1 ? 'Insel gebaut' : 'Inseln gebaut'],
+      [
+        fmtTime(stats.time),
+        'Spielzeit' +
+          (stats.timeSince ? ' seit ' + new Date(stats.timeSince).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }) : '')
+      ],
       [String(stats.streak || 0), stats.streak === 1 ? 'Tag in Folge' : 'Tage in Folge']
     ].map(([n, t]) => {
       const box = mk('div', 'questStat');

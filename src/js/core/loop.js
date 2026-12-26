@@ -42,6 +42,13 @@ function frame() {
   owed += Math.min(0.05, raw);
   const rest = now - lastActive,
     gap = rest > 6 || settings.cap30 ? 0.031 : 0;
+  // Spielzeit: zählt nur während einer laufenden Insel, bei sichtbarer Seite und solange in den letzten anderthalb Minuten etwas geschah
+  if (!demo && !over && !calm && tiles.length && !document.hidden && rest < 90) {
+    const add = Math.min(1, raw);
+    runTime += add;
+    stats.time = (stats.time || 0) + add;
+    if (!stats.timeSince) stats.timeSince = new Date().toISOString().slice(0, 10);
+  }
   if (!((document.hasFocus() || fc2++ & 1) && now - lastDraw > gap) && bootFrames < 0) {
     requestAnimationFrame(frame);
     return;

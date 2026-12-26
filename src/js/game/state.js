@@ -5,6 +5,7 @@ let tiles = [],
   frontier = new Map();
 let remaining = 26,
   score = 0,
+  runTime = 0, // gespielte Sekunden auf dieser Insel
   gifted = {}, // welche Werkstätten auf dieser Insel ihre Kachel schon geschenkt haben
   pts = { tile: 0, find: 0, quest: 0, gap: 0, meet: 0, storm: 0, best: 0 }, // woher die Punkte dieser Insel kommen
   placed = 0,
@@ -82,3 +83,8 @@ function next(st) {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
+/* Spielzeit lesbar: unter einer Stunde in Minuten, darüber in Stunden und Minuten */
+const fmtTime = sec => {
+  const m = Math.floor((sec || 0) / 60);
+  return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
+};

@@ -345,3 +345,5 @@ window.__screens = {
 };
 window.__screens.about = () => $('openAbout').click();
 window.__screens.bests = () => openBests();
+window.__time = () => [Math.round(runTime * 10) / 10, Math.round((stats.time || 0) * 10) / 10, stats.timeSince];
+window.__setTime = s => (stats.time = s);

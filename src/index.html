@@ -79,18 +79,15 @@
   <div class="menuGroup" role="group" aria-labelledby="mgKeep">
     <p class="menuHead" id="mgKeep">Sammlung</p>
     <button id="openMiles"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m10 2.800 2.200 4.500 5 .7-3.600 3.500.9 4.900L10 14l-4.500 2.400.9-4.900L2.800 8l5-.7z"/></svg></i><span>Errungenschaften</span><small>Medaillen über alle Inseln hinweg</small></button>
-    <button id="openBests"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 16.500h12M6 16.500v-5M10 16.500v-9M14 16.500v-7"/><path d="m10 3.200.8 1.600 1.700.2-1.200 1.200.3 1.700-1.600-.8-1.600.8.3-1.700L7.500 5l1.700-.2z"/></svg></i><span>Bestwerte</span><small>Die besten Inseln je Spielart und Etappe</small></button>
+    <button id="openBests"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 16.500h12M6 16.500v-5M10 16.500v-9M14 16.500v-7"/><path d="m10 3.200.8 1.600 1.700.2-1.200 1.200.3 1.700-1.600-.8-1.600.8.3-1.700L7.500 5l1.700-.2z"/></svg></i><span>Bestwerte</span><small>Je Spielart und Etappe</small></button>
     <button id="openQuests"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5 3.500h10v13H5zM7.500 7h5M7.500 10h5M7.500 13h3"/></svg></i><span>Aufträge</span><small>Laufende Aufträge und alle Arten</small></button>
-    <button id="openPhoto"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 7h3l1.200-2h5.600L14 7h3v9H3z"/><circle cx="10" cy="11.300" r="2.600"/></svg></i><span>Fotomodus</span><small>Die Insel als Postkarte</small></button>
   </div>
   <div class="menuGroup" role="group" aria-labelledby="mgMore">
     <p class="menuHead" id="mgMore">Mehr</p>
-    <button id="openShare"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="5.500" cy="10" r="2"/><circle cx="14.500" cy="5" r="2"/><circle cx="14.500" cy="15" r="2"/><path d="m7.300 9 5.400-3M7.300 11l5.400 3"/></svg></i><span>Weiterempfehlen</span><small>Einladung mit Bild, Link und QR-Code</small></button>
-    <button id="openTut"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M8 8.200a2 2 0 1 1 2.900 1.800c-.6.300-.9.700-.9 1.500"/><path d="M10 14.200v.100"/></svg></i><span id="openTutLbl">Ankunft wiederholen</span><small>Die ersten Schritte in einer Minute</small></button>
+    <button id="openPhoto"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 7h3l1.200-2h5.600L14 7h3v9H3z"/><circle cx="10" cy="11.300" r="2.600"/></svg></i><span>Fotomodus</span><small>Die Insel als Postkarte</small></button>
     <button id="openSettings"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 6h8M15 6h2M3 14h2M9 14h8"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg></i><span>Einstellungen</span><small>Ton, Grafik, Schrift und Spielstand</small></button>
-    <button id="openAbout"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 9.200v4.300"/><path d="M10 6.500v.100"/></svg></i><span>Über insularium</span><small>Version und Aktualisierung</small></button>
+    <button id="openAbout"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 9.200v4.300"/><path d="M10 6.500v.100"/></svg></i><span>Über insularium</span><small>Version, Einladung, Einführung</small></button>
   </div>
-  <p id="statsText"></p>
 </div>
 <div class="settings journal" id="journal" role="dialog" aria-labelledby="jrTitle" hidden>
   <header class="jrHead">
@@ -238,6 +235,11 @@
     <button class="btn" id="checkUpdate">Nach neuer Version suchen</button>
     <p id="versionNote" aria-live="polite"></p>
   </div>
+  <div class="aboutMore">
+    <button class="btn quiet" id="openShare">Weiterempfehlen</button>
+    <button class="btn quiet" id="openTut"><span id="openTutLbl">Ankunft wiederholen</span></button>
+  </div>
+  <p id="statsText"></p>
   <p class="aboutBy">Ein Spiel von Konrad Michalik · <a href="https://github.com/konradmichalik/diorama" target="_blank" rel="noopener">Quelltext auf GitHub</a></p>
   <div class="foot"><button class="btn" id="aboutClose">Schließen</button></div>
 </div>

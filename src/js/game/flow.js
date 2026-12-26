@@ -28,6 +28,7 @@ function newGame(m, fixedBase) {
   if (m !== 'camp') camp = null;
   campHit = false;
   gifted = {};
+  runTime = 0;
   desertGame = m !== 'daily' && desertOpen();
   riverGame = m !== 'daily' && riverOpen();
   tiles = [];

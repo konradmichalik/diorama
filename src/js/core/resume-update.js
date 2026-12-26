@@ -3,6 +3,7 @@ const VERSION = /*VERSION*/ 'dev';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },
+  time: Math.round(runTime),
   queue,
   remaining,
   score,
@@ -111,12 +112,17 @@ function showBuilt() {
 }
 showBuilt();
 $('openAbout').addEventListener('click', () => {
+  menuInfo(); // füllt auch die Zeile mit gebauten Inseln und erfüllten Aufträgen
   menu.hidden = true;
   if (!$('aboutIsles').firstChild) $('aboutIsles').innerHTML = ['wald', 'feld', 'berg', 'wasser', 'wueste'].map(t => miniIsle(t)).join('');
   $('versionNote').textContent = '';
   $('aboutBox').hidden = false;
   $('aboutClose').focus();
   checkUpdate(false); // holt nebenbei das Datum, falls es noch fehlt
+});
+// Einladung und Einführung liegen auf dieser Seite; wer sie öffnet, verlässt sie
+$('openShare').addEventListener('click', () => {
+  $('aboutBox').hidden = true;
 });
 $('aboutClose').addEventListener('click', () => {
   $('aboutBox').hidden = true;

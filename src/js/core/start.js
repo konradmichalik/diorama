@@ -70,6 +70,7 @@ function start(data) {
       camp = data.mode === 'camp' && data.camp && STAGES[data.camp.type] ? { type: data.camp.type, i: data.camp.i | 0 } : null;
       campHit = !!data.campHit;
       gifted = data.gifted || {};
+      runTime = data.time || 0;
       if (data.pts) pts = data.pts;
       else pts = { tile: data.score | 0, find: 0, quest: 0, gap: 0, meet: 0, storm: 0, best: 0 };
       meetDone = !!data.meet;

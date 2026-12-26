@@ -5536,6 +5536,7 @@ let tiles = [],
   frontier = new Map();
 let remaining = 26,
   score = 0,
+  runTime = 0, // gespielte Sekunden auf dieser Insel
   gifted = {}, // welche Werkstätten auf dieser Insel ihre Kachel schon geschenkt haben
   pts = { tile: 0, find: 0, quest: 0, gap: 0, meet: 0, storm: 0, best: 0 }, // woher die Punkte dieser Insel kommen
   placed = 0,
@@ -5613,6 +5614,11 @@ function next(st) {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
+/* Spielzeit lesbar: unter einer Stunde in Minuten, darüber in Stunden und Minuten */
+const fmtTime = sec => {
+  const m = Math.floor((sec || 0) / 60);
+  return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
+};
 /* ---------- Sonderregel der laufenden Insel: Etappen der Reise und die Insel des Tages spielen in fester Jahreszeit oder bei Nacht und bevorzugen eine Landschaft ---------- */
 const DAILY_SKIES = ['spring', 'summer', 'autumn', 'winter', 'night', null];
 const DAILY_MORE = ['wald', 'feld', 'wasser', 'wiese', 'dorf', 'berg', null, null];
@@ -6585,6 +6591,7 @@ function newGame(m, fixedBase) {
   if (m !== 'camp') camp = null;
   campHit = false;
   gifted = {};
+  runTime = 0;
   desertGame = m !== 'daily' && desertOpen();
   riverGame = m !== 'daily' && riverOpen();
   tiles = [];
@@ -8077,6 +8084,11 @@ function openBests() {
     ...[
       [top ? String(top) : '–', topMode ? 'Bester Wert · ' + (topMode === 'camp' ? 'Reise' : MODES[topMode].name) : 'Bester Wert'],
       [String(stats.games || 0), stats.games === 1 ? 'Insel gebaut' : 'Inseln gebaut'],
+      [
+        fmtTime(stats.time),
+        'Spielzeit' +
+          (stats.timeSince ? ' seit ' + new Date(stats.timeSince).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }) : '')
+      ],
       [String(stats.streak || 0), stats.streak === 1 ? 'Tag in Folge' : 'Tage in Folge']
     ].map(([n, t]) => {
       const box = mk('div', 'questStat');
@@ -8567,6 +8579,7 @@ $('openTut').addEventListener('click', () => {
   }
   tutArmed = 0;
   $('openTutLbl').textContent = 'Ankunft wiederholen';
+  $('aboutBox').hidden = true;
   startTut();
 });
 /* ---------- Die Reise: sieben Reiseziele entlang der Inselkette, je drei Etappen in wechselnden Jahreszeiten. Die Entdeckungen sind die Sammelplätze der Reiseziele. ---------- */
@@ -9501,7 +9514,12 @@ function openScore() {
   );
   const st = mode === 'camp' && camp ? stageNow() : null;
   $('scoreFoot').textContent =
-    [pts.best ? `Bester Zug: +${pts.best}` : '', best ? `Bestwert hier: ${best}` : '', st ? `Ziel der Etappe: ${goalText(st.goal)}` : '']
+    [
+      pts.best ? `Bester Zug: +${pts.best}` : '',
+      best ? `Bestwert hier: ${best}` : '',
+      runTime >= 60 ? `Spielzeit: ${fmtTime(runTime)}` : '',
+      st ? `Ziel der Etappe: ${goalText(st.goal)}` : ''
+    ]
       .filter(Boolean)
       .join(' · ') || 'Lege die erste Kachel.';
   menu.hidden = true;
@@ -11381,6 +11399,13 @@ function frame() {
   owed += Math.min(0.05, raw);
   const rest = now - lastActive,
     gap = rest > 6 || settings.cap30 ? 0.031 : 0;
+  // Spielzeit: zählt nur während einer laufenden Insel, bei sichtbarer Seite und solange in den letzten anderthalb Minuten etwas geschah
+  if (!demo && !over && !calm && tiles.length && !document.hidden && rest < 90) {
+    const add = Math.min(1, raw);
+    runTime += add;
+    stats.time = (stats.time || 0) + add;
+    if (!stats.timeSince) stats.timeSince = new Date().toISOString().slice(0, 10);
+  }
   if (!((document.hasFocus() || fc2++ & 1) && now - lastDraw > gap) && bootFrames < 0) {
     requestAnimationFrame(frame);
     return;
@@ -11650,6 +11675,7 @@ function start(data) {
       camp = data.mode === 'camp' && data.camp && STAGES[data.camp.type] ? { type: data.camp.type, i: data.camp.i | 0 } : null;
       campHit = !!data.campHit;
       gifted = data.gifted || {};
+      runTime = data.time || 0;
       if (data.pts) pts = data.pts;
       else pts = { tile: data.score | 0, find: 0, quest: 0, gap: 0, meet: 0, storm: 0, best: 0 };
       meetDone = !!data.meet;
@@ -11933,10 +11959,11 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '2ca5d991';
+const VERSION = '4bfd61df';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },
+  time: Math.round(runTime),
   queue,
   remaining,
   score,
@@ -12045,12 +12072,17 @@ function showBuilt() {
 }
 showBuilt();
 $('openAbout').addEventListener('click', () => {
+  menuInfo(); // füllt auch die Zeile mit gebauten Inseln und erfüllten Aufträgen
   menu.hidden = true;
   if (!$('aboutIsles').firstChild) $('aboutIsles').innerHTML = ['wald', 'feld', 'berg', 'wasser', 'wueste'].map(t => miniIsle(t)).join('');
   $('versionNote').textContent = '';
   $('aboutBox').hidden = false;
   $('aboutClose').focus();
   checkUpdate(false); // holt nebenbei das Datum, falls es noch fehlt
+});
+// Einladung und Einführung liegen auf dieser Seite; wer sie öffnet, verlässt sie
+$('openShare').addEventListener('click', () => {
+  $('aboutBox').hidden = true;
 });
 $('aboutClose').addEventListener('click', () => {
   $('aboutBox').hidden = true;

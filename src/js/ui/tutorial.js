@@ -122,5 +122,6 @@ $('openTut').addEventListener('click', () => {
   }
   tutArmed = 0;
   $('openTutLbl').textContent = 'Ankunft wiederholen';
+  $('aboutBox').hidden = true;
   startTut();
 });
