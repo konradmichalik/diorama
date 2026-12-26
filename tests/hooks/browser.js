@@ -344,3 +344,4 @@ window.__screens = {
   qinfo: () => document.querySelector('.quest').click()
 };
 window.__screens.about = () => $('openAbout').click();
+window.__screens.bests = () => openBests();

@@ -5315,6 +5315,99 @@ body.tut-early .quests {
     animation: none;
   }
 }
+
+/* ---------- Bestwerte ---------- */
+.bestsHead {
+  margin: 16px 0 8px;
+  font: 700 calc(10.5px * var(--ts))/1.2 var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.bestsModes,
+.bestsTrip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.bestRow,
+.bestIsle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.bestRow .mIcon {
+  flex: none;
+  width: 28px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+}
+.bestRow .mIcon svg {
+  width: 100%;
+  height: 100%;
+}
+.bestName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bestRow b {
+  font: 800 calc(18px * var(--ts))/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--sun);
+}
+.bestRow b.none {
+  font: 600 calc(12px * var(--ts))/1 var(--font-body);
+  color: inherit;
+  opacity: 0.55;
+}
+.bestArt {
+  flex: none;
+  width: 38px;
+}
+.bestArt svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.bestSteps {
+  display: flex;
+  gap: 5px;
+}
+.bestStep {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 46px;
+  padding: 5px 3px;
+  border-radius: 9px;
+  background: rgba(127, 140, 141, 0.14);
+}
+.bestStep small {
+  font-size: calc(9.5px * var(--ts));
+  opacity: 0.7;
+}
+.bestStep b {
+  font: 800 calc(14px * var(--ts))/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.5;
+}
+.bestStep.done b {
+  color: var(--sun);
+  opacity: 1;
+}
+@media (max-width: 380px) {
+  .bestIsle .bestName {
+    display: none;
+  }
+}
 </style>
 </head>
 <body>
@@ -5371,6 +5464,7 @@ body.tut-early .quests {
   <div class="menuGroup" role="group" aria-labelledby="mgKeep">
     <p class="menuHead" id="mgKeep">Sammlung</p>
     <button id="openMiles"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m10 2.800 2.200 4.500 5 .7-3.600 3.500.9 4.900L10 14l-4.500 2.400.9-4.900L2.800 8l5-.7z"/></svg></i><span>Errungenschaften</span><small>Medaillen über alle Inseln hinweg</small></button>
+    <button id="openBests"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 16.500h12M6 16.500v-5M10 16.500v-9M14 16.500v-7"/><path d="m10 3.200.8 1.600 1.700.2-1.200 1.200.3 1.700-1.600-.8-1.600.8.3-1.700L7.500 5l1.700-.2z"/></svg></i><span>Bestwerte</span><small>Die besten Inseln je Spielart und Etappe</small></button>
     <button id="openQuests"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5 3.500h10v13H5zM7.500 7h5M7.500 10h5M7.500 13h3"/></svg></i><span>Aufträge</span><small>Laufende Aufträge und alle Arten</small></button>
     <button id="openPhoto"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 7h3l1.200-2h5.600L14 7h3v9H3z"/><circle cx="10" cy="11.300" r="2.600"/></svg></i><span>Fotomodus</span><small>Die Insel als Postkarte</small></button>
   </div>
@@ -5457,6 +5551,15 @@ body.tut-early .quests {
   <div class="bagGrid" id="bagGrid"></div>
   <p class="sheetFoot" id="bagFoot"></p>
   <div class="foot"><button class="btn" id="bagClose">Schließen</button></div>
+</div>
+<div class="settings" id="bestsBox" role="dialog" aria-labelledby="bestsTitle" hidden>
+  <h2 id="bestsTitle">Bestwerte</h2>
+  <div class="questStats" id="bestsLead"></div>
+  <p class="bestsHead">Spielarten</p>
+  <div class="bestsModes" id="bestsModes"></div>
+  <p class="bestsHead">Reise</p>
+  <div class="bestsTrip" id="bestsTrip"></div>
+  <div class="foot"><button class="btn" id="bestsClose">Schließen</button></div>
 </div>
 <div class="settings" id="questsBox" role="dialog" aria-labelledby="questsTitle" hidden>
   <h2 id="questsTitle">Aufträge</h2>
@@ -5612,6 +5715,6 @@ body.tut-early .quests {
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="game.js?v=f8814730"></script>
+<script src="game.js?v=23bc9bd4"></script>
 </body>
 </html>

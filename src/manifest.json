@@ -79,6 +79,7 @@
     "js/ui/minis.js",
     "js/journey/journal.js",
     "js/journey/finale.js",
+    "js/journey/bests.js",
     "js/game/feast.js",
     "js/ui/calm.js",
     "js/ui/find-card.js",

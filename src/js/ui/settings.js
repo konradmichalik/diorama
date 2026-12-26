@@ -65,7 +65,8 @@ for (const [box, btn] of [
   ['modesBox', 'mbClose'],
   ['questInfo', 'qiClose'],
   ['settings', 'settingsClose'],
-  ['aboutBox', 'aboutClose']
+  ['aboutBox', 'aboutClose'],
+  ['bestsBox', 'bestsClose']
 ]) {
   const x = document.createElement('button');
   x.type = 'button';

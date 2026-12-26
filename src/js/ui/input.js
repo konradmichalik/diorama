@@ -93,6 +93,7 @@ addEventListener('keydown', ev => {
     $('modesBox').hidden = true;
     $('shareBox').hidden = true;
     $('aboutBox').hidden = true;
+    $('bestsBox').hidden = true;
     if (!$('card').hidden) $('card').hidden = true;
     else if (photo) exitPhoto();
     else if (calm) exitCalm();
