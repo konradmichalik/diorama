@@ -9721,6 +9721,8 @@ let introDark = false;
 function startIntro() {
   $('introJournal').textContent = 'Reisekarte';
   $('introNext').textContent = nextText();
+  $('introWhy').hidden = arrived(); // wer zum ersten Mal ankommt, erfährt in drei Zeilen, was dieses Spiel ausmacht
+  $('introNext').hidden = !arrived();
   $('introFree').textContent = arrived() ? 'Weiterreisen' : 'Reise beginnen';
   // Grund zum Wiederkommen: die Insel des Tages mit ihrer Regel, ob sie heute schon gespielt ist und die Serie
   $('introDaily').hidden = !modeOpen('daily');
@@ -11983,7 +11985,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = 'bebe5459';
+const VERSION = 'a70d4fcc';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },
