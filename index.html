@@ -5198,6 +5198,122 @@ body.tut-early .quests {
 .settings .foot > :first-child:not(:only-child) {
   margin-right: auto;
 }
+
+/* ---------- Über insularium ---------- */
+.settings.about {
+  padding: 0 0 14px;
+  overflow: hidden auto;
+  text-align: center;
+}
+.settings.about .xClose {
+  margin: 10px 10px -46px 8px;
+}
+.aboutSky {
+  padding: 26px 18px 20px;
+  background:
+    radial-gradient(70% 34% at 50% 108%, rgba(255, 255, 255, 0.75), transparent 70%),
+    radial-gradient(40% 22% at 10% 96%, rgba(255, 255, 255, 0.5), transparent 70%),
+    radial-gradient(40% 22% at 90% 98%, rgba(255, 255, 255, 0.5), transparent 70%), linear-gradient(180deg, #7fb4d6, #b9dcea 70%, #e6f2f4);
+  color: #14323b;
+}
+.aboutIsles {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+.aboutIsles svg {
+  width: 17%;
+  max-width: 62px;
+  height: auto;
+  animation: voyageFloat 5s ease-in-out infinite;
+}
+.aboutIsles svg:nth-child(2n) {
+  animation-delay: -1.7s;
+  margin-bottom: 10px;
+}
+.aboutIsles svg:nth-child(3) {
+  animation-delay: -3.1s;
+  margin-bottom: 18px;
+}
+.about .wordmark {
+  color: #14323b;
+  font:
+    800 calc(40px * var(--ts))/1 'Bricolage Grotesque',
+    'Avenir Next',
+    'Segoe UI',
+    sans-serif;
+  letter-spacing: -0.015em;
+}
+.about .wmI {
+  position: relative;
+  display: inline-block;
+}
+.about .wmI i {
+  position: absolute;
+  left: 50%;
+  top: 0.02em;
+  width: 0.25em;
+  height: 0.29em;
+  margin-left: -0.125em;
+  background: #e9a23b;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.aboutSky p {
+  margin: 6px 0 0;
+  font: 700 calc(11px * var(--ts))/1.2 var(--font-body);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.aboutFacts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 16px 18px 0;
+}
+.aboutFacts div {
+  padding: 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.aboutFacts dt {
+  font: 700 calc(10.5px * var(--ts))/1.2 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+.aboutFacts dd {
+  margin: 4px 0 0;
+  font: 800 calc(16px * var(--ts))/1.2 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.aboutUpdate {
+  margin: 14px 18px 0;
+}
+.aboutUpdate p {
+  min-height: 1.4em;
+  margin: 8px 0 0;
+  font-size: calc(13px * var(--ts));
+  opacity: 0.85;
+}
+.aboutBy {
+  margin: 8px 18px 0;
+  font-size: calc(12.5px * var(--ts));
+  opacity: 0.75;
+}
+.aboutBy a {
+  color: inherit;
+}
+.settings.about .foot {
+  margin: 12px 18px 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .aboutIsles svg {
+    animation: none;
+  }
+}
 </style>
 </head>
 <body>
@@ -5262,6 +5378,7 @@ body.tut-early .quests {
     <button id="openShare"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="5.500" cy="10" r="2"/><circle cx="14.500" cy="5" r="2"/><circle cx="14.500" cy="15" r="2"/><path d="m7.300 9 5.400-3M7.300 11l5.400 3"/></svg></i><span>Weiterempfehlen</span><small>Einladung mit Bild, Link und QR-Code</small></button>
     <button id="openTut"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M8 8.200a2 2 0 1 1 2.900 1.800c-.6.300-.9.700-.9 1.500"/><path d="M10 14.200v.100"/></svg></i><span id="openTutLbl">Ankunft wiederholen</span><small>Die ersten Schritte in einer Minute</small></button>
     <button id="openSettings"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 6h8M15 6h2M3 14h2M9 14h8"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg></i><span>Einstellungen</span><small>Ton, Grafik, Schrift und Spielstand</small></button>
+    <button id="openAbout"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 9.200v4.300"/><path d="M10 6.500v.100"/></svg></i><span>Über insularium</span><small>Version und Aktualisierung</small></button>
   </div>
   <p id="statsText"></p>
 </div>
@@ -5388,6 +5505,23 @@ body.tut-early .quests {
   <p id="qiReward"></p>
   <div class="foot"><button class="btn" id="qiClose">Schließen</button></div>
 </div>
+<div class="settings about" id="aboutBox" role="dialog" aria-labelledby="aboutTitle" hidden>
+  <div class="aboutSky">
+    <div class="aboutIsles" id="aboutIsles" aria-hidden="true"></div>
+    <div class="wordmark" id="aboutTitle" role="img" aria-label="insularium"><span class="wmI">ı<i></i></span>nsular<span class="wmI">ı<i></i></span>um</div>
+    <p>Ein Buch voller Inseln</p>
+  </div>
+  <dl class="aboutFacts">
+    <div><dt>Version</dt><dd id="aboutVersion">–</dd></div>
+    <div><dt>Aktualisiert</dt><dd id="aboutDate">–</dd></div>
+  </dl>
+  <div class="aboutUpdate">
+    <button class="btn" id="checkUpdate">Nach neuer Version suchen</button>
+    <p id="versionNote" aria-live="polite"></p>
+  </div>
+  <p class="aboutBy">Ein Spiel von Konrad Michalik · <a href="https://github.com/konradmichalik/diorama" target="_blank" rel="noopener">Quelltext auf GitHub</a></p>
+  <div class="foot"><button class="btn" id="aboutClose">Schließen</button></div>
+</div>
 <div class="settings" id="settings" role="dialog" aria-label="Einstellungen" hidden>
   <h2>Einstellungen</h2>
   <div class="opt"><span id="lMusic">Musik<small>Ruhige Hintergrundmusik, nachts leiser gestimmt</small></span><button class="sw" id="setMusic" role="switch" aria-checked="true" aria-labelledby="lMusic"></button></div>
@@ -5407,7 +5541,6 @@ body.tut-early .quests {
     <div class="row2"><button class="btn quiet sm" id="saveOut">Als Datei sichern</button><button class="btn quiet sm" id="saveIn">Wiederherstellen</button><input type="file" id="saveFile" accept=".json,application/json" hidden></div>
     <textarea id="saveText" rows="3" spellcheck="false" aria-label="Spielstand als Text" placeholder="Gesicherten Text hier einfügen" hidden></textarea>
   </div>
-  <div class="opt"><span>Aktualisierung<small id="versionNote" aria-live="polite"></small></span><button class="btn quiet sm" id="checkUpdate">Suchen</button></div>
   <div class="opt"><span>Rekorde<small>Bestwerte und Zähler zurücksetzen. Reise und Entdeckungen bleiben.</small></span><button class="btn quiet sm" id="resetStats">Löschen</button></div>
   <div class="foot"><button class="btn" id="settingsClose">Schließen</button></div>
 </div>
@@ -5478,6 +5611,6 @@ body.tut-early .quests {
 <script>setTimeout(function () { var l = document.getElementById("loader"); if (l && !window.THREE) { l.hidden = true; var f = document.getElementById("fail"); f.textContent = "Das Spiel konnte nicht geladen werden. Bitte Verbindung prüfen und erneut öffnen."; f.hidden = false; } }, 12000);</script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="game.js?v=37d77660"></script>
+<script src="game.js?v=b8095a69"></script>
 </body>
 </html>

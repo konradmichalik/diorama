@@ -343,3 +343,4 @@ window.__screens = {
   menu: () => $('menuBtn').click(),
   qinfo: () => document.querySelector('.quest').click()
 };
+window.__screens.about = () => $('openAbout').click();

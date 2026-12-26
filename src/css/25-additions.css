@@ -1491,3 +1491,119 @@
 .settings .foot > :first-child:not(:only-child) {
   margin-right: auto;
 }
+
+/* ---------- Über insularium ---------- */
+.settings.about {
+  padding: 0 0 14px;
+  overflow: hidden auto;
+  text-align: center;
+}
+.settings.about .xClose {
+  margin: 10px 10px -46px 8px;
+}
+.aboutSky {
+  padding: 26px 18px 20px;
+  background:
+    radial-gradient(70% 34% at 50% 108%, rgba(255, 255, 255, 0.75), transparent 70%),
+    radial-gradient(40% 22% at 10% 96%, rgba(255, 255, 255, 0.5), transparent 70%),
+    radial-gradient(40% 22% at 90% 98%, rgba(255, 255, 255, 0.5), transparent 70%), linear-gradient(180deg, #7fb4d6, #b9dcea 70%, #e6f2f4);
+  color: #14323b;
+}
+.aboutIsles {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+.aboutIsles svg {
+  width: 17%;
+  max-width: 62px;
+  height: auto;
+  animation: voyageFloat 5s ease-in-out infinite;
+}
+.aboutIsles svg:nth-child(2n) {
+  animation-delay: -1.7s;
+  margin-bottom: 10px;
+}
+.aboutIsles svg:nth-child(3) {
+  animation-delay: -3.1s;
+  margin-bottom: 18px;
+}
+.about .wordmark {
+  color: #14323b;
+  font:
+    800 calc(40px * var(--ts))/1 'Bricolage Grotesque',
+    'Avenir Next',
+    'Segoe UI',
+    sans-serif;
+  letter-spacing: -0.015em;
+}
+.about .wmI {
+  position: relative;
+  display: inline-block;
+}
+.about .wmI i {
+  position: absolute;
+  left: 50%;
+  top: 0.02em;
+  width: 0.25em;
+  height: 0.29em;
+  margin-left: -0.125em;
+  background: #e9a23b;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.aboutSky p {
+  margin: 6px 0 0;
+  font: 700 calc(11px * var(--ts))/1.2 var(--font-body);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.aboutFacts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 16px 18px 0;
+}
+.aboutFacts div {
+  padding: 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.aboutFacts dt {
+  font: 700 calc(10.5px * var(--ts))/1.2 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+.aboutFacts dd {
+  margin: 4px 0 0;
+  font: 800 calc(16px * var(--ts))/1.2 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.aboutUpdate {
+  margin: 14px 18px 0;
+}
+.aboutUpdate p {
+  min-height: 1.4em;
+  margin: 8px 0 0;
+  font-size: calc(13px * var(--ts));
+  opacity: 0.85;
+}
+.aboutBy {
+  margin: 8px 18px 0;
+  font-size: calc(12.5px * var(--ts));
+  opacity: 0.75;
+}
+.aboutBy a {
+  color: inherit;
+}
+.settings.about .foot {
+  margin: 12px 18px 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .aboutIsles svg {
+    animation: none;
+  }
+}

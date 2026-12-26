@@ -87,6 +87,7 @@
     <button id="openShare"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="5.500" cy="10" r="2"/><circle cx="14.500" cy="5" r="2"/><circle cx="14.500" cy="15" r="2"/><path d="m7.300 9 5.400-3M7.300 11l5.400 3"/></svg></i><span>Weiterempfehlen</span><small>Einladung mit Bild, Link und QR-Code</small></button>
     <button id="openTut"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M8 8.200a2 2 0 1 1 2.900 1.800c-.6.300-.9.700-.9 1.500"/><path d="M10 14.200v.100"/></svg></i><span id="openTutLbl">Ankunft wiederholen</span><small>Die ersten Schritte in einer Minute</small></button>
     <button id="openSettings"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 6h8M15 6h2M3 14h2M9 14h8"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg></i><span>Einstellungen</span><small>Ton, Grafik, Schrift und Spielstand</small></button>
+    <button id="openAbout"><i class="mi" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 9.200v4.300"/><path d="M10 6.500v.100"/></svg></i><span>Über insularium</span><small>Version und Aktualisierung</small></button>
   </div>
   <p id="statsText"></p>
 </div>
@@ -213,6 +214,23 @@
   <p id="qiReward"></p>
   <div class="foot"><button class="btn" id="qiClose">Schließen</button></div>
 </div>
+<div class="settings about" id="aboutBox" role="dialog" aria-labelledby="aboutTitle" hidden>
+  <div class="aboutSky">
+    <div class="aboutIsles" id="aboutIsles" aria-hidden="true"></div>
+    <div class="wordmark" id="aboutTitle" role="img" aria-label="insularium"><span class="wmI">ı<i></i></span>nsular<span class="wmI">ı<i></i></span>um</div>
+    <p>Ein Buch voller Inseln</p>
+  </div>
+  <dl class="aboutFacts">
+    <div><dt>Version</dt><dd id="aboutVersion">–</dd></div>
+    <div><dt>Aktualisiert</dt><dd id="aboutDate">–</dd></div>
+  </dl>
+  <div class="aboutUpdate">
+    <button class="btn" id="checkUpdate">Nach neuer Version suchen</button>
+    <p id="versionNote" aria-live="polite"></p>
+  </div>
+  <p class="aboutBy">Ein Spiel von Konrad Michalik · <a href="https://github.com/konradmichalik/diorama" target="_blank" rel="noopener">Quelltext auf GitHub</a></p>
+  <div class="foot"><button class="btn" id="aboutClose">Schließen</button></div>
+</div>
 <div class="settings" id="settings" role="dialog" aria-label="Einstellungen" hidden>
   <h2>Einstellungen</h2>
   <div class="opt"><span id="lMusic">Musik<small>Ruhige Hintergrundmusik, nachts leiser gestimmt</small></span><button class="sw" id="setMusic" role="switch" aria-checked="true" aria-labelledby="lMusic"></button></div>
@@ -232,7 +250,6 @@
     <div class="row2"><button class="btn quiet sm" id="saveOut">Als Datei sichern</button><button class="btn quiet sm" id="saveIn">Wiederherstellen</button><input type="file" id="saveFile" accept=".json,application/json" hidden></div>
     <textarea id="saveText" rows="3" spellcheck="false" aria-label="Spielstand als Text" placeholder="Gesicherten Text hier einfügen" hidden></textarea>
   </div>
-  <div class="opt"><span>Aktualisierung<small id="versionNote" aria-live="polite"></small></span><button class="btn quiet sm" id="checkUpdate">Suchen</button></div>
   <div class="opt"><span>Rekorde<small>Bestwerte und Zähler zurücksetzen. Reise und Entdeckungen bleiben.</small></span><button class="btn quiet sm" id="resetStats">Löschen</button></div>
   <div class="foot"><button class="btn" id="settingsClose">Schließen</button></div>
 </div>

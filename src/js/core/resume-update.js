@@ -37,11 +37,22 @@ function checkUpdate(manual) {
     return;
   }
   if (manual) note.textContent = 'Suche …';
+  let stamp = '';
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
-    .then(r => (r.ok ? r.json() : null))
+    .then(r => {
+      stamp = r.headers.get('last-modified') || ''; // wann die ausgelieferte Fassung zuletzt geändert wurde
+      return r.ok ? r.json() : null;
+    })
     .then(v => {
+      if (v && v.build === VERSION && stamp) {
+        // dies ist die eigene Fassung: ihr Datum merken, damit es auch ohne Netz und nach einer neueren Veröffentlichung stimmt
+        try {
+          localStorage.setItem('diorama-built', JSON.stringify({ build: VERSION, date: stamp }));
+        } catch (e) {}
+        showBuilt();
+      }
       if (!v || !v.build || v.build === VERSION) {
-        if (manual) note.textContent = 'Version ' + VERSION + ' ist aktuell.';
+        if (manual) note.textContent = 'Du spielst die neueste Version.';
         return;
       }
       newBuild = String(v.build).replace(/[^\w.-]/g, '');
@@ -83,7 +94,33 @@ $('updateLater').addEventListener('click', () => {
   $('update').hidden = true;
 });
 $('checkUpdate').addEventListener('click', () => checkUpdate(true));
-$('versionNote').textContent = VERSION === 'dev' ? '' : 'Version ' + VERSION;
+/* Über insularium: Version und Datum der eigenen Fassung */
+function showBuilt() {
+  let seen = null;
+  try {
+    seen = JSON.parse(localStorage.getItem('diorama-built') || 'null');
+  } catch (e) {}
+  const d = seen && seen.build === VERSION ? new Date(seen.date) : null;
+  $('aboutVersion').textContent = VERSION === 'dev' ? 'Vorschau' : VERSION;
+  $('aboutDate').textContent =
+    d && !isNaN(d)
+      ? d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' })
+      : VERSION === 'dev'
+        ? '–'
+        : 'noch nicht bekannt';
+}
+showBuilt();
+$('openAbout').addEventListener('click', () => {
+  menu.hidden = true;
+  if (!$('aboutIsles').firstChild) $('aboutIsles').innerHTML = ['wald', 'feld', 'berg', 'wasser', 'wueste'].map(t => miniIsle(t)).join('');
+  $('versionNote').textContent = '';
+  $('aboutBox').hidden = false;
+  $('aboutClose').focus();
+  checkUpdate(false); // holt nebenbei das Datum, falls es noch fehlt
+});
+$('aboutClose').addEventListener('click', () => {
+  $('aboutBox').hidden = true;
+});
 /* iOS beendet die App im Hintergrund ohne Vorwarnung: die laufende Insel wird beim Verlassen gesichert und beim nächsten Start fortgesetzt */
 function keepRunning() {
   try {
