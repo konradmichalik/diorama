@@ -13,6 +13,7 @@ const snap = () => ({
   mode,
   quests,
   questsDone,
+  questLv,
   ts: tileSt.s,
   qs: questSt.s,
   zenType,

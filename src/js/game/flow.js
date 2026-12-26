@@ -36,6 +36,7 @@ function newGame(m, fixedBase) {
   queue = [];
   quests = [];
   questsDone = 0;
+  questLv = {};
   for (const e of [...($('labels').getElementsByClassName('pop') || [])]) e.remove();
   mode = MODES[m] ? m : 'free';
   zenDay = 0;
@@ -116,6 +117,7 @@ function placeTile(q, r) {
     placed,
     quests: JSON.parse(JSON.stringify(quests)),
     questsDone,
+    questLv: { ...questLv },
     qs: questSt.s,
     counts: MAIN.pools.map(p => p.im.count),
     groups: MAIN.groups.length,
@@ -259,6 +261,7 @@ function placeTile(q, r) {
     if (qu.kind === 'count' && item.type === qu.type) qu.p++;
     if (!hit) return;
     questsDone++;
+    questDone(qu);
     if (!demo && !tutGame) {
       stats.qk = stats.qk || {};
       stats.qk[qu.kind] = (stats.qk[qu.kind] || 0) + 1; // gespeichert wird mit dem Ende der Insel
@@ -281,7 +284,7 @@ function placeTile(q, r) {
     }
     py += 0.45;
     quests[i] = null;
-    quests[i] = genQuest();
+    quests[i] = genQuest(questKey(qu));
   });
   sfxPlace(item.type, zen ? 0 : g, bonusHit);
   fill();
@@ -351,6 +354,7 @@ function undo() {
   dialP = 0;
   quests = m.quests;
   questsDone = m.questsDone;
+  questLv = m.questLv || {};
   questSt.s = m.qs;
   queue.unshift(m.item);
   if (mode === 'zen') {

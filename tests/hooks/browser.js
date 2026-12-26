@@ -61,7 +61,7 @@ window.__info = () => {
   return [renderer.info.render.calls, renderer.info.render.triangles, renderer.info.programs.length, renderer.info.memory.geometries];
 };
 window.__auto = n => {
-  const val = c => c.g + (c.bonus ? 28 : 0);
+  const val = c => c.g + (c.bonus ? window.__questW || 28 : 0); // __questW: wie stark der Test-Spieler Aufträgen nachläuft
   let k = 0;
   while (!over && k++ < n) {
     const st = stageNow();
@@ -374,4 +374,21 @@ window.__play = m => {
   endIntro && 0;
   newGame(m);
 };
-window.__storm = () => ({ in: stormIn(), at: stormAt ? [stormAt.q, stormAt.r, stormAt.type] : null, gale: Math.round(gale * 100) / 100, tiles: tiles.length, tear: anims.filter(a => a.tear).length });
+window.__storm = () => ({
+  in: stormIn(),
+  at: stormAt ? [stormAt.q, stormAt.r, stormAt.type] : null,
+  gale: Math.round(gale * 100) / 100,
+  tiles: tiles.length,
+  tear: anims.filter(a => a.tear).length
+});
+/* spielt die laufende Insel mit dem Test-Spieler zu Ende: Kacheln, Punkte, erfüllte Aufträge */
+window.__playOut = max => {
+  let n = 0;
+  while (!over && n++ < max) window.__auto(1);
+  return [placed, score, questsDone, over];
+};
+window.__rainSound = k => {
+  audio();
+  for (let i = 0; i < 6; i++) stepRainSound(k, i * 2);
+  return [ac.state, rainSnd.on, rainSnd.g ? +rainSnd.g.gain.value.toFixed(3) : null];
+};

@@ -83,6 +83,7 @@ function start(data) {
       zenDay = (data.zenDay | 0) % 4;
       quests = Array.isArray(data.quests) ? data.quests : [];
       questsDone = data.questsDone | 0;
+      questLv = data.questLv && typeof data.questLv === 'object' ? data.questLv : {};
       tileSt.s = data.ts | 0;
       questSt.s = data.qs | 0;
       bag = Array.isArray(data.bag) ? data.bag.filter(t => TYPES[t]) : [];

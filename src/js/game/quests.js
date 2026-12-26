@@ -31,11 +31,9 @@ function showQuest(qu) {
     text =
       'Lege eine Kachel auf ein Feld, das an mindestens 4 verschiedene Landschaften grenzt. Solche Felder entstehen, wenn du die Insel bunt mischst statt große Gebiete zu bauen.';
   else if (qu.kind === 'fill')
-    text =
-      'Lege eine Kachel auf ein freies Feld, das schon an mindestens 4 Kacheln grenzt. Solche Felder entstehen in Buchten und Lücken der Insel.';
+    text = `Lege eine Kachel auf ein freies Feld, das schon an ${qu.n === 6 ? 'sechs Kacheln grenzt, also ringsum eingeschlossen ist' : 'mindestens ' + qu.n + ' Kacheln grenzt'}. Solche Felder entstehen in Buchten und Lücken der Insel.`;
   else
-    text =
-      'Lege ein Dorf auf ein Feld, das an mindestens 3 verschiedene Landschaften grenzt, zum Beispiel an Wald, Feld und Wasser. Andere Dörfer zählen als eigene Landschaft mit.';
+    text = `Lege ein Dorf auf ein Feld, das an mindestens ${qu.n} verschiedene Landschaften grenzt, zum Beispiel an Wald, Feld und Wasser. Andere Dörfer zählen als eigene Landschaft mit.`;
   showInfo(
     '★ ' + qu.text,
     text,
@@ -73,7 +71,8 @@ function questOpen(X) {
 }
 const questBadge = qu => (QUEST_EXTRA.find(X => X.kind === qu.kind) || {}).badge || '';
 /* Ein neuer Auftrag muss mit dem, womit bis zum Ende der Insel zu rechnen ist, zu schaffen sein: fordernd, aber nicht aussichtslos */
-const SCORE_NEED = { 20: 3, 30: 5, 40: 8 }; // so viele Züge sollten für einen so hohen Zug mindestens bleiben
+const SCORE_STEPS = [20, 30, 40, 50, 60],
+  SCORE_NEED = { 20: 3, 30: 5, 40: 8, 50: 10, 60: 12 }; // so viele Züge sollten für einen so hohen Zug mindestens bleiben
 function questFits(q) {
   if (!isFinite(remaining)) return true;
   if (q.kind === 'count') return comingTiles(q.type) >= q.n;
@@ -83,9 +82,18 @@ function questFits(q) {
   if (q.kind === 'fill') return remaining >= 2;
   return remaining >= 3; // Verwandlung, Gebiete verbinden, Bunte Ecke
 }
-function genQuest() {
-  for (let tries = 0; tries < 30; tries++) {
-    const extra = mode === 'daily' ? [] : QUEST_EXTRA.filter(questOpen),
+/* Aufträge wachsen mit: questLv merkt je Insel, wie oft eine Sorte schon erfüllt wurde. Ein Gebiet muss jedes Mal weiter wachsen,
+   gezählt wird jedes Mal eine Kachel mehr, ein Zug muss mehr Punkte bringen als der letzte, und einmalige Kunststücke kommen
+   höchstens zweimal. So lässt sich keine leichte Sorte endlos gegen Bonuskacheln tauschen. */
+const questKey = q => (q.kind === 'area' || q.kind === 'count' ? q.kind + q.type : q.kind),
+  questLvOf = k => questLv[k] || 0;
+function questDone(q) {
+  if (q.kind === 'score') questLv.score = Math.max(questLvOf('score'), q.n);
+  else questLv[questKey(q)] = questLvOf(questKey(q)) + 1;
+}
+function genQuest(not) {
+  for (let tries = 0; tries < 40; tries++) {
+    const extra = mode === 'daily' ? [] : QUEST_EXTRA.filter(X => questOpen(X) && questLvOf(X.kind) < 2),
       share = 0.08 * extra.length,
       r0 = next(questSt),
       r = r0 < share ? -1 : (r0 - share) / (1 - share), // der Rest verteilt sich wie bisher
@@ -98,16 +106,26 @@ function genQuest() {
       q = { kind: X.kind, n: X.n, p: 0, text: X.text };
     } else if (r < 0.4) {
       const cur = largest(type),
-        n = Math.max(QMIN[type], cur + 1 + Math.floor(next(questSt) * 2));
+        n = Math.max(QMIN[type], cur + 1 + Math.floor(next(questSt) * 2) + questLvOf('area' + type));
       q = { kind: 'area', type, n, p: cur, text: `${N}-Gebiet mit ${n}` };
     } else if (r < 0.68) {
-      const n = type === 'dorf' || type === 'berg' || type === 'wueste' || type === 'fluss' ? 2 : 3;
+      const n = (type === 'dorf' || type === 'berg' || type === 'wueste' || type === 'fluss' ? 2 : 3) + questLvOf('count' + type);
       q = { kind: 'count', type, n, p: 0, text: `${n}× ${N} legen` };
     } else if (r < 0.86) {
-      const n = [20, 30, 40][Math.floor(next(questSt) * 3)];
+      const open = SCORE_STEPS.filter(n => n > questLvOf('score')),
+        n = open[Math.floor(next(questSt) * Math.min(open.length, questLvOf('score') ? 2 : 3))];
+      if (!n) continue; // die Leiter ist erklommen
       q = { kind: 'score', n, p: 0, text: `Ein Zug mit ${n} Punkten` };
-    } else if (r < 0.94) q = { kind: 'fill', n: 4, p: 0, text: 'Kachel mit 4 Nachbarn legen' };
-    else q = { kind: 'mix', n: 3, p: 0, text: 'Dorf neben 3 Landschaftsarten' };
+    } else if (r < 0.94) {
+      const n = 4 + questLvOf('fill');
+      if (n > 6) continue;
+      q = { kind: 'fill', n, p: 0, text: n === 6 ? 'Eine Lücke ganz schließen' : `Kachel mit ${n} Nachbarn legen` };
+    } else {
+      const n = 3 + questLvOf('mix');
+      if (n > 4) continue;
+      q = { kind: 'mix', n, p: 0, text: `Dorf neben ${n} Landschaftsarten` };
+    }
+    if (tries < 30 && not && questKey(q) === not) continue; // was eben erfüllt wurde, kommt nicht gleich wieder
     if (!quests.some(o => o && o.kind === q.kind && o.type === q.type) && questFits(q)) return q;
   }
   return { kind: 'fill', n: 4, p: 0, text: 'Kachel mit 4 Nachbarn legen' };

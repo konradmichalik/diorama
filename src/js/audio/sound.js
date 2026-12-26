@@ -482,11 +482,48 @@ function ambStart() {
     amb.layers[key] = g;
   }
 }
+/* Regen: ein weiches, breites Rauschen, das in Lautstärke und Klangfarbe ständig leicht schwankt, dazu vereinzelte runde Tropfen.
+   Kurze, helle Rauschstöße klängen wie Knistern, ein gleichförmiges schmales Rauschen wie ein Lüfter. */
+const rainSnd = { on: false, g: null, lp: null, dropAt: 0 };
+function stepRainSound(k, now) {
+  if (!ac || ac.state !== 'running' || !sfxBus) return;
+  if (!rainSnd.on) {
+    if (k < 0.1) return;
+    const src = ac.createBufferSource(),
+      hp = ac.createBiquadFilter(),
+      lp = ac.createBiquadFilter(),
+      g = ac.createGain();
+    src.buffer = noiseBuf;
+    src.loop = true;
+    hp.type = 'highpass';
+    hp.frequency.value = 420;
+    hp.Q.value = 0.3;
+    lp.type = 'lowpass';
+    lp.frequency.value = 3200;
+    lp.Q.value = 0.2;
+    g.gain.value = 0;
+    src.connect(hp);
+    hp.connect(lp);
+    lp.connect(g);
+    g.connect(sfxBus);
+    src.start();
+    Object.assign(rainSnd, { on: true, g, lp });
+  }
+  const at = ac.currentTime;
+  rainSnd.g.gain.setTargetAtTime(k < 0.1 ? 0 : 0.05 * k * (0.8 + Math.random() * 0.4), at, 0.6);
+  rainSnd.lp.frequency.setTargetAtTime(2400 + Math.random() * 1800, at, 0.8);
+  if (k > 0.3 && now > rainSnd.dropAt) {
+    rainSnd.dropAt = now + 0.25 + Math.random() * 0.9;
+    const f = 700 + Math.random() * 900;
+    osc('sine', f, at + 0.02 + Math.random() * 0.2, 0.06, 0.035 * k, sfxBus, f * 1.7, 0.004);
+  }
+}
 /* Welche Landschaften liegen um den Blickpunkt, und wie nah ist die Kamera? Zwei- bis dreimal je Sekunde reicht. */
 function stepAmbience(now) {
   if (now < amb.next) return;
   amb.next = now + 0.35;
   const want = settings.sound && !demo && !document.hidden && tiles.length > 0;
+  stepRainSound(want ? wx.rain : 0, now);
   if (!want) {
     if (amb.on) amb.bus.gain.setTargetAtTime(0, ac.currentTime, 0.3);
     return;
@@ -521,21 +558,6 @@ function stepAmbience(now) {
     // gefrorenes Wasser rauscht und gluckst nicht
     sum = sum - mix.wasser < 1e-6 ? 0 : sum - mix.wasser;
     mix.wasser = 0;
-  }
-  if (wx.rain > 0.15) {
-    // Regen: viele einzelne, sehr kurze Tropfen in wechselnder Höhe; kein Dauerrauschen, das wie ein Lüfter klänge
-    const t0 = ac.currentTime;
-    for (let i = 0, n = Math.round(6 * wx.rain); i < n; i++)
-      noise(
-        t0 + Math.random() * 0.35,
-        0.03 + Math.random() * 0.03,
-        0.022 * wx.rain * (0.5 + Math.random() * 0.5),
-        sfxBus,
-        'bandpass',
-        2600 + Math.random() * 3800,
-        2200,
-        1.2
-      );
   }
   amb.close = close;
   amb.mix = mix;

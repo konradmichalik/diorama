@@ -241,10 +241,12 @@ function hud() {
                 : qu.kind === 'score'
                   ? 'Punkte im Zug'
                   : qu.kind === 'fill'
-                    ? '4 Nachbarn'
+                    ? qu.n === 6
+                      ? 'Lücke schließen'
+                      : qu.n + ' Nachbarn'
                     : questBadge(qu)
                       ? QUEST_EXTRA.find(X => X.kind === qu.kind).short
-                      : 'Dorf, 3 Arten';
+                      : `Dorf, ${qu.n} Arten`;
           d.setAttribute('aria-label', 'Auftrag: ' + qu.text);
           col.append(t, sh);
           if (pic) d.append(pic);

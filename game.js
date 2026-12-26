@@ -5584,7 +5584,8 @@ let remaining = 26,
   kb = -1;
 let mode = 'free',
   quests = [],
-  questsDone = 0;
+  questsDone = 0,
+  questLv = {}; // wie oft jede Auftragssorte auf dieser Insel schon erfüllt wurde
 const tileSt = { s: 1 },
   questSt = { s: 2 };
 let demo = false,
@@ -5809,11 +5810,9 @@ function showQuest(qu) {
     text =
       'Lege eine Kachel auf ein Feld, das an mindestens 4 verschiedene Landschaften grenzt. Solche Felder entstehen, wenn du die Insel bunt mischst statt große Gebiete zu bauen.';
   else if (qu.kind === 'fill')
-    text =
-      'Lege eine Kachel auf ein freies Feld, das schon an mindestens 4 Kacheln grenzt. Solche Felder entstehen in Buchten und Lücken der Insel.';
+    text = `Lege eine Kachel auf ein freies Feld, das schon an ${qu.n === 6 ? 'sechs Kacheln grenzt, also ringsum eingeschlossen ist' : 'mindestens ' + qu.n + ' Kacheln grenzt'}. Solche Felder entstehen in Buchten und Lücken der Insel.`;
   else
-    text =
-      'Lege ein Dorf auf ein Feld, das an mindestens 3 verschiedene Landschaften grenzt, zum Beispiel an Wald, Feld und Wasser. Andere Dörfer zählen als eigene Landschaft mit.';
+    text = `Lege ein Dorf auf ein Feld, das an mindestens ${qu.n} verschiedene Landschaften grenzt, zum Beispiel an Wald, Feld und Wasser. Andere Dörfer zählen als eigene Landschaft mit.`;
   showInfo(
     '★ ' + qu.text,
     text,
@@ -5851,7 +5850,8 @@ function questOpen(X) {
 }
 const questBadge = qu => (QUEST_EXTRA.find(X => X.kind === qu.kind) || {}).badge || '';
 /* Ein neuer Auftrag muss mit dem, womit bis zum Ende der Insel zu rechnen ist, zu schaffen sein: fordernd, aber nicht aussichtslos */
-const SCORE_NEED = { 20: 3, 30: 5, 40: 8 }; // so viele Züge sollten für einen so hohen Zug mindestens bleiben
+const SCORE_STEPS = [20, 30, 40, 50, 60],
+  SCORE_NEED = { 20: 3, 30: 5, 40: 8, 50: 10, 60: 12 }; // so viele Züge sollten für einen so hohen Zug mindestens bleiben
 function questFits(q) {
   if (!isFinite(remaining)) return true;
   if (q.kind === 'count') return comingTiles(q.type) >= q.n;
@@ -5861,9 +5861,18 @@ function questFits(q) {
   if (q.kind === 'fill') return remaining >= 2;
   return remaining >= 3; // Verwandlung, Gebiete verbinden, Bunte Ecke
 }
-function genQuest() {
-  for (let tries = 0; tries < 30; tries++) {
-    const extra = mode === 'daily' ? [] : QUEST_EXTRA.filter(questOpen),
+/* Aufträge wachsen mit: questLv merkt je Insel, wie oft eine Sorte schon erfüllt wurde. Ein Gebiet muss jedes Mal weiter wachsen,
+   gezählt wird jedes Mal eine Kachel mehr, ein Zug muss mehr Punkte bringen als der letzte, und einmalige Kunststücke kommen
+   höchstens zweimal. So lässt sich keine leichte Sorte endlos gegen Bonuskacheln tauschen. */
+const questKey = q => (q.kind === 'area' || q.kind === 'count' ? q.kind + q.type : q.kind),
+  questLvOf = k => questLv[k] || 0;
+function questDone(q) {
+  if (q.kind === 'score') questLv.score = Math.max(questLvOf('score'), q.n);
+  else questLv[questKey(q)] = questLvOf(questKey(q)) + 1;
+}
+function genQuest(not) {
+  for (let tries = 0; tries < 40; tries++) {
+    const extra = mode === 'daily' ? [] : QUEST_EXTRA.filter(X => questOpen(X) && questLvOf(X.kind) < 2),
       share = 0.08 * extra.length,
       r0 = next(questSt),
       r = r0 < share ? -1 : (r0 - share) / (1 - share), // der Rest verteilt sich wie bisher
@@ -5876,16 +5885,26 @@ function genQuest() {
       q = { kind: X.kind, n: X.n, p: 0, text: X.text };
     } else if (r < 0.4) {
       const cur = largest(type),
-        n = Math.max(QMIN[type], cur + 1 + Math.floor(next(questSt) * 2));
+        n = Math.max(QMIN[type], cur + 1 + Math.floor(next(questSt) * 2) + questLvOf('area' + type));
       q = { kind: 'area', type, n, p: cur, text: `${N}-Gebiet mit ${n}` };
     } else if (r < 0.68) {
-      const n = type === 'dorf' || type === 'berg' || type === 'wueste' || type === 'fluss' ? 2 : 3;
+      const n = (type === 'dorf' || type === 'berg' || type === 'wueste' || type === 'fluss' ? 2 : 3) + questLvOf('count' + type);
       q = { kind: 'count', type, n, p: 0, text: `${n}× ${N} legen` };
     } else if (r < 0.86) {
-      const n = [20, 30, 40][Math.floor(next(questSt) * 3)];
+      const open = SCORE_STEPS.filter(n => n > questLvOf('score')),
+        n = open[Math.floor(next(questSt) * Math.min(open.length, questLvOf('score') ? 2 : 3))];
+      if (!n) continue; // die Leiter ist erklommen
       q = { kind: 'score', n, p: 0, text: `Ein Zug mit ${n} Punkten` };
-    } else if (r < 0.94) q = { kind: 'fill', n: 4, p: 0, text: 'Kachel mit 4 Nachbarn legen' };
-    else q = { kind: 'mix', n: 3, p: 0, text: 'Dorf neben 3 Landschaftsarten' };
+    } else if (r < 0.94) {
+      const n = 4 + questLvOf('fill');
+      if (n > 6) continue;
+      q = { kind: 'fill', n, p: 0, text: n === 6 ? 'Eine Lücke ganz schließen' : `Kachel mit ${n} Nachbarn legen` };
+    } else {
+      const n = 3 + questLvOf('mix');
+      if (n > 4) continue;
+      q = { kind: 'mix', n, p: 0, text: `Dorf neben ${n} Landschaftsarten` };
+    }
+    if (tries < 30 && not && questKey(q) === not) continue; // was eben erfüllt wurde, kommt nicht gleich wieder
     if (!quests.some(o => o && o.kind === q.kind && o.type === q.type) && questFits(q)) return q;
   }
   return { kind: 'fill', n: 4, p: 0, text: 'Kachel mit 4 Nachbarn legen' };
@@ -6673,6 +6692,7 @@ function newGame(m, fixedBase) {
   queue = [];
   quests = [];
   questsDone = 0;
+  questLv = {};
   for (const e of [...($('labels').getElementsByClassName('pop') || [])]) e.remove();
   mode = MODES[m] ? m : 'free';
   zenDay = 0;
@@ -6753,6 +6773,7 @@ function placeTile(q, r) {
     placed,
     quests: JSON.parse(JSON.stringify(quests)),
     questsDone,
+    questLv: { ...questLv },
     qs: questSt.s,
     counts: MAIN.pools.map(p => p.im.count),
     groups: MAIN.groups.length,
@@ -6896,6 +6917,7 @@ function placeTile(q, r) {
     if (qu.kind === 'count' && item.type === qu.type) qu.p++;
     if (!hit) return;
     questsDone++;
+    questDone(qu);
     if (!demo && !tutGame) {
       stats.qk = stats.qk || {};
       stats.qk[qu.kind] = (stats.qk[qu.kind] || 0) + 1; // gespeichert wird mit dem Ende der Insel
@@ -6918,7 +6940,7 @@ function placeTile(q, r) {
     }
     py += 0.45;
     quests[i] = null;
-    quests[i] = genQuest();
+    quests[i] = genQuest(questKey(qu));
   });
   sfxPlace(item.type, zen ? 0 : g, bonusHit);
   fill();
@@ -6988,6 +7010,7 @@ function undo() {
   dialP = 0;
   quests = m.quests;
   questsDone = m.questsDone;
+  questLv = m.questLv || {};
   questSt.s = m.qs;
   queue.unshift(m.item);
   if (mode === 'zen') {
@@ -9615,10 +9638,12 @@ function hud() {
                 : qu.kind === 'score'
                   ? 'Punkte im Zug'
                   : qu.kind === 'fill'
-                    ? '4 Nachbarn'
+                    ? qu.n === 6
+                      ? 'Lücke schließen'
+                      : qu.n + ' Nachbarn'
                     : questBadge(qu)
                       ? QUEST_EXTRA.find(X => X.kind === qu.kind).short
-                      : 'Dorf, 3 Arten';
+                      : `Dorf, ${qu.n} Arten`;
           d.setAttribute('aria-label', 'Auftrag: ' + qu.text);
           col.append(t, sh);
           if (pic) d.append(pic);
@@ -10483,11 +10508,48 @@ function ambStart() {
     amb.layers[key] = g;
   }
 }
+/* Regen: ein weiches, breites Rauschen, das in Lautstärke und Klangfarbe ständig leicht schwankt, dazu vereinzelte runde Tropfen.
+   Kurze, helle Rauschstöße klängen wie Knistern, ein gleichförmiges schmales Rauschen wie ein Lüfter. */
+const rainSnd = { on: false, g: null, lp: null, dropAt: 0 };
+function stepRainSound(k, now) {
+  if (!ac || ac.state !== 'running' || !sfxBus) return;
+  if (!rainSnd.on) {
+    if (k < 0.1) return;
+    const src = ac.createBufferSource(),
+      hp = ac.createBiquadFilter(),
+      lp = ac.createBiquadFilter(),
+      g = ac.createGain();
+    src.buffer = noiseBuf;
+    src.loop = true;
+    hp.type = 'highpass';
+    hp.frequency.value = 420;
+    hp.Q.value = 0.3;
+    lp.type = 'lowpass';
+    lp.frequency.value = 3200;
+    lp.Q.value = 0.2;
+    g.gain.value = 0;
+    src.connect(hp);
+    hp.connect(lp);
+    lp.connect(g);
+    g.connect(sfxBus);
+    src.start();
+    Object.assign(rainSnd, { on: true, g, lp });
+  }
+  const at = ac.currentTime;
+  rainSnd.g.gain.setTargetAtTime(k < 0.1 ? 0 : 0.05 * k * (0.8 + Math.random() * 0.4), at, 0.6);
+  rainSnd.lp.frequency.setTargetAtTime(2400 + Math.random() * 1800, at, 0.8);
+  if (k > 0.3 && now > rainSnd.dropAt) {
+    rainSnd.dropAt = now + 0.25 + Math.random() * 0.9;
+    const f = 700 + Math.random() * 900;
+    osc('sine', f, at + 0.02 + Math.random() * 0.2, 0.06, 0.035 * k, sfxBus, f * 1.7, 0.004);
+  }
+}
 /* Welche Landschaften liegen um den Blickpunkt, und wie nah ist die Kamera? Zwei- bis dreimal je Sekunde reicht. */
 function stepAmbience(now) {
   if (now < amb.next) return;
   amb.next = now + 0.35;
   const want = settings.sound && !demo && !document.hidden && tiles.length > 0;
+  stepRainSound(want ? wx.rain : 0, now);
   if (!want) {
     if (amb.on) amb.bus.gain.setTargetAtTime(0, ac.currentTime, 0.3);
     return;
@@ -10522,21 +10584,6 @@ function stepAmbience(now) {
     // gefrorenes Wasser rauscht und gluckst nicht
     sum = sum - mix.wasser < 1e-6 ? 0 : sum - mix.wasser;
     mix.wasser = 0;
-  }
-  if (wx.rain > 0.15) {
-    // Regen: viele einzelne, sehr kurze Tropfen in wechselnder Höhe; kein Dauerrauschen, das wie ein Lüfter klänge
-    const t0 = ac.currentTime;
-    for (let i = 0, n = Math.round(6 * wx.rain); i < n; i++)
-      noise(
-        t0 + Math.random() * 0.35,
-        0.03 + Math.random() * 0.03,
-        0.022 * wx.rain * (0.5 + Math.random() * 0.5),
-        sfxBus,
-        'bandpass',
-        2600 + Math.random() * 3800,
-        2200,
-        1.2
-      );
   }
   amb.close = close;
   amb.mix = mix;
@@ -11990,6 +12037,7 @@ function start(data) {
       zenDay = (data.zenDay | 0) % 4;
       quests = Array.isArray(data.quests) ? data.quests : [];
       questsDone = data.questsDone | 0;
+      questLv = data.questLv && typeof data.questLv === 'object' ? data.questLv : {};
       tileSt.s = data.ts | 0;
       questSt.s = data.qs | 0;
       bag = Array.isArray(data.bag) ? data.bag.filter(t => TYPES[t]) : [];
@@ -12261,7 +12309,7 @@ $('cardShare').addEventListener('click', shareCard);
 $('openPhoto').addEventListener('click', enterPhoto);
 $('postcard').addEventListener('click', enterPhoto);
 /* ---------- Stand der Partie und Aktualisierung: die Web-App auf dem Home-Bildschirm hat kein Neuladen, also prüft das Spiel selbst ---------- */
-const VERSION = '516e8969';
+const VERSION = '0ff70c7e';
 const snap = () => ({
   tiles: tiles.map(({ q, r, type, opt, seed, v, big }) => ({ q, r, type, opt, seed, v, big: big ? 1 : 0 })),
   gifted: { ...gifted },
@@ -12275,6 +12323,7 @@ const snap = () => ({
   mode,
   quests,
   questsDone,
+  questLv,
   ts: tileSt.s,
   qs: questSt.s,
   zenType,
