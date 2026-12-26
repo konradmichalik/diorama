@@ -21,6 +21,33 @@ function cellAt(ev) {
   else if (dr > ds) r = -q - s;
   return frontier.get(key(q, r)) || null;
 }
+/* Verlorene Finger: geht ein Loslassen unterwegs verloren (auf dem iPhone etwa bei einer Systemgeste), hält die Kamerasteuerung
+   den Finger weiter für aufgelegt und deutet danach jede Bewegung als Zwei-Finger-Zoom. Deshalb wird aufgeräumt, sobald
+   kein Finger mehr auf dem Bild liegt, und noch einmal, bevor ein erster Finger neu aufsetzt. */
+const touchIds = new Set();
+function dropTouches() {
+  for (const id of touchIds) canvas.dispatchEvent(new PointerEvent('pointercancel', { pointerId: id, pointerType: 'touch' }));
+  touchIds.clear();
+}
+addEventListener(
+  'pointerdown',
+  ev => {
+    if (ev.pointerType !== 'touch' || ev.target !== canvas) return;
+    if (ev.isPrimary) dropTouches();
+    touchIds.add(ev.pointerId);
+  },
+  { capture: true }
+);
+for (const type of ['touchend', 'touchcancel'])
+  addEventListener(
+    type,
+    ev => {
+      if (!ev.touches.length) dropTouches();
+    },
+    { capture: true, passive: true }
+  );
+addEventListener('blur', dropTouches);
+document.addEventListener('visibilitychange', dropTouches);
 let down = null;
 canvas.addEventListener('pointerdown', ev => {
   down = { x: ev.clientX, y: ev.clientY, t: performance.now() };
